@@ -39,6 +39,7 @@ test('each window of an app has its own place, up to a limit', () => {
     for (let i = 0; i < MAX_WINDOWS + 2; i++)
         keepPlace(places, 'A', i, place(i));
     assert.equal(places.get('A').length, MAX_WINDOWS);
+    assert.equal(places.get('A').at(-1).x, MAX_WINDOWS - 1);
     assert.equal(placeFor(places, 'A', 1).x, 1);
     assert.equal(placeFor(new Map([['A', [place(5)]]]), 'A', 3).x, 5);
     assert.equal(placeFor(places, 'B', 0), null);

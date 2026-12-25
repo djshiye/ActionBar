@@ -110,8 +110,10 @@ export function setOfScreens(screens) {
 
 /** Writes one place into `places`; the name that was used longest ago makes room when there are too many. */
 export function keepPlace(places, name, slot, place) {
+    if (slot >= MAX_WINDOWS)
+        return;
     const list = [...places.get(name) ?? []];
-    const index = Math.min(slot, list.length, MAX_WINDOWS - 1);
+    const index = Math.min(slot, list.length);
     const {o: others = [], ...before} = list[index] ?? {};
     const {o: _o, ...now} = place;
     const kept = now.a ? [before, ...others].filter(other => other.a && other.a !== now.a || others.includes(other) && !other.a)

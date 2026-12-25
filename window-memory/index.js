@@ -37,6 +37,8 @@ const rectOf = window => {
     return {x, y, w, h};
 };
 const isFloating = window => window.get_maximize_flags() === 0 && !window.is_fullscreen();
+// GNOME can show the windows on other screens on every workspace, whether a person wants that of them or not.
+const isStuckByScreen = window => Meta.prefs_get_workspaces_only_on_primary() && !window.is_on_primary_monitor();
 const isSame = (a, b) => ['x', 'y', 'w', 'h'].every(k => a[k] === b[k]);
 
 export class WindowMemory {
@@ -181,8 +183,9 @@ export class WindowMemory {
             return;
         known.name = name;
         const taken = new Set([...this._windows.values()].filter(k => k !== known && k.name === name).map(k => k.slot));
+        // One more than there are places for gets none: it must not take another window's.
         known.slot = 0;
-        while (taken.has(known.slot) && known.slot < MAX_WINDOWS - 1)
+        while (taken.has(known.slot) && known.slot < MAX_WINDOWS)
             known.slot++;
     }
 
@@ -270,7 +273,7 @@ export class WindowMemory {
         delete place.mi;
         place.ws = window.get_workspace()?.index() ?? 0;
         for (const [flag, on] of [['mx', window.is_maximized()], ['mn', window.minimized],
-            ['ab', window.is_above()], ['st', window.is_on_all_workspaces()]]) {
+            ['ab', window.is_above()], ['st', isStuckByScreen(window) ? place.st : window.is_on_all_workspaces()]]) {
             delete place[flag];
             if (on)
                 place[flag] = 1;
@@ -278,7 +281,7 @@ export class WindowMemory {
         known.place = place;
 
         const options = this._optionsOf(known);
-        if (!options || options.locked && !isWanted)
+        if (!options || options.locked && !isWanted || slot >= MAX_WINDOWS)
             return false;
         keepPlace(this._places, name, slot, place);
         this._write();

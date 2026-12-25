@@ -9,7 +9,7 @@ const FORMAT = 'actionbar-settings';
 export const MAX_FILE_BYTES = 1024 * 1024;
 
 // Written by ActionBar for itself: never saved, loaded or reset.
-export const INTERNAL = ['parts-waiting', 'imported', 'replaced-extensions', 'changed-start-in-overview', 'intellihide-persisted-state', 'saved-states', 'request'];
+export const INTERNAL = ['parts-waiting', 'imported', 'replaced-extensions', 'changed-start-in-overview', 'saved-states', 'request'];
 // Keys holding programs that a menu would start: only loaded when the person agrees.
 export const COMMAND_KEYS = [
     'context-menu-entries', 'show-apps-button-context-menu-titles', 'show-apps-button-context-menu-commands',

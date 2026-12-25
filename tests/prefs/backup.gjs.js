@@ -21,6 +21,7 @@ const check = (what, ok) => {
 
 resetAll(sources);
 bar.set_int('panel-size', 64);
+bar.set_int('intellihide-persisted-state', 0);
 bar.set_strv('imported', ['bar']);
 bar.set_string('panel-positions', '{"a":"TOP"}');
 const commands = '[{"title":"Mine","cmd":"mine --now"}]';
@@ -28,13 +29,14 @@ bar.set_string('context-menu-entries', commands);
 const text = makeBackup(sources);
 const data = JSON.parse(text);
 check('only changed values are saved, without ActionBar’s own notes',
-    Object.keys(data.settings.bar).sort().join() === 'context-menu-entries,panel-positions,panel-size');
+    Object.keys(data.settings.bar).sort().join() === 'context-menu-entries,intellihide-persisted-state,panel-positions,panel-size');
 
 resetAll(sources);
+check('a kept bar is forgotten too', bar.get_int('intellihide-persisted-state') === -1);
 check('reset keeps ActionBar’s own notes', bar.get_strv('imported').join() === 'bar' && bar.get_int('panel-size') === 48);
 
 let backup = readBackup(text, sources);
-check('the file is read', backup.values.length === 3 && backup.skipped === 0);
+check('the file is read', backup.values.length === 4 && backup.skipped === 0);
 check('menu commands are listed to be asked about', backup.commands.join() === 'Mine: mine --now');
 applyBackup(sources, backup, false);
 check('without commands, the menu stays as it is', bar.get_user_value('context-menu-entries') === null);
