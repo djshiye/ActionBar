@@ -71,7 +71,7 @@
 
 <section id="features" class="wrap section">
   <h2>Everything in one bar</h2>
-  <p class="sub">The bar, desktop tweaks, window memory and the extension menu each have their own switch. It sits well beside
+  <p class="sub">Eight parts, and each has its own switch. It sits well beside
     <a href="https://github.com/djshiye/fedora-glass">Everglass</a>, <a href="https://github.com/djshiye/spawn">Spawn</a> and
     <a href="https://github.com/djshiye/trayicons">Tray Icons</a>, and will be part of <a href="https://github.com/djshiye/Elite">Elite</a>.</p>
   <div class="cards">
@@ -104,6 +104,26 @@
       <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 6a2 2 0 0 1 4 0h4v4a2 2 0 0 1 0 4v5h-5a2 2 0 0 0-4 0H5v-5a2 2 0 0 0 0-4V6z"/></svg></div>
       <h3>Extensions at hand</h3>
       <p>Turn GNOME extensions on and off from the bar, open their settings, or type to find one.</p>
+    </article>
+    <article class="glass card">
+      <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M13 4v16M13 12h8"/></svg></div>
+      <h3>Snap into place</h3>
+      <p>Drag a window to a corner for a quarter of the screen, or hold Ctrl to drop it into a zone. Six layouts, and keys for all of it.</p>
+    </article>
+    <article class="glass card">
+      <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM16 10h2a2.500 2.500 0 0 1 0 5h-2M8 3v3M12 3v3"/></svg></div>
+      <h3>Stay awake</h3>
+      <p>A switch in Quick Settings keeps the screen on for half an hour, a few hours or until you turn it off.</p>
+    </article>
+    <article class="glass card">
+      <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 13h4l3-8 4 14 3-6h4"/></svg></div>
+      <h3>Know how it&#8217;s doing</h3>
+      <p>Processor, memory, temperature and network on the bar, with graphs when you click. Off until you want it.</p>
+    </article>
+    <article class="glass card">
+      <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
+      <h3>Files on your desktop</h3>
+      <p>See and arrange what is in your Desktop folder. Deleting moves a file to the trash. Off until you want it.</p>
     </article>
     <article class="glass card">
       <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></div>
@@ -156,8 +176,8 @@ sudo pacman -Syu everbar</code></pre>
   </div>
   <ol class="glass steps">
     <li>Run <code>everbar-enable</code> as yourself (not with <code>sudo</code>). It turns off Dash to Panel,
-      App Icons Taskbar, Dash to Dock, Ubuntu Dock, Just Perfection, Deja Window and Extension List if they
-      are on, and remembers which.</li>
+      App Icons Taskbar, Dash to Dock, Ubuntu Dock, Just Perfection, Deja Window, Extension List,
+      Caffeine and window tilers (Tiling Assistant, Tiling Shell, gTile) if they are on, and remembers which.</li>
     <li>Log out and back in. The bar appears.</li>
     <li>Right-click an empty part of the bar and choose <strong>Everbar Settings</strong>, or run
       <code>gnome-extensions prefs everbar@djshiye.github.io</code>.</li>

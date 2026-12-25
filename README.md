@@ -36,7 +36,11 @@ first time it runs, it brings their settings over by itself. It only reads them,
   <tr><td><strong>Desktop tweaks</strong></td><td>Show, hide or move parts of GNOME.</td></tr>
   <tr><td><strong>Window memory</strong></td><td>Windows open at the size and place you left them, with places of their own for each set of screens. Make rules by app or window title, lock a layout, and put all windows back with one shortcut.</td></tr>
   <tr><td><strong>Extension menu</strong></td><td>Turn your GNOME extensions on and off from the main bar, open their settings, or remove one. Type to find it.</td></tr>
-  <tr><td><strong>Four parts, four switches</strong></td><td>The bar, the desktop tweaks, window memory and the extension menu each turn on and off under Settings > More. A fault in one doesn't take the others down. While another extension that does the same job is on, that part waits, and Settings offers to turn the other one off.</td></tr>
+  <tr><td><strong>Window snapping</strong></td><td>Drag a window into a corner for a quarter of the screen. Hold Ctrl while you drag to drop it into a zone, from six layouts. There are keys for all of it. GNOME's own halves and full size stay as they are.</td></tr>
+  <tr><td><strong>Keep awake</strong></td><td>A switch in Quick Settings that keeps the screen on, for half an hour, for some hours or until you turn it off. It can also do so by itself while an app fills the screen.</td></tr>
+  <tr><td><strong>System monitor</strong></td><td>Processor, memory, temperature and network on the bar, with graphs when you click. Off until you turn it on.</td></tr>
+  <tr><td><strong>Desktop icons</strong></td><td>The files in your Desktop folder, on the desktop: drag, rename, copy and paste, sort. Deleting moves a file to the trash. Off until you turn it on.</td></tr>
+  <tr><td><strong>Eight parts, eight switches</strong></td><td>Each part turns on and off by itself, on the Desktop and More pages of the settings. A fault in one doesn't take the others down. While another extension that does the same job is on, that part waits, and Settings offers to turn the other one off.</td></tr>
   <tr><td><strong>Good company</strong></td><td>Made to sit with <a href="https://github.com/djshiye/fedora-glass">Everglass</a> (the glass look), <a href="https://github.com/djshiye/spawn">Spawn</a> (the app menu) and <a href="https://github.com/djshiye/trayicons">Tray Icons</a>. It will be part of <a href="https://github.com/djshiye/Elite">Elite</a>.</td></tr>
   <tr><td><strong>Private</strong></td><td>Everbar doesn't use the network. Window memory keeps app names and where their windows were. It never keeps a window's title, except one you make a rule for.</td></tr>
 </table>
@@ -92,8 +96,8 @@ sudo pacman -Syu everbar
 everbar-enable
 ```
 
-It also turns off Dash to Panel, App Icons Taskbar, Dash to Dock, Ubuntu Dock, Just Perfection, Deja Window and
-Extension List if they are on, because Everbar does their jobs, and it remembers which. More on updating, removing and installing by hand is in
+It also turns off Dash to Panel, App Icons Taskbar, Dash to Dock, Ubuntu Dock, Just Perfection, Deja Window,
+Extension List, Caffeine and window tilers (Tiling Assistant, Tiling Shell, gTile) if they are on, because Everbar does their jobs, and it remembers which. More on updating, removing and installing by hand is in
 [docs/INSTALL.md](docs/INSTALL.md).
 
 To remove it, run `everbar-enable --remove` (it turns those extensions back on), then remove the `everbar`
@@ -114,5 +118,6 @@ Written from scratch by Dino Klisura. It follows the behaviour of
 [Dash to Panel](https://github.com/home-sweet-gnome/dash-to-panel),
 [Just Perfection](https://gitlab.gnome.org/jrahmatzadeh/just-perfection),
 [Deja Window](https://github.com/ihpled/deja-window) and
-[Extension List](https://github.com/tuberry/extension-list); no code is copied from them. How it is put together:
+[Extension List](https://github.com/tuberry/extension-list); no code is copied from them, nor from any
+extension that does what the newer parts do. How it is put together:
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Licensed under the [GNU GPL, version 2 or later](LICENSE).

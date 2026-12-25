@@ -34,7 +34,7 @@ export function snapPage(ctx) {
     for (const [key, title] of [
         ['snap-top-left', 'Top left quarter'], ['snap-top-right', 'Top right quarter'],
         ['snap-bottom-left', 'Bottom left quarter'], ['snap-bottom-right', 'Bottom right quarter'],
-        ['snap-next', 'Next zone'], ['snap-previous', 'Zone before'],
+        ['snap-next', 'Next zone'], ['snap-previous', 'Previous zone'],
     ])
         keys.add(shortcutRow(ctx, key, title));
     return subpage('Window snapping', result);
@@ -47,7 +47,7 @@ export function monitorPage(ctx) {
     shown.add(switchRow(ctx, 'show-memory', 'Memory', 'How full it is'));
     shown.add(switchRow(ctx, 'show-temperature', 'Temperature', 'Of the processor, if your computer has a sensor for it'));
     shown.add(switchRow(ctx, 'show-network', 'Network', 'What comes in and goes out'));
-    const how = group(result, 'How');
+    const how = group(result, 'Numbers');
     how.add(spinRow(ctx, 'interval', 'Update every', {subtitle: 'In seconds'}));
     how.add(switchRow(ctx, 'fahrenheit', 'Degrees Fahrenheit'));
     return subpage('System monitor', result);

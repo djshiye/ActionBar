@@ -44,7 +44,8 @@ Requires:       libadwaita
 %description
 Everbar puts your apps, windows, clock and system menus on one bar, on any edge of every screen, with
 window previews, badges and number keys. It also shows, hides and moves parts of GNOME, opens windows at the
-size and place you left them, and turns extensions on and off. It does the jobs of Dash to Panel, Just
+size and place you left them, snaps them into place, turns extensions on and off, keeps the screen awake, and
+can show how busy the computer is and the files on your desktop. It does the jobs of Dash to Panel, Just
 Perfection, Deja Window and Extension List, and brings their settings over the first time.
 
 Enable it with the everbar-enable command (a freshly installed system extension is unknown to the
