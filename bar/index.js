@@ -22,6 +22,17 @@ import {primaryScreen, readScreens} from '../shared/screens.js';
 import {WindowWatch} from './windows.js';
 
 const SIDES = {TOP: St.Side.TOP, BOTTOM: St.Side.BOTTOM, LEFT: St.Side.LEFT, RIGHT: St.Side.RIGHT};
+
+/** GNOME makes the clock's and system menu as high as the main screen allows. This one may be smaller. */
+function fitMenu({actor}, view) {
+    if (!/^max-height: \d+px;$/.test(actor.style ?? ''))
+        return;
+    const {height} = Main.layoutManager.getWorkAreaForMonitor(view.screen.index);
+    const besideBar = view.monitor.height - (view.vertical ? 0 : view.panelBox.height);
+    const room = Math.min(height, besideBar) - actor.margin_top - actor.margin_bottom;
+    actor.style = `max-height: ${Math.floor(room / view.scale)}px;`;
+}
+
 // Changes that need other bars, not just other places for the same ones.
 const REBUILD_KEYS = ['multi-monitors', 'primary-monitor', 'stockgs-keep-top-panel'];
 
@@ -212,6 +223,8 @@ export class Bar {
                 }
             }
             const changed = original.apply(this, args);
+            if (view && changed !== false)
+                fitMenu(this, view);
             view?.hiding.menuChanged();
             return changed;
         });

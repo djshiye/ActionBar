@@ -108,5 +108,5 @@ Right-click an empty part of the bar and choose **ActionBar Settings**, open the
 Written from scratch by Dino Klisura. It follows the behaviour of
 [Dash to Panel](https://github.com/home-sweet-gnome/dash-to-panel),
 [Just Perfection](https://gitlab.gnome.org/jrahmatzadeh/just-perfection) and
-[Deja Window](https://github.com/ihpled/deja-window); no code is copied from them. How it is put together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Licensed under the
-[GNU GPL, version 2 or later](LICENSE).
+[Deja Window](https://github.com/ihpled/deja-window); no code is copied from them. How it is put together:
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Licensed under the [GNU GPL, version 2 or later](LICENSE).

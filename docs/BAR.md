@@ -38,7 +38,7 @@ tests/desktop/desktop.sh stop
 To try the built Fedora package instead of the source, put it into the image. `actionbar-enable` turns it on there:
 
 ```bash
-printf 'FROM actionbar-fedora\nCOPY *.rpm /tmp/\nRUN rpm -U /tmp/*.rpm\n' | docker build -t actionbar-packaged -f - FOLDER_WITH_THE_RPM
+printf 'FROM actionbar-fedora\nCOPY *.rpm /tmp/\nRUN dnf install -y --disablerepo="*" /tmp/*.rpm\n' | docker build -t actionbar-packaged -f - FOLDER_WITH_THE_RPM
 AB_IMAGE=actionbar-packaged tests/desktop/desktop.sh start
 ```
 

@@ -170,10 +170,8 @@ is signed and public already, the notification is **"the signer could not update
 
 What this gives you:
 
-- **A change that is only on `main` does nothing on your PC.** Until 2026-12-23 the signer took its
-  newest copy straight from `main` every ten minutes, so a change ran on your PC, next to the key,
-  within minutes of a merge and before any test had finished. Now it arrives with the next release,
-  after the Release workflow ran the tests and built the packages from that commit.
+- **A change that is only on `main` does nothing on your PC.** It arrives with the next release, after
+  the Release workflow ran the tests and built the packages from that commit.
 - **No going back.** The signer of an older release is never taken, also not when a newer release
   is deleted, and not when someone puts a higher tag on an older release's commit and files.
 - **A new copy that could not take the next one is never taken.** It has to do this very update
