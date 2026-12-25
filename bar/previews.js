@@ -1,0 +1,460 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// The pictures of an app's windows that come up over its button, and the small name tag for apps without any.
+// One pop-up for all screens: it moves to the app under the pointer.
+import Clutter from 'gi://Clutter';
+import GObject from 'gi://GObject';
+import Pango from 'gi://Pango';
+import St from 'gi://St';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
+import {Scope} from '../shared/scope.js';
+import {closeWindows} from './actions.js';
+import * as Color from './color.js';
+import {contains, isVertical, placePopup} from './layout.js';
+import {Peek} from './peek.js';
+import {fitPreview} from './previewSize.js';
+import {stepOf} from './scroll.js';
+
+const GAP = 8, SLIDE = 10;
+const TOOLTIP_MS = 350;
+const SWITCH_MS = 60;       // with the pop-up open, the next app's windows come up at once
+
+const animated = () => St.Settings.get().enable_animations;
+
+/** One window: its picture, its name and a close button. */
+const Preview = GObject.registerClass(class ActionBarPreview extends St.Button {
+    _init(popup, window, app) {
+        super._init({
+            style_class: 'actionbar-preview', track_hover: true, can_focus: true,
+            button_mask: St.ButtonMask.PRIMARY | St.ButtonMask.MIDDLE,
+            accessible_name: window.title ?? app.get_name(),
+        });
+        this.popup = popup;
+        this.window = window;
+        this.app = app;
+        const {options: o} = popup;
+        this._box = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true, y_expand: true});
+        this.set_child(this._box);
+
+        this._picture = new St.Widget({style_class: 'actionbar-preview-picture', clip_to_allocation: false});
+        this._holder = new St.Widget({clip_to_allocation: true});
+        this._picture.add_child(this._holder);
+        this._box.add_child(this._picture);
+        this._header = this._makeHeader(o);
+        if (o.get('window-preview-title-position') === 'BOTTOM')
+            this._box.add_child(this._header);
+        else
+            this._box.insert_child_at_index(this._header, 0);
+
+        this.connect('notify::hover', () => this._onHover());
+        this.connect('clicked', (_b, button) => {
+            if (button === Clutter.BUTTON_MIDDLE) {
+                if (o.get('preview-middle-click-close'))
+                    closeWindows([window]);
+                return;
+            }
+            popup.owner.close(o.get('window-preview-hide-immediate-click'));
+            Main.activateWindow(window);
+        });
+        const right = new Clutter.ClickGesture({required_button: Clutter.BUTTON_SECONDARY, recognize_on_press: true});
+        right.connect('recognize', () => {
+            const {x, y} = right.get_coords_abs();
+            Main.wm._windowMenuManager.showWindowMenuForWindow(window, 0, {x, y, width: 0, height: 0});
+        });
+        this.add_action(right);
+        window.connectObject(
+            'notify::title', () => (this._title.text = window.title ?? ''),
+            'size-changed', () => popup.owner.relayout(),
+            'unmanaged', () => popup.owner.windowGone(this), this);
+        this._setClone();
+    }
+
+    _makeHeader(o) {
+        const header = new St.BoxLayout({style_class: 'actionbar-preview-header', x_expand: true});
+        const size = o.get('window-preview-use-custom-icon-size') ? o.get('window-preview-custom-icon-size') : 16;
+        const icon = this.app.create_icon_texture(size);
+        icon.y_align = Clutter.ActorAlign.CENTER;
+        this._title = new St.Label({
+            style_class: 'actionbar-preview-title', text: this.window.title ?? '',
+            x_expand: true, y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+        const css = [];
+        if (o.get('window-preview-manual-styling') || o.settings.get_user_value('window-preview-title-font-size') !== null)
+            css.push(`font-size: ${o.get('window-preview-title-font-size')}px`);
+        const weight = o.get('window-preview-title-font-weight');
+        if (weight !== 'inherit')
+            css.push(`font-weight: ${weight}`);
+        const color = Color.safe(o.get('window-preview-title-font-color'));
+        if (color)
+            css.push(`color: ${color}`);
+        this._title.style = css.join('; ') || null;
+        this._close = new St.Button({
+            style_class: 'actionbar-preview-close', can_focus: true, accessible_name: _('Close'),
+            y_align: Clutter.ActorAlign.CENTER, child: new St.Icon({icon_name: 'window-close-symbolic'}),
+        });
+        this._close.connect('clicked', () => closeWindows([this.window]));
+        const title = o.get('window-preview-show-title');
+        icon.visible = title;
+        this._title.opacity = title ? 255 : 0;
+        header.add_child(icon);
+        header.add_child(this._title);
+        header.add_child(this._close);
+        return header;
+    }
+
+    _setClone() {
+        const source = this.window.get_compositor_private();
+        if (!source)
+            return;
+        this._clone = new Clutter.Clone({source});
+        this._holder.add_child(this._clone);
+        this.resize();
+    }
+
+    /** The picture shows the window without the shadow around it. */
+    resize() {
+        const {options: o} = this.popup;
+        const s = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        const frame = this.window.get_frame_rect(), buffer = this.window.get_buffer_rect();
+        const fit = fitPreview(frame, {
+            size: o.get('window-preview-size') * s,
+            ratio: [o.get('window-preview-aspect-ratio-x'), o.get('window-preview-aspect-ratio-y')],
+            fixedX: o.get('window-preview-fixed-x'), fixedY: o.get('window-preview-fixed-y'),
+        });
+        this._picture.set_size(fit.width, fit.height);
+        this._holder.set_position(fit.x, fit.y);
+        this._holder.set_size(fit.pictureWidth, fit.pictureHeight);
+        this._clone?.set_position((buffer.x - frame.x) * fit.scale, (buffer.y - frame.y) * fit.scale);
+        this._clone?.set_size(buffer.width * fit.scale, buffer.height * fit.scale);
+        this._header.width = fit.width;
+        this._box.style = `padding: ${o.get('window-preview-padding')}px;`;
+    }
+
+    _onHover() {
+        this._close[this.hover ? 'add_style_pseudo_class' : 'remove_style_pseudo_class']('shown');
+        if (this.hover)
+            this.popup.requestPeek(this.window);
+        else
+            this.popup.owner.peek.cancel();
+    }
+});
+
+const Popup = GObject.registerClass(class ActionBarPreviews extends St.Widget {
+    _init(owner) {
+        super._init({name: 'actionbarPreviews', reactive: true, track_hover: true, visible: false});
+        this.owner = owner;
+        this.options = owner.options;
+        // Themes know this shape: a box called `menu`, with the look of GNOME's menus.
+        this.menu = new St.Widget({
+            style_class: 'popup-menu-content actionbar-preview-menu', layout_manager: new Clutter.BinLayout(), x_expand: true,
+            y_expand: true,
+        });
+        this.list = new St.BoxLayout({style_class: 'actionbar-preview-list'});
+        this.scroll = new St.ScrollView({child: this.list, enable_mouse_scrolling: false, overlay_scrollbars: true});
+        this.menu.add_child(this.scroll);
+        this.add_child(this.menu);
+        this.connect('scroll-event', (_a, event) => {
+            const step = stepOf(event);
+            const a = isVertical(owner.view?.edge) ? this.scroll.vadjustment : this.scroll.hadjustment;
+            if (step)
+                a.ease(Math.max(a.lower, Math.min(a.upper - a.page_size, a.value + step * a.page_size / 3)),
+                    {duration: 200, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            return Clutter.EVENT_STOP;
+        });
+    }
+
+    requestPeek(window) {
+        this.owner.peek.request(window);
+    }
+
+    vfunc_allocate(box) {
+        this.set_allocation(box);
+        this.menu.allocate(new Clutter.ActorBox({x1: 0, y1: 0, x2: box.x2 - box.x1, y2: box.y2 - box.y1}));
+    }
+
+    vfunc_get_preferred_width(forHeight) {
+        return this.menu.get_preferred_width(forHeight);
+    }
+
+    vfunc_get_preferred_height(forWidth) {
+        return this.menu.get_preferred_height(forWidth);
+    }
+});
+
+export class Previews {
+    constructor(bar) {
+        this.bar = bar;
+        this.options = bar.options;
+        this.scope = new Scope();
+        this.button = null;         // the button whose windows are showing
+        this._resting = null;       // the button under the pointer
+        this._clicked = null;       // the button that was just clicked: no pictures until the pointer comes back
+        this.popup = new Popup(this);
+        this.peek = new Peek(this);
+        Main.layoutManager.addChrome(this.popup);
+        this.popup.connect('notify::hover', () => this._leaveOrStay());
+        this.relayout = this.scope.beforeRedraw(() => this._relayout());
+        this.scope.connect(Main.overview, 'showing', () => this.close(true));
+        this.scope.connect(global.display, 'in-fullscreen-changed', () => this.close(true));
+        this.scope.connect(Main.layoutManager, 'system-modal-opened', () => this.close(true));
+        bar.apps.onChanged(this.scope, () => this._refill());
+    }
+
+    get view() {
+        return this.button?.view ?? null;
+    }
+
+    isOpenOn(view) {
+        return this.button !== null && this.view === view;
+    }
+
+    // ---- the pointer ------------------------------------------------------
+
+    hover(button) {
+        const o = this.options;
+        this._open = this.scope.cancel(this._open);
+        this._hideTooltip();
+        if (!button.hover) {
+            if (this._resting === button)
+                this._resting = null;
+            if (this._clicked === button)
+                this._clicked = null;
+            this._leaveOrStay();
+            return;
+        }
+        this._resting = button;
+        this._leave = this.scope.cancel(this._leave);
+        if (this._clicked === button || button._menu?.isOpen || button.taskbar._dragged || Main.overview.visible)
+            return;
+        const windows = o.get('show-window-previews') && button.windows.length;
+        if (windows && this.button !== button) {
+            this._open = this.scope.timeout(this.button ? SWITCH_MS : o.get('show-window-previews-timeout'), () => {
+                this._open = 0;
+                if (button.hover)
+                    this.openFor(button);
+            });
+        } else if (!windows) {
+            if (this.button)
+                this._leaveOrStay();
+            if (o.get('show-tooltip')) {
+                this._open = this.scope.timeout(TOOLTIP_MS, () => {
+                    this._open = 0;
+                    if (button.hover)
+                        this._showTooltip(button);
+                });
+            }
+        }
+    }
+
+    _leaveOrStay() {
+        if (!this.button)
+            return;
+        this._leave = this.scope.cancel(this._leave);
+        if (this.popup.hover || this._resting === this.button)
+            return;
+        this._leave = this.scope.timeout(this.options.get('leave-timeout'), () => {
+            this._leave = 0;
+            if (!this.popup.hover && this._resting !== this.button)
+                this.close();
+        });
+    }
+
+    /** A click on a button: its pictures go away and stay away until the pointer comes back. */
+    clicked(button) {
+        this._clicked = button.hover ? button : null;
+        this._open = this.scope.cancel(this._open);
+        this._hideTooltip();
+        if (this.button === button)
+            this.close(this.options.get('window-preview-hide-immediate-click'));
+    }
+
+    toggleFor(button) {
+        if (this.button === button) {
+            this.clicked(button);
+            return;
+        }
+        this.openFor(button);
+    }
+
+    // ---- open, move, close ------------------------------------------------
+
+    openFor(button) {
+        if (!button.windows.length)
+            return;
+        this._open = this.scope.cancel(this._open);
+        this._hideTooltip();
+        const moving = this.button !== null && this.view === button.view;
+        const from = moving ? this._target : null;
+        this._disconnectButton();
+        this.button = button;
+        this._goneId = button.connect('destroy', () => this.close(true));
+        this._fill();
+        this.popup.show();
+        this.popup.get_parent()?.set_child_below_sibling(this.popup, Main.layoutManager.panelBox);
+        this._relayout(from);
+        if (!moving)
+            this._comeIn();
+        button.view.hiding.menuChanged();
+    }
+
+    _fill() {
+        const {list} = this.popup;
+        list.destroy_all_children();
+        list.orientation = isVertical(this.view.edge) ? Clutter.Orientation.VERTICAL : Clutter.Orientation.HORIZONTAL;
+        for (const window of this.button.windows)
+            list.add_child(new Preview(this.popup, window, this.button.app));
+        const o = this.options;
+        const opacity = o.get('preview-use-custom-opacity') ? o.get('preview-custom-opacity') / 100 : null;
+        const base = opacity === null ? null : Color.parse(o.get('trans-use-custom-bg') ? o.get('trans-bg-color') : '#18191d');
+        this.popup.menu.style = base ? `background-color: ${Color.css(Color.withAlpha(base, opacity))};` : null;
+    }
+
+    // The app opened or closed a window while its pictures are up.
+    _refill() {
+        if (!this.button)
+            return;
+        const now = this.button.windows;
+        const shown = this.popup.list.get_children().map(p => p.window);
+        if (now.length === shown.length && now.every((w, i) => shown[i] === w))
+            return;
+        if (!now.length) {
+            this.close();
+            return;
+        }
+        this._fill();
+        this._relayout();
+    }
+
+    windowGone(preview) {
+        this.peek.end(true);
+        const left = this.popup.list.get_children().filter(p => p !== preview);
+        preview.destroy();
+        if (left.length)
+            this.relayout();
+        else
+            this.close();
+    }
+
+    _relayout(from = null) {
+        const {view, popup, button} = this;
+        if (!view || !button.get_stage())
+            return;
+        for (const p of popup.list.get_children())
+            p.resize();
+        const s = view.scale;
+        const vertical = isVertical(view.edge);
+        const area = Main.layoutManager.getWorkAreaForMonitor(view.screen.index);
+        const over = (natural, room) => natural > room;
+        popup.scroll.set_policy(St.PolicyType.NEVER, St.PolicyType.NEVER);
+        const room = {width: area.width - 2 * GAP * s, height: area.height - 2 * GAP * s};
+        const natural = {width: popup.menu.get_preferred_width(-1)[1], height: popup.menu.get_preferred_height(-1)[1]};
+        popup.scroll.set_policy(
+            !vertical && over(natural.width, room.width) ? St.PolicyType.EXTERNAL : St.PolicyType.NEVER,
+            vertical && over(natural.height, room.height) ? St.PolicyType.EXTERNAL : St.PolicyType.NEVER);
+        const width = Math.min(natural.width, room.width), height = Math.min(natural.height, room.height);
+        const r = button.iconRect;
+        const place = placePopup(view.edge, view.rect, r, width, height, area, GAP * s);
+        this._target = {...place, width, height};
+        popup.set_position(place.x, place.y);
+        popup.set_size(width, height);
+        if (from && animated()) {
+            popup.remove_all_transitions();
+            popup.opacity = 255;
+            popup.translation_x = from.x + from.width / 2 - place.x - width / 2;
+            popup.translation_y = from.y + from.height / 2 - place.y - height / 2;
+            popup.ease({translation_x: 0, translation_y: 0, duration: 180, mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
+        }
+    }
+
+    get _slide() {
+        const far = SLIDE * this.view.scale;
+        return {TOP: [0, -far], BOTTOM: [0, far], LEFT: [-far, 0], RIGHT: [far, 0]}[this.view.edge];
+    }
+
+    _comeIn() {
+        const {popup} = this;
+        popup.remove_all_transitions();
+        const [x, y] = this._slide;
+        const duration = animated() ? this.options.get('window-preview-animation-time') : 0;
+        popup.set({opacity: 0, translation_x: x, translation_y: y});
+        popup.ease({opacity: 255, translation_x: 0, translation_y: 0, duration, mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
+    }
+
+    close(now = false) {
+        this._open = this.scope.cancel(this._open);
+        this._leave = this.scope.cancel(this._leave);
+        this._hideTooltip();
+        this.peek.end(now);
+        if (!this.button)
+            return;
+        const {view, popup} = this;
+        const [x, y] = this._slide;
+        this._disconnectButton();
+        this.button = null;
+        const done = () => {
+            popup.hide();
+            popup.list.destroy_all_children();
+        };
+        popup.remove_all_transitions();
+        if (now || !animated())
+            done();
+        else
+            popup.ease({
+                opacity: 0, translation_x: x, translation_y: y, mode: Clutter.AnimationMode.EASE_IN_QUAD,
+                duration: Math.round(this.options.get('window-preview-animation-time') * 0.6), onComplete: done,
+            });
+        view.hiding?.menuChanged();
+    }
+
+    _disconnectButton() {
+        if (this._goneId)
+            this.button.disconnect(this._goneId);
+        this._goneId = 0;
+    }
+
+    /** The button goes away. */
+    forget(button) {
+        if (this._resting === button)
+            this._resting = null;
+        if (this._clicked === button)
+            this._clicked = null;
+        if (this.button === button)
+            this.close(true);
+        if (this._tagged === button)
+            this._hideTooltip();
+    }
+
+    // ---- the name tag -----------------------------------------------------
+
+    _showTooltip(button) {
+        this._hideTooltip();
+        const {view} = button;
+        const tag = new St.Label({style_class: 'dash-label actionbar-tooltip', text: button.window?.title ?? button.app.get_name(), opacity: 0});
+        Main.layoutManager.addChrome(tag);
+        const [, width] = tag.get_preferred_width(-1), [, height] = tag.get_preferred_height(-1);
+        const at = placePopup(view.edge, view.rect, button.iconRect, width, height, view.monitor, GAP * view.scale);
+        tag.set_position(at.x, at.y);
+        tag.ease({opacity: 255, duration: 120, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        this._tooltip = tag;
+        this._tagged = button;
+    }
+
+    _hideTooltip() {
+        this._tooltip?.destroy();
+        this._tooltip = null;
+        this._tagged = null;
+    }
+
+    pointerOn() {
+        const [x, y] = global.get_pointer();
+        return this._target ? contains(this._target, x, y) : false;
+    }
+
+    destroy() {
+        this.close(true);
+        this.scope.dispose();
+        this.peek.destroy();
+        this.popup.destroy();
+    }
+}

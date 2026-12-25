@@ -1,0 +1,47 @@
+#!/bin/bash
+# Inside the test container, as the user "dino": a session bus, GNOME settings, then GNOME Shell
+# without a screen. desktop.sh starts it; see there.
+set -u
+export HOME=/home/dino USER=dino XDG_RUNTIME_DIR=/run/user/1000 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME
+export LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=1 DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
+UUID=actionbar@djshiye.github.io
+EXT=$HOME/.local/share/gnome-shell/extensions
+mkdir -p "$EXT" "$HOME"/{Desktop,Documents,Downloads,Music,Pictures,Videos}
+[ -S "$XDG_RUNTIME_DIR/bus" ] || dbus-daemon --session --address="$DBUS_SESSION_BUS_ADDRESS" --fork
+
+install_extension() {
+    rm -rf "${EXT:?}/$UUID"
+    cp -r "/src/dist/$UUID" "$EXT/$UUID"
+}
+
+start_shell() {
+    install_extension
+    local screens=()
+    for s in ${AB_SCREENS:-1920x1080}; do screens+=(--virtual-monitor "$s"); done
+    gnome-shell --headless "${screens[@]}" --unsafe-mode --wayland > /out/shell.log 2>&1 &
+    SHELL_PID=$!
+    export WAYLAND_DISPLAY=wayland-0
+    for _ in $(seq 60); do
+        gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell -m org.gnome.Shell.Eval \
+            'Main.layoutManager._startingUp ? 0 : 1' 2>/dev/null | grep -q "'1'" && break
+        sleep 0.5
+    done
+    [ "${AB_SCALE:-1}" = 1 ] || python3 /opt/scale.py "$AB_SCALE" > /out/scale.txt 2>&1
+}
+
+gsettings set org.gnome.desktop.interface color-scheme prefer-dark
+gsettings set org.gnome.desktop.interface clock-format 24h
+gsettings set org.gnome.desktop.background picture-uri "file:///opt/lgqa/wallpaper.png"
+gsettings set org.gnome.desktop.background picture-uri-dark "file:///opt/lgqa/wallpaper.png"
+gsettings set org.gnome.desktop.session idle-delay 0
+gsettings set org.gnome.mutter experimental-features "['scale-monitor-framebuffer']"
+gsettings set org.gnome.shell welcome-dialog-last-shown-version '999'
+gsettings set org.gnome.shell favorite-apps "['org.gnome.Nautilus.desktop','org.gnome.Ptyxis.desktop','org.gnome.TextEditor.desktop','org.gnome.Calculator.desktop']"
+gsettings set org.gnome.shell enabled-extensions "['$UUID']"
+[ ! -f /out/settings.ini ] || dconf load / < /out/settings.ini
+
+trap 'kill "$SHELL_PID"; wait "$SHELL_PID"; rm -f "$XDG_RUNTIME_DIR"/wayland-0*; start_shell; echo RESTARTED >> /out/state' USR1
+start_shell
+echo $$ > /out/session.pid
+echo READY > /out/state
+while :; do sleep 1000 & wait $!; done
