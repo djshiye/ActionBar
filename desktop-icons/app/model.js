@@ -141,8 +141,12 @@ export class DesktopModel {
         const isFolder = type === Gio.FileType.DIRECTORY;
         const contentType = info.get_content_type() ?? '';
         const isLauncher = !isFolder && (id.endsWith('.desktop') || contentType === 'application/x-desktop');
-        const launcher = isLauncher && type === Gio.FileType.REGULAR ? await readLauncher(file) : null;
-        const isLink = info.get_is_symlink();
+        // Only a real file of one's own can be started, never whatever a link happens to point at.
+        const canTrust = isLauncher && !info.get_is_symlink() && type === Gio.FileType.REGULAR;
+        const isTrusted = canTrust && info.get_attribute_boolean('access::can-execute') &&
+            info.get_attribute_string('metadata::trusted') === 'true';
+        // A launcher can call itself anything, so until it is allowed it goes by its file name.
+        const launcher = isTrusted ? await readLauncher(file) : null;
         let thumbnail = null;
         if (info.get_attribute_boolean('thumbnail::is-valid'))
             thumbnail = info.get_attribute_byte_string('thumbnail::path');
@@ -152,16 +156,11 @@ export class DesktopModel {
                 this._positions.set(id, position);
         }
         return {
-            id, file, isFolder, isLauncher, isLink, contentType, thumbnail,
+            id, file, isFolder, isLauncher, isLink: info.get_is_symlink(), contentType, thumbnail, canTrust, isTrusted,
             label: launcher?.name || info.get_display_name(),
             icon: launcher?.icon ?? info.get_icon(),
             type: isFolder ? '' : contentType,
             modified: info.get_attribute_uint64('time::modified'),
-            // Only a real file of one's own can be started, never whatever a link happens to point at.
-            isTrusted: isLauncher && !isLink && type === Gio.FileType.REGULAR &&
-                info.get_attribute_boolean('access::can-execute') &&
-                info.get_attribute_string('metadata::trusted') === 'true',
-            canTrust: isLauncher && !isLink && type === Gio.FileType.REGULAR,
             mode: info.get_attribute_uint32('unix::mode'),
         };
     }

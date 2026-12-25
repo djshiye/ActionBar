@@ -3,6 +3,8 @@
 import GLib from 'gi://GLib';
 
 import {extensionsPage} from './extensionsPage.js';
+import {iconsPage} from './iconsPage.js';
+import {awakePage, monitorPage, snapPage} from './partPages.js';
 import {partSettings, partSwitch} from './partSettings.js';
 import {comboRow, expanderRow, group, page, sensitiveWhen, spinRow, subpageRow, switchRow, visibleWhen} from './rows.js';
 import {PARTS, waitingGroup} from './waiting.js';
@@ -137,7 +139,14 @@ function areas(ctx) {
 
 export function desktopPage(ctx) {
     const result = page('Desktop', 'user-desktop-symbolic', 'desktop');
-    result.add(waitingGroup(ctx, ['window-memory', 'desktop-tweaks', 'extension-menu']));
+    result.add(waitingGroup(ctx, PARTS.map(p => p.id).filter(id => id !== 'bar')));
+    /** A part's switch, and a row that opens its settings. */
+    const addPart = (box, id, title, subtitle, makePage) => {
+        const settings = partSettings(ctx, id);
+        box.add(partSwitch(ctx, part(id)));
+        box.add(sensitiveWhen(ctx, subpageRow(ctx, title, subtitle, () => makePage(ctx.withSettings(settings))),
+            ['parts-off'], isPartOn(id)));
+    };
 
     const memory = partSettings(ctx, 'window-memory');
     const windows = group(result, 'Windows');
@@ -146,6 +155,7 @@ export function desktopPage(ctx) {
     const makeDetails = () => (details ??= windowsPage(ctx.withSettings(memory)));
     windows.add(sensitiveWhen(ctx, subpageRow(ctx, 'What comes back', 'And for which apps and windows', makeDetails),
         ['parts-off'], isPartOn('window-memory')));
+    addPart(windows, 'window-snap', 'How windows snap', 'Corners, zones and keys', snapPage);
     // "More settings" in a window's menu asks for one app or rule.
     ctx.withSettings(memory).watch(['request'], () => {
         const [, name] = memory.get_string('request').match(/^show:(.*)$/s) ?? [];
@@ -161,11 +171,12 @@ export function desktopPage(ctx) {
         });
     });
 
-    const menu = partSettings(ctx, 'extension-menu');
-    const extensions = group(result, 'Extensions');
-    extensions.add(partSwitch(ctx, part('extension-menu')));
-    extensions.add(sensitiveWhen(ctx, subpageRow(ctx, 'What is in the menu', 'Its buttons, and which extensions it lists',
-        () => extensionsPage(ctx.withSettings(menu))), ['parts-off'], isPartOn('extension-menu')));
+    addPart(group(result, 'Files'), 'desktop-icons', 'How the icons look', 'Size, order, Home and Trash', iconsPage);
+    const computer = group(result, 'Computer');
+    addPart(computer, 'keep-awake', 'When it stays awake', 'The screen, full-screen apps and keys', awakePage);
+    addPart(computer, 'system-monitor', 'What it shows', 'Processor, memory, temperature and network', monitorPage);
+    addPart(group(result, 'Extensions'), 'extension-menu', 'What is in the menu', 'Its buttons, and which extensions it lists',
+        extensionsPage);
 
     const tweaks = group(result, 'GNOME');
     tweaks.add(partSwitch(ctx, part('desktop-tweaks')));
