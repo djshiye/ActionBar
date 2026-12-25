@@ -142,3 +142,13 @@
 .actionbar-preview-close StIcon { icon-size: 14px; }
 .actionbar-preview-close:shown { color: inherit; background-color: rgba(128, 128, 128, 0.22); }
 .actionbar-preview-close:hover, .actionbar-preview-close:focus { background-color: #c0392b; color: #ffffff; }
+
+/* Desktop tweaks ------------------------------------------------------- */
+
+.actionbar-no-dash-separator #dash .dash-separator { width: 0; margin: 0; background-color: transparent; }
+.actionbar-no-dash-dots #dash .app-grid-running-dot { background-color: transparent; }
+.actionbar-accent-icons StIcon { color: -st-accent-color; }
+.actionbar-softer .switcher-list .item-box { border-radius: 10px; }
+.actionbar-softer .workspace-switcher-container { padding: 4px; }
+.actionbar-softer .osd-window { border-radius: 14px; padding: 12px 18px; }
+.actionbar-softer .tile-preview { border-radius: 8px; border-width: 1px; }

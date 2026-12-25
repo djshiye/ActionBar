@@ -12,8 +12,15 @@ for part in shared bar prefs icons desktop-tweaks window-memory; do
     [ ! -d "$part" ] || (tar -cf - --exclude=tests --exclude='*.md' --exclude='*.gschema.xml' "$part") | tar -C "$OUT" -xf -
 done
 cp schemas/*.gschema.xml "$OUT/schemas/"
-for part in desktop-tweaks window-memory; do
-    [ ! -d "$part" ] || cp "$part"/*.gschema.xml "$OUT/schemas/"
-done
+# The sizes a person can pick for GNOME's own top bar (desktop-tweaks/topBar.js), one style class for each.
+{
+    for n in $(seq 60); do
+        echo ".actionbar-panel-icon-size-$n #panel .panel-button StIcon { icon-size: ${n}px; }"
+    done
+    for n in $(seq 61); do
+        echo ".actionbar-panel-button-padding-size-$n #panel .panel-button { -natural-hpadding: $((n - 1))px; -minimum-hpadding: $((n - 1))px; }"
+        echo ".actionbar-panel-indicator-padding-size-$n #panel .system-status-icon { padding: 0 $((n - 1))px; }"
+    done
+} >> "$OUT/stylesheet.css"
 glib-compile-schemas --strict "$OUT/schemas"
 echo "$OUT"

@@ -209,7 +209,7 @@ export function barMenu(view) {
         lockItem(menu, bar);
         separator(menu);
         addCommand(menu, bar, _('Settings'), 'gnome-control-center');
-        menu.addAction(_('ActionBar Settings'), () => bar.extension.openPreferences());
+        menu.addAction(_('ActionBar Settings'), () => bar.host.openPreferences());
     });
 }
 
@@ -231,6 +231,6 @@ export function showAppsMenu(view, source) {
             addCommand(menu, bar, title, cmd);
         separator(menu);
         lockItem(menu, bar);
-        menu.addAction(_('ActionBar Settings'), () => bar.extension.openPreferences());
+        menu.addAction(_('ActionBar Settings'), () => bar.host.openPreferences());
     });
 }

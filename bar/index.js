@@ -18,7 +18,7 @@ import {Options} from './options.js';
 import {Overview} from './overview.js';
 import {BarPanel} from './panel.js';
 import {Previews} from './previews.js';
-import {primaryScreen, readScreens} from './screens.js';
+import {primaryScreen, readScreens} from '../shared/screens.js';
 import {WindowWatch} from './windows.js';
 
 const SIDES = {TOP: St.Side.TOP, BOTTOM: St.Side.BOTTOM, LEFT: St.Side.LEFT, RIGHT: St.Side.RIGHT};
@@ -26,9 +26,9 @@ const SIDES = {TOP: St.Side.TOP, BOTTOM: St.Side.BOTTOM, LEFT: St.Side.LEFT, RIG
 const REBUILD_KEYS = ['multi-monitors', 'primary-monitor', 'stockgs-keep-top-panel'];
 
 export class Bar {
-    constructor(settings, extension) {
+    constructor(settings, host) {
         this._settings = settings;
-        this.extension = extension;
+        this.host = host;
     }
 
     enable() {

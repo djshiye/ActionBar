@@ -8,11 +8,10 @@ import * as Layout from 'resource:///org/gnome/shell/ui/layout.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Workspace} from 'resource:///org/gnome/shell/ui/workspace.js';
 
+import {giveBackStart, startOnDesktop} from '../shared/login.js';
 import {Scope} from '../shared/scope.js';
 
-const START_KEY = 'start-in-overview';
-const CHANGED_KEY = 'changed-start-in-overview';   // ours: it was ActionBar that turned GNOME's key off
-let firstTime = true;     // since GNOME Shell started
+const CHANGED_KEY = 'changed-start-in-overview';
 
 export class Overview {
     constructor(bar) {
@@ -24,7 +23,8 @@ export class Overview {
 
         this._controls = Main.overview._overview._controls;
         this._style = this._controls.style;
-        this._startOnDesktop();
+        this._setStart();
+        options.watch(scope, ['hide-overview-on-startup'], () => this._setStart());
         options.watch(scope, ['stockgs-keep-dash'], () => this.update());
         options.watch(scope, ['overview-click-to-exit'], () => this._setClickToExit());
         this._setClickToExit();
@@ -66,52 +66,12 @@ export class Overview {
 
     // ---- login ------------------------------------------------------------
 
-    // GNOME has a setting of its own for this, which it reads before any extension runs. Left at "overview", the
-    // overview would open and close again at every login.
-    _startOnDesktop() {
+    _setStart() {
         const {options, scope} = this;
-        const update = () => {
-            const want = options.get('hide-overview-on-startup');
-            if (!want)
-                this._giveBackStart();
-            else if (global.settings.get_boolean(START_KEY)) {
-                // Someone who had already chosen the desktop keeps that choice: then there is nothing to give back.
-                options.settings.set_boolean(CHANGED_KEY, true);
-                global.settings.set_boolean(START_KEY, false);
-            }
-        };
-        // The first login with ActionBar on: GNOME opens the overview, or has already done so.
-        if (options.get('hide-overview-on-startup') && firstTime && global.settings.get_boolean(START_KEY))
-            this._leaveStart();
-        firstTime = false;
-        update();
-        options.watch(scope, ['hide-overview-on-startup'], update);
-    }
-
-    // GNOME waits for its overview to be drawn before the login is over, with everything under a cover until then.
-    // Closing it earlier would leave the cover there for good.
-    _leaveStart() {
-        const {overview, layoutManager} = Main;
-        const hide = () => overview.visible && overview.hide();
-        if (!layoutManager._startingUp) {
-            hide();
-            return;
-        }
-        if (!overview.visible)
-            overview.runStartupAnimation = async () => {};
-        const done = () => delete overview.runStartupAnimation;
-        this.scope.add(done).connect(layoutManager, 'startup-complete', () => {
-            done();
-            hide();
-        });
-    }
-
-    _giveBackStart() {
-        const {settings} = this.options;
-        if (!settings.get_boolean(CHANGED_KEY))
-            return;
-        settings.reset(CHANGED_KEY);
-        global.settings.reset(START_KEY);
+        if (options.get('hide-overview-on-startup'))
+            startOnDesktop(scope, options.settings, CHANGED_KEY);
+        else
+            giveBackStart(options.settings, CHANGED_KEY);
     }
 
     // ---- all windows of one app -------------------------------------------
@@ -225,7 +185,7 @@ export class Overview {
         this.scope.dispose();
         // Turned off by the person, not by the lock screen: GNOME's own way of starting comes back.
         if (!Main.sessionMode.isLocked)
-            this._giveBackStart();
+            giveBackStart(this.options.settings, CHANGED_KEY);
         this._showDash(true);
         this._controls.style = this._style;
     }

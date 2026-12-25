@@ -1,858 +1,338 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// ActionBar Window Memory: remembers and restores window size, position,
-// monitor, workspace, and state without storing or logging window titles.
-
-import Gio from 'gi://Gio';
-import GLib from 'gi://GLib';
+// Window memory: an app's windows open where they were, at the size they had.
+//
+// A window's place is read a moment after it last changed, and right before it closes if that moment hasn't passed.
+// Where GNOME puts windows because a screen was unplugged is never written down: such a window is "away", and goes
+// home when its screen is back, unless a person moves it in the meantime.
 import Meta from 'gi://Meta';
-
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {
-    computeRestoreRect,
-    isOutsideWorkArea,
-    resolveTargetMonitor,
-    toRelativeState,
-} from './placement.js';
-import {
-    DEFAULT_OPTIONS,
-    MAX_SLOTS,
-    getSavedSlot,
-    parsePerAppRules,
-    parseSavedStates,
-    resolveEffectiveOptions,
-    sanitizeExcludedClasses,
-    sanitizeWmClass,
-    serializeSavedStates,
-    upsertSlotState,
-} from './storage.js';
+import {Scope} from '../shared/scope.js';
+import {readScreens} from '../shared/screens.js';
+import {fitInto, screenOf, targetRect} from './placement.js';
+import {MAX_WINDOWS, OPTIONS, appName, keepPlace, optionsFor, parsePlaces, parseRules, placeFor, placesText} from './rules.js';
 
-const DISPLAY_CONFIG_BUS = 'org.gnome.Mutter.DisplayConfig';
-const DISPLAY_CONFIG_PATH = '/org/gnome/Mutter/DisplayConfig';
-const DISPLAY_CONFIG_REPLY = '(ua((ssss)a(siiddada{sv})a{sv})a(iiduba(ssss)a{sv})a{sv})';
+// In milliseconds.
+const READ_DELAY = 400;         // after the last change of a window
+const SETTLE_DELAY = 80;        // some apps ask for a size of their own right after they open
+const OPENING_TIME = 600;       // until then, changes are the app's own
+const HOME_DELAY = 300;         // after the screens changed, before windows are sent home
+const SCREENS_DELAY = 1500;     // GNOME moves windows around for a while after the screens changed
 
-const SAVE_DEBOUNCE_MS = 400;
-const SETTLE_REAPPLY_MS = 80;
-const RESTORE_GUARD_MS = 600;
-const MONITOR_COOLDOWN_MS = 1500;
-const MONITOR_RESCUE_MS = 300;
+// What was known about the open windows when ActionBar went off, by window id: GNOME turns extensions off for the
+// lock screen, and screens are often unplugged while it is locked.
+const lastSession = new Map();
 
-const GLOBAL_SETTING_KEYS = [
-    ['enabled', 'enabled'],
-    ['restore-size', 'restoreSize'],
-    ['restore-position', 'restorePosition'],
-    ['restore-maximized', 'restoreMaximized'],
-    ['restore-workspace', 'restoreWorkspace'],
-    ['switch-to-workspace', 'switchToWorkspace'],
-    ['restore-minimized', 'restoreMinimized'],
-    ['restore-above', 'restoreAbove'],
-    ['restore-sticky', 'restoreSticky'],
-    ['avoid-overlap', 'avoidOverlap'],
-    ['locked', 'locked'],
-];
+const rectOf = window => {
+    const {x, y, width: w, height: h} = window.get_frame_rect();
+    return {x, y, w, h};
+};
+const isFloating = window => window.get_maximize_flags() === 0 && !window.is_fullscreen();
+const isSame = (a, b) => ['x', 'y', 'w', 'h'].every(k => a[k] === b[k]);
 
 export class WindowMemory {
-    constructor(settings, extension = null) {
+    constructor(settings) {
         this._settings = settings;
-        this._extension = extension;
-
-        this._enabled = false;
-        this._active = false;
-        this._writingStates = false;
-        this._dirtyStates = false;
-        this._monitorCooldown = false;
-
-        this._globalOptions = {...DEFAULT_OPTIONS};
-        this._perAppRules = {};
-        this._excludedSet = new Set();
-        this._states = {};
-
-        this._windows = new Map();
-        this._globalSignals = [];
-        this._settingsSignals = [];
-        this._timers = new Set();
-        this._connectorByIndex = new Map();
-        this._scaleByIndex = new Map();
-
-        this._saveTimerId = 0;
-        this._cooldownTimerId = 0;
-        this._rescueTimerId = 0;
-        this._cancellable = null;
     }
 
     enable() {
-        this._safe('enable', () => {
-            if (this._enabled)
-                return;
-            this._enabled = true;
+        this._scope = new Scope();
+        this._windows = new Map();
+        this._screens = readScreens();
+        this._screensTimers = [];
+        this._readSettings();
 
-            this._loadAllSettings();
-            if (this._settings) {
-                const id = this._settings.connect('changed', (_settings, key) => {
-                    this._safe(`settings:${key}`, () => this._onSettingChanged(key));
-                });
-                this._settingsSignals.push(id);
-            }
+        this._scope.connect(this._settings, 'changed', () => this._readSettings());
+        this._scope.connect(global.display,
+            'window-created', (_d, window) => this._track(window),
+            'grab-op-end', (_d, window) => this._movedByHand(window));
+        this._scope.connect(global.window_manager, 'map', (_wm, actor) => this._opened(actor.meta_window));
+        this._scope.connect(Main.layoutManager, 'monitors-changed', () => this._screensChanged());
 
-            if (this._globalOptions.enabled)
-                this._activate();
-        });
+        for (const {meta_window: window} of global.get_window_actors()) {
+            const known = this._track(window);
+            if (known)
+                Object.assign(known, lastSession.get(window.get_id()), {isOpen: true});
+        }
+        lastSession.clear();
+        this._findHomes();
+        this._sendHome();
     }
 
     disable() {
-        this._safe('disable', () => {
-            if (!this._enabled && !this._active)
-                return;
-
-            this._disconnectSettings();
-            this._deactivate();
-            this._enabled = false;
-        });
-    }
-
-    _safe(label, fn) {
-        try {
-            return fn();
-        } catch (e) {
-            // Never log window titles or private state; message only.
-            console.error(`[ActionBar/window-memory] ${label}: ${e?.message ?? e}`);
-            return undefined;
+        for (const known of this._windows.values()) {
+            if (known.reading)
+                this._read(known);
+            const {app, slot, place, isAway} = known;
+            lastSession.set(known.window.get_id(), {app, slot, place, isAway});
         }
-    }
-
-    _addTimeout(ms, callback) {
-        let id = 0;
-        id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
-            this._timers.delete(id);
-            this._safe('timer', callback);
-            return GLib.SOURCE_REMOVE;
-        });
-        this._timers.add(id);
-        return id;
-    }
-
-    _removeTimeout(id) {
-        if (!id)
-            return 0;
-        if (this._timers.delete(id))
-            GLib.source_remove(id);
-        return 0;
-    }
-
-    _clearAllTimeouts() {
-        for (const id of this._timers)
-            GLib.source_remove(id);
-        this._timers.clear();
-        this._saveTimerId = 0;
-        this._cooldownTimerId = 0;
-        this._rescueTimerId = 0;
-    }
-
-    _connectGlobal(obj, signal, handler) {
-        if (!obj)
-            return;
-        const id = obj.connect(signal, (...args) => {
-            this._safe(`signal:${signal}`, () => handler(...args));
-        });
-        this._globalSignals.push([obj, id]);
-    }
-
-    _disconnectGlobalSignals() {
-        for (const [obj, id] of this._globalSignals) {
-            try {
-                obj.disconnect(id);
-            } catch {
-                // Object may already be disposed during shell teardown.
-            }
-        }
-        this._globalSignals = [];
-    }
-
-    _disconnectSettings() {
-        if (!this._settings)
-            return;
-        for (const id of this._settingsSignals) {
-            try {
-                this._settings.disconnect(id);
-            } catch {
-                // Ignore if already disconnected.
-            }
-        }
-        this._settingsSignals = [];
-    }
-
-    _loadAllSettings() {
-        if (!this._settings)
-            return;
-
-        const nextOptions = {...DEFAULT_OPTIONS};
-        for (const [key, prop] of GLOBAL_SETTING_KEYS) {
-            try {
-                nextOptions[prop] = this._settings.get_boolean(key);
-            } catch {
-                // Retain default if schema key is missing.
-            }
-        }
-        this._globalOptions = nextOptions;
-
-        try {
-            const excluded = sanitizeExcludedClasses(this._settings.get_strv('excluded-wm-classes'));
-            this._excludedSet = new Set(excluded);
-        } catch {
-            this._excludedSet = new Set();
-        }
-
-        try {
-            this._perAppRules = parsePerAppRules(this._settings.get_string('per-app-rules'));
-        } catch {
-            this._perAppRules = {};
-        }
-
-        try {
-            this._states = parseSavedStates(this._settings.get_string('saved-states'));
-        } catch {
-            this._states = {};
-        }
-    }
-
-    _onSettingChanged(key) {
-        if (key === 'saved-states') {
-            if (this._writingStates)
-                return;
-            this._states = parseSavedStates(this._settings.get_string('saved-states'));
-            return;
-        }
-
-        if (key === 'excluded-wm-classes') {
-            this._excludedSet = new Set(
-                sanitizeExcludedClasses(this._settings.get_strv('excluded-wm-classes')));
-            return;
-        }
-
-        if (key === 'per-app-rules') {
-            this._perAppRules = parsePerAppRules(this._settings.get_string('per-app-rules'));
-            return;
-        }
-
-        const mapping = GLOBAL_SETTING_KEYS.find(([k]) => k === key);
-        if (!mapping)
-            return;
-
-        const [, prop] = mapping;
-        this._globalOptions = {
-            ...this._globalOptions,
-            [prop]: this._settings.get_boolean(key),
-        };
-
-        if (key === 'enabled') {
-            if (this._globalOptions.enabled)
-                this._activate();
-            else
-                this._deactivate();
-        }
-    }
-
-    _activate() {
-        if (this._active)
-            return;
-        this._active = true;
-        this._monitorCooldown = false;
-        this._dirtyStates = false;
-        this._cancellable = new Gio.Cancellable();
-
-        this._refreshMonitorsAsync();
-
-        this._connectGlobal(global.display, 'window-created', (_display, window) => {
-            this._onWindowCreated(window);
-        });
-        this._connectGlobal(global.display, 'grab-op-end', (_display, window) => {
-            this._onGrabOpEnd(window);
-        });
-        this._connectGlobal(global.window_manager, 'map', (_wm, actor) => {
-            this._onWindowMapped(actor?.meta_window ?? null);
-        });
-        this._connectGlobal(Main.layoutManager, 'monitors-changed', () => {
-            this._onMonitorsChanged();
-        });
-        this._connectGlobal(Main.sessionMode, 'updated', () => {
-            this._onSessionModeUpdated();
-        });
-
-        // Attach to already-open normal windows without moving them.
-        const actors = global.get_window_actors?.() ?? [];
-        for (const actor of actors) {
-            const win = actor?.meta_window;
-            if (win)
-                this._trackWindow(win, false);
-        }
-    }
-
-    _deactivate() {
-        if (!this._active) {
-            this._clearAllTimeouts();
-            return;
-        }
-
-        this._flushDirtyStates();
-
-        if (this._cancellable) {
-            this._cancellable.cancel();
-            this._cancellable = null;
-        }
-
-        this._clearAllTimeouts();
-
-        for (const [window, record] of this._windows)
-            this._disconnectWindow(window, record);
+        this._scope.dispose();
         this._windows.clear();
-
-        this._disconnectGlobalSignals();
-        this._connectorByIndex.clear();
-        this._scaleByIndex.clear();
-        this._monitorCooldown = false;
-        this._dirtyStates = false;
-        this._active = false;
     }
 
-    _onSessionModeUpdated() {
-        if (Main.sessionMode.isLocked) {
-            this._flushDirtyStates();
-            return;
-        }
-        // Re-check monitor metadata after unlock in case displays changed while locked.
-        this._refreshMonitorsAsync();
-    }
-
-    _refreshMonitorsAsync() {
-        if (!this._active || !this._cancellable)
-            return;
-
-        const cancellable = this._cancellable;
-        Gio.DBus.session.call(
-            DISPLAY_CONFIG_BUS,
-            DISPLAY_CONFIG_PATH,
-            DISPLAY_CONFIG_BUS,
-            'GetCurrentState',
-            null,
-            new GLib.VariantType(DISPLAY_CONFIG_REPLY),
-            Gio.DBusCallFlags.NONE,
-            2000,
-            cancellable,
-            (conn, res) => {
-                if (cancellable.is_cancelled() || !this._active)
-                    return;
-                this._safe('display-config', () => {
-                    const reply = conn.call_finish(res);
-                    const [, monitors, logicalMonitors] = reply.deep_unpack();
-                    const monitorManager = global.backend?.get_monitor_manager?.();
-                    if (!monitorManager)
-                        return;
-
-                    const connectorMap = new Map();
-                    const scaleMap = new Map();
-                    const scaleByConnector = new Map();
-
-                    if (Array.isArray(logicalMonitors)) {
-                        for (const lm of logicalMonitors) {
-                            const scale = lm[2];
-                            const specs = lm[5];
-                            if (Array.isArray(specs)) {
-                                for (const spec of specs) {
-                                    const connector = spec[0];
-                                    if (typeof connector === 'string' && connector)
-                                        scaleByConnector.set(connector, scale);
-                                }
-                            }
-                        }
-                    }
-
-                    if (Array.isArray(monitors)) {
-                        for (const mon of monitors) {
-                            const connector = mon[0]?.[0];
-                            if (typeof connector !== 'string' || !connector)
-                                continue;
-                            const idx = monitorManager.get_monitor_for_connector(connector);
-                            if (Number.isInteger(idx) && idx >= 0) {
-                                connectorMap.set(idx, connector);
-                                if (scaleByConnector.has(connector))
-                                    scaleMap.set(idx, scaleByConnector.get(connector));
-                            }
-                        }
-                    }
-
-                    this._connectorByIndex = connectorMap;
-                    this._scaleByIndex = scaleMap;
-                });
-            }
-        );
-    }
-
-    _getMonitorsSnapshot() {
-        const monitors = Main.layoutManager.monitors ?? [];
-        const snapshot = [];
-        for (let i = 0; i < monitors.length; i++) {
-            const mon = monitors[i];
-            if (!mon)
-                continue;
-            const workArea = Main.layoutManager.getWorkAreaForMonitor(i);
-            snapshot.push({
-                index: i,
-                connector: this._connectorByIndex.get(i) ?? '',
-                geometry: {x: mon.x, y: mon.y, width: mon.width, height: mon.height},
-                scale: this._scaleByIndex.get(i) ?? mon.geometry_scale ?? 1,
-                workArea: workArea
-                    ? {x: workArea.x, y: workArea.y, width: workArea.width, height: workArea.height}
-                    : {x: mon.x, y: mon.y, width: mon.width, height: mon.height},
-            });
-        }
-        return snapshot;
-    }
-
-    _onMonitorsChanged() {
-        this._monitorCooldown = true;
-        this._cooldownTimerId = this._removeTimeout(this._cooldownTimerId);
-        this._cooldownTimerId = this._addTimeout(MONITOR_COOLDOWN_MS, () => {
-            this._cooldownTimerId = 0;
-            this._monitorCooldown = false;
-        });
-
-        this._refreshMonitorsAsync();
-
-        // Gently bring any open window left off screen back into its monitor's
-        // work area without overwriting the saved state from the unplugged display.
-        this._rescueTimerId = this._removeTimeout(this._rescueTimerId);
-        this._rescueTimerId = this._addTimeout(MONITOR_RESCUE_MS, () => {
-            this._rescueTimerId = 0;
-            this._rescueOffScreenWindows();
-        });
-    }
-
-    _rescueOffScreenWindows() {
-        if (!this._active || Main.sessionMode.isLocked)
-            return;
-
-        for (const [window, record] of this._windows) {
-            this._safe('rescue', () => {
-                if (window.minimized || window.is_maximized() || window.is_fullscreen())
-                    return;
-
-                const monitorIndex = window.get_monitor();
-                const workArea = Main.layoutManager.getWorkAreaForMonitor(monitorIndex);
-                if (!workArea)
-                    return;
-
-                const rect = window.get_frame_rect();
-                if (!isOutsideWorkArea(rect, workArea))
-                    return;
-
-                const target = computeRestoreRect(
-                    null,
-                    rect,
-                    workArea,
-                    {restoreSize: false, restorePosition: false, avoidOverlap: false},
-                    []
-                );
-                record.restoring = true;
-                window.move_resize_frame(false, target.x, target.y, target.w, target.h);
-                record.restoreDoneTimerId = this._removeTimeout(record.restoreDoneTimerId);
-                record.restoreDoneTimerId = this._addTimeout(RESTORE_GUARD_MS, () => {
-                    record.restoreDoneTimerId = 0;
-                    record.restoring = false;
-                });
-            });
+    _readSettings() {
+        this._options = Object.fromEntries(OPTIONS.map(key => [key, this._settings.get_boolean(key)]));
+        this._rules = parseRules(this._settings.get_string('per-app-rules'));
+        const text = this._settings.get_string('saved-states');
+        if (text !== this._savedText) {
+            this._savedText = text;
+            this._places = parsePlaces(text);
         }
     }
 
-    _isManageableWindow(window) {
-        if (!window)
-            return false;
-        if (window.get_window_type() !== Meta.WindowType.NORMAL)
-            return false;
-        if (window.is_override_redirect?.())
-            return false;
-        if (window.is_skip_taskbar?.())
-            return false;
-        if (window.get_transient_for?.() !== null)
-            return false;
-        return true;
-    }
+    // ---- windows ----------------------------------------------------------
 
-    _getWmClass(window) {
-        return sanitizeWmClass(window.get_wm_class() || window.get_wm_class_instance());
-    }
-
-    _allocateSlot(wmClass, currentWindow) {
-        const used = new Set();
-        for (const [win, rec] of this._windows) {
-            if (win !== currentWindow && rec.wmClass === wmClass && Number.isInteger(rec.slotIndex))
-                used.add(rec.slotIndex);
-        }
-        for (let i = 0; i < MAX_SLOTS; i++) {
-            if (!used.has(i))
-                return i;
-        }
-        return MAX_SLOTS - 1;
-    }
-
-    _onWindowCreated(window) {
-        if (!this._active || !this._isManageableWindow(window))
-            return;
-        this._trackWindow(window, true);
-    }
-
-    _onWindowMapped(window) {
-        if (!this._active || !this._isManageableWindow(window))
-            return;
-
-        let record = this._windows.get(window);
-        if (!record)
-            record = this._trackWindow(window, true);
-
-        if (!record || !record.awaitingMap)
-            return;
-
-        const wmClass = this._getWmClass(window);
-        if (!wmClass) {
-            record.awaitingWmClass = true;
-            return;
-        }
-
-        record.wmClass = wmClass;
-        record.slotIndex = this._allocateSlot(wmClass, window);
-        record.awaitingMap = false;
-        record.awaitingWmClass = false;
-        this._restoreWindow(window, record);
-    }
-
-    _onGrabOpEnd(window) {
-        const record = this._windows.get(window);
-        if (!record || record.awaitingMap || record.awaitingWmClass)
-            return;
-        record.userInteracted = true;
-        this._captureWindowState(window, record);
-        this._scheduleSave();
-    }
-
-    _trackWindow(window, awaitMap) {
-        if (!this._isManageableWindow(window) || this._windows.has(window))
-            return this._windows.get(window) ?? null;
-
-        const wmClass = this._getWmClass(window);
-        const record = {
-            wmClass,
-            slotIndex: wmClass ? this._allocateSlot(wmClass, window) : 0,
-            awaitingMap: awaitMap,
-            awaitingWmClass: false,
-            restoring: false,
-            usedFallbackMonitor: false,
-            userInteracted: false,
-            lastNormalRect: null,
-            lastMonitorIndex: null,
-            signals: [],
-            settleTimerId: 0,
-            restoreDoneTimerId: 0,
+    /** What is known about a window from now on; null for anything that isn't an app's own window. */
+    _track(window) {
+        if (this._windows.has(window))
+            return this._windows.get(window);
+        if (window.get_window_type() !== Meta.WindowType.NORMAL || window.is_override_redirect() ||
+            window.is_skip_taskbar() || window.get_transient_for())
+            return null;
+        const known = {
+            window,
+            app: '',
+            slot: 0,
+            place: null,            // where it belongs, as it is written down
+            target: null,           // where it is on its way to while it opens
+            isOpen: false,
+            isAway: false,
+            reading: 0,
+            timers: [],
         };
-
-        if (!awaitMap)
-            this._updateLastNormalRect(window, record);
-
-        const connectWin = (signal, handler) => {
-            const id = window.connect(signal, () => {
-                this._safe(`window:${signal}`, () => handler());
-            });
-            record.signals.push(id);
-        };
-
-        connectWin('notify::wm-class', () => {
-            const nextClass = this._getWmClass(window);
-            if (!nextClass)
-                return;
-            const changed = nextClass !== record.wmClass;
-            record.wmClass = nextClass;
-            if (changed)
-                record.slotIndex = this._allocateSlot(nextClass, window);
-            if (record.awaitingWmClass) {
-                record.awaitingWmClass = false;
-                record.awaitingMap = false;
-                this._restoreWindow(window, record);
-            }
-        });
-
-        connectWin('position-changed', () => this._onWindowGeometryChanged(window, record));
-        connectWin('size-changed', () => this._onWindowGeometryChanged(window, record));
-        connectWin('workspace-changed', () => this._onWindowStateChanged(window, record));
-        connectWin('notify::maximized-horizontally', () => this._onWindowStateChanged(window, record));
-        connectWin('notify::maximized-vertically', () => this._onWindowStateChanged(window, record));
-        connectWin('notify::minimized', () => this._onWindowStateChanged(window, record));
-        connectWin('notify::above', () => this._onWindowStateChanged(window, record));
-        connectWin('notify::on-all-workspaces', () => this._onWindowStateChanged(window, record));
-        connectWin('unmanaged', () => this._onWindowUnmanaged(window, record));
-
-        this._windows.set(window, record);
-        return record;
+        this._windows.set(window, known);
+        this._name(known);
+        const changed = () => this._changed(known);
+        this._scope.connect(window,
+            'position-changed', changed, 'size-changed', changed, 'workspace-changed', changed,
+            'notify::maximized-horizontally', changed, 'notify::maximized-vertically', changed,
+            'notify::minimized', changed, 'notify::above', changed, 'notify::on-all-workspaces', changed,
+            'notify::wm-class', () => this._renamed(known),
+            // It still has its place, its state and its workspace now; at 'unmanaged' it no longer does.
+            'unmanaging', () => this._closed(known));
+        return known;
     }
 
-    _disconnectWindow(window, record) {
-        record.settleTimerId = this._removeTimeout(record.settleTimerId);
-        record.restoreDoneTimerId = this._removeTimeout(record.restoreDoneTimerId);
-        for (const id of record.signals) {
-            try {
-                window.disconnect(id);
-            } catch {
-                // Window may already be finalized.
-            }
-        }
-        record.signals = [];
+    _name(known) {
+        const {window} = known;
+        known.app = appName(window.get_wm_class() || window.get_wm_class_instance());
+        const taken = new Set([...this._windows.values()].filter(k => k !== known && k.app === known.app).map(k => k.slot));
+        known.slot = 0;
+        while (taken.has(known.slot) && known.slot < MAX_WINDOWS - 1)
+            known.slot++;
     }
 
-    _onWindowUnmanaged(window, record) {
-        if (!record.awaitingMap && !record.awaitingWmClass &&
-            !record.restoring && !this._monitorCooldown && !Main.sessionMode.isLocked)
-            this._captureWindowState(window, record);
-
-        this._disconnectWindow(window, record);
-        this._windows.delete(window);
-        this._flushDirtyStates();
+    // Some apps say who they are only once their window is there.
+    _renamed(known) {
+        const before = known.app;
+        this._name(known);
+        if (known.app !== before && !known.isOpen && known.isMapped)
+            this._open(known);
     }
 
-    _updateLastNormalRect(window, record) {
-        if (window.minimized || window.is_maximized() || window.is_fullscreen())
+    _opened(window) {
+        const known = this._track(window);
+        // 'map' comes again when a window returns from being minimised.
+        if (!known || known.isMapped || known.isOpen)
             return;
-        const rect = window.get_frame_rect();
-        if (rect && rect.width > 0 && rect.height > 0) {
-            record.lastNormalRect = {x: rect.x, y: rect.y, width: rect.width, height: rect.height};
-            const monIdx = window.get_monitor();
-            if (Number.isInteger(monIdx) && monIdx >= 0)
-                record.lastMonitorIndex = monIdx;
+        known.isMapped = true;
+        if (known.app)
+            this._open(known);
+    }
+
+    _closed(known) {
+        if (known.reading)
+            this._read(known);
+        this._forgetTimers(known);
+        this._windows.delete(known.window);
+        this._scope.release(known.window);
+    }
+
+    _movedByHand(window) {
+        const known = this._windows.get(window);
+        if (!known)
+            return;
+        known.isAway = false;
+        this._isOpen(known);
+    }
+
+    _forgetTimers(known) {
+        known.timers.forEach(id => this._scope.cancel(id));
+        known.timers = [];
+        known.reading = this._scope.cancel(known.reading);
+    }
+
+    // ---- reading ----------------------------------------------------------
+
+    _changed(known) {
+        if (!known.isOpen || known.isAway || this._screensTimers.length)
+            return;
+        this._scope.cancel(known.reading);
+        known.reading = this._scope.timeout(READ_DELAY, () => this._read(known));
+    }
+
+    _read(known) {
+        known.reading = this._scope.cancel(known.reading);
+        const {window, app} = known;
+        const screen = this._screens[window.get_monitor()];
+        if (!screen || window.is_fullscreen())
+            return;
+        // A maximised window keeps the size and place it goes back to.
+        const isPlaced = isFloating(window);
+        if (!isPlaced && !known.place)
+            return;
+        const place = {...known.place};
+        if (isPlaced || place.abs) {
+            const area = this._areaOf(screen);
+            const rect = isPlaced ? rectOf(window) : fitInto(place, area);
+            Object.assign(place, {x: rect.x - area.x, y: rect.y - area.y, w: rect.w, h: rect.h});
+            delete place.abs;
         }
-    }
-
-    _onWindowGeometryChanged(window, record) {
-        if (!record.awaitingMap && !record.awaitingWmClass &&
-            !record.restoring && !this._monitorCooldown && !Main.sessionMode.isLocked) {
-            this._updateLastNormalRect(window, record);
-            this._captureWindowState(window, record);
-            this._scheduleSave();
+        place.m = screen.id;
+        delete place.mi;
+        place.ws = window.get_workspace()?.index() ?? 0;
+        for (const [flag, on] of [['mx', window.is_maximized()], ['mn', window.minimized],
+            ['ab', window.is_above()], ['st', window.is_on_all_workspaces()]]) {
+            delete place[flag];
+            if (on)
+                place[flag] = 1;
         }
+        known.place = place;
+
+        const options = optionsFor(this._options, this._rules, app);
+        if (!options || options.locked)
+            return;
+        keepPlace(this._places, app, known.slot, place);
+        const text = placesText(this._places);
+        if (text === this._savedText)
+            return;
+        this._savedText = text;
+        this._settings.set_string('saved-states', text);
     }
 
-    _onWindowStateChanged(window, record) {
-        if (!record.awaitingMap && !record.awaitingWmClass &&
-            !record.restoring && !this._monitorCooldown && !Main.sessionMode.isLocked) {
-            this._captureWindowState(window, record);
-            this._scheduleSave();
-        }
-    }
+    // ---- opening ----------------------------------------------------------
 
-    _effectiveOptionsFor(wmClass) {
-        return resolveEffectiveOptions(
-            this._globalOptions,
-            this._perAppRules,
-            this._excludedSet,
-            wmClass
-        );
-    }
-
-    _otherWindowRects(currentWindow, workspaceIndex, monitorIndex) {
-        const rects = [];
-        for (const [win] of this._windows) {
-            if (win === currentWindow || win.minimized)
-                continue;
-            if (win.get_monitor() !== monitorIndex)
-                continue;
-            const ws = win.get_workspace();
-            if (!win.is_on_all_workspaces() && ws && ws.index() !== workspaceIndex)
-                continue;
-            const rect = win.get_frame_rect();
-            if (rect && rect.width > 0 && rect.height > 0)
-                rects.push({x: rect.x, y: rect.y, w: rect.width, h: rect.height});
-        }
-        return rects;
-    }
-
-    _restoreWindow(window, record) {
-        const opts = this._effectiveOptionsFor(record.wmClass);
-        if (!opts.active)
+    _open(known) {
+        this._forgetTimers(known);
+        const {window, app, slot} = known;
+        known.timers.push(this._scope.timeout(OPENING_TIME, () => this._isOpen(known)));
+        const options = optionsFor(this._options, this._rules, app);
+        const place = options && placeFor(this._places, app, slot);
+        if (!place)
             return;
 
-        const saved = getSavedSlot(this._states, record.wmClass, record.slotIndex);
-        if (!saved) {
-            this._updateLastNormalRect(window, record);
+        known.place = {...place};
+        const home = screenOf(place, this._screens);
+        known.isAway = !home;
+        const screen = home ?? this._screens[Main.layoutManager.primaryIndex];
+        if (!screen)
             return;
-        }
-
-        const monitors = this._getMonitorsSnapshot();
-        if (monitors.length === 0)
-            return;
-
-        const {monitor, usedFallback} = resolveTargetMonitor(
-            saved,
-            monitors,
-            Main.layoutManager.primaryIndex
-        );
-        if (!monitor)
-            return;
-
-        record.usedFallbackMonitor = usedFallback;
-        record.restoring = true;
-
-        // 1. Workspace restoration (before geometry so work area matches target workspace).
-        let targetWsIndex = window.get_workspace()?.index() ?? 0;
-        if (opts.restoreWorkspace && Number.isInteger(saved.ws)) {
-            const wsManager = global.workspace_manager;
-            const count = wsManager.get_n_workspaces();
-            if (saved.ws >= 0 && saved.ws < count) {
-                const ws = wsManager.get_workspace_by_index(saved.ws);
-                if (ws) {
-                    window.change_workspace(ws);
-                    targetWsIndex = saved.ws;
-                    if (opts.switchToWorkspace)
-                        ws.activate(global.get_current_time());
-                }
-            }
-        }
-
-        // 2. Geometry calculation (clamped to target monitor's work area).
-        const currentRect = window.get_frame_rect();
-        const existingRects = this._otherWindowRects(window, targetWsIndex, monitor.index);
-        const target = computeRestoreRect(
-            saved,
-            currentRect,
-            monitor.workArea,
-            opts,
-            existingRects
-        );
-
-        const applyGeometry = () => {
-            if (window.is_fullscreen())
-                return;
-            if (window.is_maximized())
-                window.unmaximize();
-            if (opts.restoreSize && opts.restorePosition)
-                window.move_resize_frame(false, target.x, target.y, target.w, target.h);
-            else if (opts.restorePosition)
-                window.move_frame(false, target.x, target.y);
-            else if (opts.restoreSize)
-                window.move_resize_frame(false, target.x, target.y, target.w, target.h);
-        };
-
-        applyGeometry();
-        record.lastNormalRect = {x: target.x, y: target.y, width: target.w, height: target.h};
-        record.lastMonitorIndex = monitor.index;
-
-        // Single short settle pass for Wayland clients that apply an initial size after map.
-        record.settleTimerId = this._removeTimeout(record.settleTimerId);
-        record.settleTimerId = this._addTimeout(SETTLE_REAPPLY_MS, () => {
-            record.settleTimerId = 0;
-            if (!this._windows.has(window))
-                return;
-            applyGeometry();
-            this._applyWindowFlags(window, saved, opts);
-        });
-
-        this._applyWindowFlags(window, saved, opts);
-
-        record.restoreDoneTimerId = this._removeTimeout(record.restoreDoneTimerId);
-        record.restoreDoneTimerId = this._addTimeout(RESTORE_GUARD_MS, () => {
-            record.restoreDoneTimerId = 0;
-            record.restoring = false;
-        });
+        // First, so that it only makes way for the windows it will be with.
+        if (options['restore-workspace'])
+            this._setWorkspace(window, place.ws, options['switch-to-workspace']);
+        if (options['restore-maximized'] && !place.mx && window.is_maximized())
+            window.unmaximize();
+        known.target = targetRect(place, rectOf(window), this._areaOf(screen), options, this._othersOn(screen, known));
+        const keepsScreen = !options['restore-position'];
+        this._put(window, known.target, screen, keepsScreen);
+        this._setState(window, place, options);
+        known.timers.push(this._scope.timeout(SETTLE_DELAY, () => {
+            if (isFloating(window) && !isSame(rectOf(window), known.target))
+                this._put(window, known.target, screen, keepsScreen);
+        }));
     }
 
-    _applyWindowFlags(window, saved, opts) {
-        if (opts.restoreMaximized) {
-            if (saved.mx && window.can_maximize() && !window.is_maximized())
-                window.maximize();
-            else if (!saved.mx && window.is_maximized())
-                window.unmaximize();
-        }
+    _isOpen(known) {
+        known.timers.forEach(id => this._scope.cancel(id));
+        known.timers = [];
+        known.target = null;
+        known.isOpen = true;
+        this._changed(known);
+    }
 
-        if (opts.restoreAbove) {
-            if (saved.ab && !window.is_above())
-                window.make_above();
-            else if (!saved.ab && window.is_above())
-                window.unmake_above();
-        }
+    _areaOf(screen) {
+        return Main.layoutManager.getWorkAreaForMonitor(screen.index);
+    }
 
-        if (opts.restoreSticky) {
-            if (saved.st && !window.is_on_all_workspaces())
-                window.stick();
-            else if (!saved.st && window.is_on_all_workspaces())
-                window.unstick();
-        }
+    _othersOn(screen, known) {
+        const workspace = known.window.get_workspace();
+        return [...this._windows.values()]
+            .filter(({window}) => window !== known.window && !window.minimized && isFloating(window) &&
+                window.get_monitor() === screen.index && window.located_on_workspace(workspace))
+            .map(other => other.target ?? rectOf(other.window));
+    }
 
-        if (opts.restoreMinimized && saved.mn && window.can_minimize() && !window.minimized)
+    _put(window, rect, screen, keepsScreen = false) {
+        if (isFloating(window)) {
+            if (window.allows_resize())
+                window.move_resize_frame(false, rect.x, rect.y, rect.w, rect.h);
+            else if (window.allows_move())
+                window.move_frame(false, rect.x, rect.y);
+        } else if (!keepsScreen && window.get_monitor() !== screen.index) {
+            // An app that opens maximised stays so, on the screen it was on.
+            window.move_to_monitor(screen.index);
+        }
+    }
+
+    _setWorkspace(window, index, follow) {
+        const manager = global.workspace_manager;
+        if (index === undefined || window.is_on_all_workspaces())
+            return;
+        // GNOME adds workspaces as they fill up: the last one is the nearest there is.
+        const workspace = manager.get_workspace_by_index(Math.min(index, manager.get_n_workspaces() - 1));
+        window.change_workspace(workspace);
+        if (follow)
+            workspace.activate_with_focus(window, global.get_current_time());
+    }
+
+    _setState(window, place, options) {
+        if (options['restore-maximized'] && place.mx && window.can_maximize())
+            window.maximize();
+        if (options['restore-above'] && Boolean(place.ab) !== window.is_above())
+            place.ab ? window.make_above() : window.unmake_above();
+        if (options['restore-sticky'] && Boolean(place.st) !== window.is_on_all_workspaces())
+            place.st ? window.stick() : window.unstick();
+        if (options['restore-minimized'] && place.mn && window.can_minimize())
             window.minimize();
     }
 
-    _captureWindowState(window, record) {
-        if (!record.wmClass)
-            return;
+    // ---- screens ----------------------------------------------------------
 
-        const opts = this._effectiveOptionsFor(record.wmClass);
-        if (!opts.active || opts.locked)
-            return;
-
-        if (window.is_fullscreen())
-            return;
-
-        // Do not overwrite a disconnected monitor's saved slot until the user moves the window.
-        if (record.usedFallbackMonitor && !record.userInteracted)
-            return;
-
-        this._updateLastNormalRect(window, record);
-
-        const rect = record.lastNormalRect ?? window.get_frame_rect();
-        if (!rect || rect.width <= 0 || rect.height <= 0)
-            return;
-
-        const liveMon = window.get_monitor();
-        const monitorIndex = (Number.isInteger(record.lastMonitorIndex) && record.lastMonitorIndex >= 0)
-            ? record.lastMonitorIndex
-            : liveMon;
-        if (!Number.isInteger(monitorIndex) || monitorIndex < 0)
-            return;
-        const workArea = Main.layoutManager.getWorkAreaForMonitor(monitorIndex);
-        if (!workArea)
-            return;
-
-        const connector = this._connectorByIndex.get(monitorIndex) ?? '';
-        const mon = Main.layoutManager.monitors?.[monitorIndex];
-        const scale = this._scaleByIndex.get(monitorIndex) ?? mon?.geometry_scale ?? 1;
-
-        const ws = window.get_workspace();
-        const flags = {
-            maximized: window.is_maximized(),
-            workspace: ws ? ws.index() : 0,
-            minimized: window.minimized,
-            above: window.is_above(),
-            sticky: window.is_on_all_workspaces(),
-        };
-
-        const slot = toRelativeState(rect, workArea, connector, monitorIndex, scale, flags);
-        this._states = upsertSlotState(this._states, record.wmClass, record.slotIndex, slot);
-        this._dirtyStates = true;
+    _screensChanged() {
+        this._screens = readScreens();
+        this._screensTimers.forEach(id => this._scope.cancel(id));
+        // From here on, until GNOME is done, nothing that happens to a window is written down.
+        for (const known of this._windows.values())
+            known.reading = this._scope.cancel(known.reading);
+        this._findHomes();
+        this._screensTimers = [
+            this._scope.timeout(HOME_DELAY, () => this._sendHome()),
+            this._scope.timeout(SCREENS_DELAY, () => {
+                this._screensTimers = [];
+            }),
+        ];
     }
 
-    _scheduleSave() {
-        this._saveTimerId = this._removeTimeout(this._saveTimerId);
-        this._saveTimerId = this._addTimeout(SAVE_DEBOUNCE_MS, () => {
-            this._saveTimerId = 0;
-            this._flushDirtyStates();
-        });
+    _findHomes() {
+        for (const known of this._windows.values()) {
+            if (!known.place)
+                continue;
+            const wasAway = known.isAway;
+            known.isAway = !screenOf(known.place, this._screens);
+            known.goesHome = (known.goesHome || wasAway) && !known.isAway;
+        }
     }
 
-    _flushDirtyStates() {
-        if (!this._dirtyStates || !this._settings)
-            return;
-        this._dirtyStates = false;
-        this._writingStates = true;
-        try {
-            this._settings.set_string('saved-states', serializeSavedStates(this._states));
-        } finally {
-            this._writingStates = false;
+    _sendHome() {
+        for (const known of this._windows.values()) {
+            const {window, place} = known;
+            const screen = known.isAway ? this._screens[window.get_monitor()] : place && screenOf(place, this._screens);
+            if (!screen || !known.isAway && !known.goesHome)
+                continue;
+            known.goesHome = false;
+            const area = this._areaOf(screen);
+            this._put(window, known.isAway ? fitInto(rectOf(window), area)
+                : targetRect(place, rectOf(window), area, {'restore-size': true, 'restore-position': true}), screen);
         }
     }
 }
-
-export default WindowMemory;

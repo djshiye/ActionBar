@@ -92,17 +92,6 @@
       <summary>Panel notification icon</summary>
       <description>Show the unread notification dot next to the clock.</description>
     </key>
-    <key name="screen-sharing-indicator" type="b">
-      <default>true</default>
-      <summary>Screen sharing indicator</summary>
-      <description>Show the screen sharing indicator in the top panel.</description>
-    </key>
-    <key name="screen-recording-indicator" type="b">
-      <default>true</default>
-      <summary>Screen recording indicator</summary>
-      <description>Show the screen recording indicator in the top panel.</description>
-    </key>
-
     <!-- Clock menu popover -->
     <key name="world-clock" type="b">
       <default>true</default>
@@ -387,85 +376,9 @@
       <description>Apply subtle minimal styling refinements to switchers, OSD popups, and tile previews.</description>
     </key>
 
-    <key name="imported-from" type="s">
-      <default>''</default>
-      <summary>Legacy settings import marker</summary>
-      <description>Internal marker recording that standalone importSettings() already ran ('just-perfection' or 'none').</description>
+    <key name="changed-start-in-overview" type="b">
+      <default>false</default>
+      <summary>GNOME’s own start setting was changed by these tweaks</summary>
     </key>
-  </schema>
-
-  <!-- Relocatable read-only reader schema used by importSettings.js when Just Perfection
-       and its schema are not installed. -->
-  <schema id="org.gnome.shell.extensions.actionbar.desktop-tweaks.legacy-just-perfection">
-    <key name="panel" type="b"><default>true</default></key>
-    <key name="panel-in-overview" type="b"><default>false</default></key>
-    <key name="top-panel-position" type="i"><default>0</default><range min="0" max="1"/></key>
-    <key name="panel-size" type="i"><default>0</default><range min="0" max="64"/></key>
-    <key name="panel-icon-size" type="i"><default>0</default><range min="0" max="60"/></key>
-    <key name="panel-button-padding-size" type="i"><default>0</default><range min="0" max="61"/></key>
-    <key name="panel-indicator-padding-size" type="i"><default>0</default><range min="0" max="61"/></key>
-    <key name="activities-button" type="b"><default>true</default></key>
-    <key name="clock-menu" type="b"><default>true</default></key>
-    <key name="clock-menu-position" type="i"><default>0</default><range min="0" max="2"/></key>
-    <key name="clock-menu-position-offset" type="i"><default>0</default><range min="0" max="20"/></key>
-    <key name="keyboard-layout" type="b"><default>true</default></key>
-    <key name="accessibility-menu" type="b"><default>true</default></key>
-    <key name="quick-settings" type="b"><default>true</default></key>
-    <key name="power-icon" type="b"><default>true</default></key>
-    <key name="panel-notification-icon" type="b"><default>true</default></key>
-    <key name="screen-sharing-indicator" type="b"><default>true</default></key>
-    <key name="screen-recording-indicator" type="b"><default>true</default></key>
-    <key name="world-clock" type="b"><default>true</default></key>
-    <key name="weather" type="b"><default>true</default></key>
-    <key name="calendar" type="b"><default>true</default></key>
-    <key name="events-button" type="b"><default>true</default></key>
-    <key name="invert-calendar-column-items" type="b"><default>false</default></key>
-    <key name="quick-settings-dark-mode" type="b"><default>true</default></key>
-    <key name="quick-settings-night-light" type="b"><default>true</default></key>
-    <key name="quick-settings-do-not-disturb" type="b"><default>true</default></key>
-    <key name="quick-settings-backlight" type="b"><default>true</default></key>
-    <key name="quick-settings-airplane-mode" type="b"><default>true</default></key>
-    <key name="dash" type="b"><default>true</default></key>
-    <key name="dash-icon-size" type="i"><default>0</default><range min="0" max="64"/></key>
-    <key name="dash-separator" type="b"><default>true</default></key>
-    <key name="dash-app-running" type="b"><default>true</default></key>
-    <key name="show-apps-button" type="b"><default>true</default></key>
-    <key name="search" type="b"><default>true</default></key>
-    <key name="type-to-search" type="b"><default>true</default></key>
-    <key name="max-displayed-search-results" type="i"><default>0</default><range min="0" max="40"/></key>
-    <key name="workspace" type="b"><default>true</default></key>
-    <key name="workspace-switcher-should-show" type="b"><default>false</default></key>
-    <key name="workspace-switcher-size" type="i"><default>0</default><range min="0" max="30"/></key>
-    <key name="workspaces-in-app-grid" type="b"><default>true</default></key>
-    <key name="workspace-background-corner-size" type="i"><default>0</default><range min="0" max="61"/></key>
-    <key name="workspace-peek" type="b"><default>true</default></key>
-    <key name="workspace-thumbnail-to-main-view" type="b"><default>false</default></key>
-    <key name="controls-manager-spacing-size" type="i"><default>0</default><range min="0" max="150"/></key>
-    <key name="window-picker-icon" type="b"><default>true</default></key>
-    <key name="window-preview-caption" type="b"><default>true</default></key>
-    <key name="window-preview-close-button" type="b"><default>true</default></key>
-    <key name="startup-status" type="i"><default>1</default><range min="0" max="1"/></key>
-    <key name="animation" type="i"><default>1</default><range min="0" max="8"/></key>
-    <key name="overlay-key" type="b"><default>true</default></key>
-    <key name="double-super-to-appgrid" type="b"><default>true</default></key>
-    <key name="window-demands-attention-focus" type="b"><default>false</default></key>
-    <key name="window-maximized-on-create" type="b"><default>false</default></key>
-    <key name="workspace-wrap-around" type="b"><default>false</default></key>
-    <key name="workspace-popup" type="b"><default>true</default></key>
-    <key name="osd" type="b"><default>true</default></key>
-    <key name="osd-position" type="i"><default>0</default><range min="0" max="9"/></key>
-    <key name="notification-banner-position" type="i"><default>1</default><range min="0" max="5"/></key>
-    <key name="switcher-popup-delay" type="b"><default>true</default></key>
-    <key name="alt-tab-window-preview-size" type="i"><default>0</default><range min="0" max="512"/></key>
-    <key name="alt-tab-small-icon-size" type="i"><default>0</default><range min="0" max="512"/></key>
-    <key name="alt-tab-icon-size" type="i"><default>0</default><range min="0" max="512"/></key>
-    <key name="background-menu" type="b"><default>true</default></key>
-    <key name="ripple-box" type="b"><default>true</default></key>
-    <key name="window-menu" type="b"><default>true</default></key>
-    <key name="window-menu-take-screenshot-button" type="b"><default>true</default></key>
-    <key name="looking-glass-width" type="i"><default>0</default><range min="0" max="9"/></key>
-    <key name="looking-glass-height" type="i"><default>0</default><range min="0" max="9"/></key>
-    <key name="accent-color-icon" type="b"><default>false</default></key>
-    <key name="theme" type="b"><default>false</default></key>
   </schema>
 </schemalist>

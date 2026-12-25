@@ -2,7 +2,7 @@
 // The screens, with the names the settings use for them.
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {primaryScreen, screenList} from '../shared/model.js';
+import {primaryScreen, screenList} from './model.js';
 
 /** [{id, index, primary, connector, vendor, serial}] in the order of Main.layoutManager.monitors. */
 export function readScreens() {

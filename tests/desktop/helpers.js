@@ -20,6 +20,11 @@
             settings.set_value(key, new GLib.Variant(type, value));
         },
         reset: key => t.bar.options.settings.reset(key),
+        extension: Main.extensionManager.lookup('actionbar@djshiye.github.io').stateObj,
+        /** The settings of another part: 'window-memory' or 'desktop-tweaks'. */
+        settingsOf: part => t.extension.getSettings(`org.gnome.shell.extensions.actionbar.${part}`),
+        /** Runs a program in the session and waits for it. */
+        run: (...args) => new Promise(r => imports.gi.Gio.Subprocess.new(args, 0).wait_async(null, r)),
         async move(x, y) {
             const [fx, fy] = global.get_pointer();
             for (let i = 1; i <= 6; i++) {
@@ -76,7 +81,7 @@
             const id = `org.test.${app}`;
             const count = () => global.get_window_actors().filter(a =>
                 a.meta_window.gtk_application_id === id && a.meta_window.get_frame_rect().width > 0).length;
-            const want = count() + titles.length;
+            const want = count() + titles.filter(title => !title.startsWith('--')).length;
             GLib.spawn_async(null, ['gjs', '-m', '/src/tests/desktop/window.js', id, ...titles], null, GLib.SpawnFlags.SEARCH_PATH, null);
             await t.until(() => count() >= want);
             await wait(250);
@@ -93,6 +98,7 @@
             }
             return false;
         },
+        rect: title => (r => [r.x, r.y, r.width, r.height])(t.window(title).get_frame_rect()),
         window: title => global.get_window_actors().map(a => a.meta_window).find(w => w.title === title),
         focus: () => global.display.focus_window?.title ?? null,
         /** The button of an app (One…) on a screen. */

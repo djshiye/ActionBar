@@ -9,7 +9,7 @@ const FORMAT = 'actionbar-settings';
 export const MAX_FILE_BYTES = 1024 * 1024;
 
 // Written by ActionBar for itself: never saved, loaded or reset.
-export const INTERNAL = ['parts-waiting', 'imported', 'imported-from', 'changed-start-in-overview', 'intellihide-persisted-state', 'saved-states'];
+export const INTERNAL = ['parts-waiting', 'imported', 'changed-start-in-overview', 'intellihide-persisted-state', 'saved-states'];
 // Keys holding programs that a menu would start: only loaded when the person agrees.
 export const COMMAND_KEYS = [
     'context-menu-entries', 'show-apps-button-context-menu-titles', 'show-apps-button-context-menu-commands',
@@ -26,6 +26,7 @@ const JSON_KEYS = {
     'panel-element-positions': each(list => Array.isArray(list) && list.every(e =>
         isText(e?.element) && typeof e.visible === 'boolean' && POSITIONS.includes(e.position))),
     'context-menu-entries': v => Array.isArray(v) && v.every(e => isText(e?.title) && isText(e?.cmd)),
+    'per-app-rules': each(each(v => typeof v === 'boolean')),
 };
 
 /** sources: {section name: Gio.Settings}. Only what the person changed goes in. */

@@ -9,10 +9,12 @@
 //   desktop-tweaks  desktop-tweaks/   DesktopTweaks   shows, hides and moves parts of GNOME
 //   window-memory   window-memory/    WindowMemory    puts windows back where they were
 //
-// The contract: index.js exports the class. `new Part(settings, extension)`, then enable() and
+// The contract: index.js exports the class. `new Part(settings, host)`, then enable() and
 // disable(), which must leave GNOME exactly as it was, and may be called again and again
-// (GNOME turns extensions off for the lock screen). importSettings.js, if there, exports
-// importSettings(settings), which brings over the settings of the extension the part replaces.
+// (GNOME turns extensions off for the lock screen). host.runs(id) says if another part is on,
+// host.openPreferences() opens the settings window. importSettings.js exports
+// importSettings(settings), which brings over the settings of the extension the part replaces,
+// and returns false if a person had that extension switched off in its own settings.
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {ExtensionState} from 'resource:///org/gnome/shell/misc/extensionUtils.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -21,7 +23,8 @@ import {conflictOf} from './shared/conflicts.js';
 
 const PARTS = [
     {id: 'bar', name: 'Bar', schema: ''},
-    {id: 'desktop-tweaks', name: 'DesktopTweaks', schema: '.desktop-tweaks'},
+    // Leaves GNOME's top bar alone while ActionBar's bar is there, so it starts again when that comes or goes.
+    {id: 'desktop-tweaks', name: 'DesktopTweaks', schema: '.desktop-tweaks', after: 'bar'},
     {id: 'window-memory', name: 'WindowMemory', schema: '.window-memory'},
 ];
 
@@ -43,6 +46,10 @@ export default class ActionBar extends Extension {
     enable() {
         this._settings = this.getSettings();
         this._running = new Map();
+        this._host = {
+            runs: id => this._running?.has(id) ?? false,
+            openPreferences: () => this.openPreferences(),
+        };
         for (const part of PARTS)
             this._import(part);
         this._sync();
@@ -64,6 +71,7 @@ export default class ActionBar extends Extension {
         for (const part of [...PARTS].reverse())
             this._stop(part);
         this._running = null;
+        this._host = null;
         this._settings = null;
     }
 
@@ -77,9 +85,12 @@ export default class ActionBar extends Extension {
         if (!part.importSettings || done.includes(part.id))
             return;
         try {
-            part.importSettings(this._settingsOf(part));
+            if (part.importSettings(this._settingsOf(part)) === false)
+                this._settings.set_strv('parts-off', [...new Set([...this._settings.get_strv('parts-off'), part.id])]);
         } catch (e) {
+            // Not marked as done, so the next login tries again.
             console.error(`ActionBar: the old settings for ${part.id} could not be brought over: ${e}\n${e?.stack ?? ''}`);
+            return;
         }
         this._settings.set_strv('imported', [...done, part.id]);
     }
@@ -88,15 +99,21 @@ export default class ActionBar extends Extension {
         const off = this._settings.get_strv('parts-off');
         const others = this._activeExtensions();
         const waiting = [];
+        const wanted = new Set();
         for (const part of PARTS) {
             const conflict = conflictOf(part.id, others);
             if (conflict)
                 waiting.push(`${part.id}=${conflict}`);
             if (part.Class && !off.includes(part.id) && !conflict)
-                this._start(part);
-            else
+                wanted.add(part.id);
+        }
+        const isChanging = id => wanted.has(id) !== this._running.has(id);
+        for (const part of [...PARTS].reverse()) {
+            if (!wanted.has(part.id) || (part.after && isChanging(part.after)))
                 this._stop(part);
         }
+        for (const part of PARTS.filter(p => wanted.has(p.id)))
+            this._start(part);
         // The settings window says which part waits for which extension.
         if (this._settings.get_strv('parts-waiting').join() !== waiting.join())
             this._settings.set_strv('parts-waiting', waiting);
@@ -117,7 +134,7 @@ export default class ActionBar extends Extension {
         if (this._running.has(part.id))
             return;
         try {
-            const running = new part.Class(this._settingsOf(part), this);
+            const running = new part.Class(this._settingsOf(part), this._host);
             this._running.set(part.id, running);
             running.enable();
         } catch (e) {

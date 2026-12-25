@@ -3,12 +3,6 @@
 <schemalist>
   <schema id="org.gnome.shell.extensions.actionbar.window-memory"
           path="/org/gnome/shell/extensions/actionbar/window-memory/">
-    <key name="enabled" type="b">
-      <default>true</default>
-      <summary>Enable window memory</summary>
-      <description>Whether Window Memory tracks, saves, and restores normal window geometry and state.</description>
-    </key>
-
     <key name="restore-size" type="b">
       <default>true</default>
       <summary>Restore window size</summary>
@@ -69,12 +63,6 @@
       <description>Freeze saved window states so window changes are not recorded until unlocked.</description>
     </key>
 
-    <key name="excluded-wm-classes" type="as">
-      <default>[]</default>
-      <summary>Excluded WM classes</summary>
-      <description>List of exact WM_CLASS names ignored by Window Memory.</description>
-    </key>
-
     <key name="per-app-rules" type="s">
       <default>'{}'</default>
       <summary>Per-application override rules</summary>
@@ -85,36 +73,6 @@
       <default>'{}'</default>
       <summary>Saved window states</summary>
       <description>Compact JSON object mapping WM_CLASS names to bounded arrays of saved slot states. Window titles are never stored.</description>
-    </key>
-
-    <key name="imported-from" type="s">
-      <default>''</default>
-      <summary>Legacy settings import marker</summary>
-      <description>Internal marker recording that standalone importSettings() already ran ('deja-window' or 'none').</description>
-    </key>
-  </schema>
-
-  <!-- Relocatable read-only reader schema used by importSettings.js when Deja Window
-       and its schema are not installed. Deliberately omits known-window-titles. -->
-  <schema id="org.gnome.shell.extensions.actionbar.window-memory.legacy-deja-window">
-    <key name="functionality-enabled" type="b">
-      <default>true</default>
-      <summary>Legacy Deja Window enabled flag</summary>
-    </key>
-
-    <key name="window-global-defaults" type="s">
-      <default>'{}'</default>
-      <summary>Legacy Deja Window global defaults JSON</summary>
-    </key>
-
-    <key name="window-app-configs" type="s">
-      <default>'[]'</default>
-      <summary>Legacy Deja Window per-app rules JSON</summary>
-    </key>
-
-    <key name="window-app-states" type="s">
-      <default>'{}'</default>
-      <summary>Legacy Deja Window saved states JSON</summary>
     </key>
   </schema>
 </schemalist>
