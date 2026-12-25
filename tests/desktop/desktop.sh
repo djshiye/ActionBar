@@ -30,7 +30,8 @@ wait_for() { for _ in $(seq 120); do grep -q "$1" "$OUT/state" 2>/dev/null && re
 case ${1:-} in
 start)
     "$ROOT/tools/build.sh" >/dev/null
-    mkdir -p "$OUT"; rm -f "$OUT/state"; chmod 777 "$OUT"
+    # The desktop's own user writes here too, and has the folder after the first time.
+    mkdir -p "$OUT"; rm -f "$OUT/state"; [ ! -O "$OUT" ] || chmod 777 "$OUT"
     docker rm -f "$NAME" >/dev/null 2>&1 || true
     docker run -d --name "$NAME" --network none --hostname desktop --shm-size 1g \
         -e AB_SCREENS="${AB_SCREENS:-1920x1080}" -e AB_SCALE="${AB_SCALE:-1}" \
@@ -40,7 +41,7 @@ start)
     "$0" run "$ROOT/tests/desktop/helpers.js" ;;
 restart)
     "$ROOT/tools/build.sh" >/dev/null
-    echo WAIT > "$OUT/state"
+    rm -f "$OUT/state"
     docker exec "$NAME" sh -c 'kill -USR1 $(cat /out/session.pid)'
     wait_for RESTARTED
     "$0" run "$ROOT/tests/desktop/helpers.js" ;;
