@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/desktop.webp" alt="A dark GNOME desktop with ActionBar along the bottom, showing live previews of two Files windows" width="100%">
+  <a href="pages/media/demo.mp4"><img src="docs/media/demo.webp" alt="ActionBar in use: live window previews, moving an app along the bar, the bar on all four edges and as a floating bar, and a window coming back where it was" width="100%"></a>
 </p>
 
 ActionBar takes over from three extensions: Dash to Panel, Just Perfection and Deja Window. The first time it
@@ -41,8 +41,8 @@ runs, it brings their settings over by itself. It only reads them, so they stay 
 </table>
 
 <p align="center">
-  <img src="docs/screenshots/light.webp" alt="The same desktop in the light style, with a dark bar and window previews" width="49%">
-  <img src="docs/screenshots/settings.webp" alt="The settings window: a small picture of the screen, then screen edge, thickness and length" width="49%">
+  <img src="docs/screenshots/desktop.webp" alt="A dark GNOME desktop with ActionBar along the bottom, showing live previews of two Files windows" width="49%">
+  <img src="docs/screenshots/light.webp" alt="The same desktop in the light style: the bar and the previews are light too" width="49%">
 </p>
 
 ## Install
@@ -102,6 +102,10 @@ package.
 
 Right-click an empty part of the bar and choose **ActionBar Settings**, open the **Extensions** app, or run
 `gnome-extensions prefs actionbar@djshiye.github.io`.
+
+<p align="center">
+  <img src="docs/screenshots/settings.webp" alt="The settings window: a small picture of the screen, then screen edge, thickness and length" width="62%">
+</p>
 
 ## Credits and licence
 

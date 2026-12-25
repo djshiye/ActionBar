@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f2ff" media="(prefers-color-scheme: light)">
@@ -53,17 +53,18 @@
   <p class="meta">Version @VERSION@ · Free and open source (GPL-2.0-or-later)</p>
 </section>
 
-<section id="screenshots" class="wrap shots" aria-label="Screenshots">
+<section id="screenshots" class="wrap shots" aria-label="Video and screenshots">
   <figure class="glass frame wide">
-    <img src="screenshots/desktop.webp" alt="A dark GNOME desktop with ActionBar along the bottom, showing live previews of two Files windows" width="2400" height="1350">
-    <figcaption>Live previews of your windows</figcaption>
+    <video src="media/demo.mp4" poster="media/demo-poster.jpg" width="1920" height="1080"
+      autoplay muted loop playsinline preload="metadata" controls
+      aria-label="ActionBar in use: live window previews, moving an app along the bar, the bar on all four edges and as a floating bar, and a window coming back where it was"></video>
   </figure>
   <figure class="glass frame">
-    <img src="screenshots/light.webp" alt="The same desktop in the light style, with a dark bar and window previews" width="1600" height="900" loading="lazy">
+    <img src="screenshots/light.webp" alt="The same desktop in the light style: the bar and the previews are light too" width="1920" height="1080" loading="lazy">
     <figcaption>Light style</figcaption>
   </figure>
   <figure class="glass frame">
-    <img src="screenshots/settings.webp" alt="The settings window: a small picture of the screen, then screen edge, thickness and length" width="1290" height="1081" loading="lazy">
+    <img src="screenshots/settings.webp" alt="The settings window: a small picture of the screen, then screen edge, thickness and length" width="1720" height="1320" loading="lazy">
     <figcaption>Settings</figcaption>
   </figure>
 </section>

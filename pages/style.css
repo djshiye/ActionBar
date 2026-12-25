@@ -102,11 +102,11 @@ h1 { font-size: clamp(1.9rem, 7.6vw, 4rem); line-height: 1.08; margin: 22px 0 14
 /* screenshots */
 .shots { display: grid; gap: 20px; grid-template-columns: 1fr; padding-bottom: 24px; }
 @media (min-width: 800px) {
-  .shots { grid-template-columns: 1.49fr 1fr; align-items: start; }
+  .shots { grid-template-columns: 1.36fr 1fr; align-items: start; }
   .frame.wide { grid-column: 1 / -1; }
 }
 .frame { margin: 0; border-radius: 22px; padding: 10px; }
-.frame img {
+.frame img, .frame video {
   display: block; width: 100%; height: auto; border-radius: 14px;
   background: linear-gradient(135deg, var(--line), transparent);
   color: var(--muted); font-size: 14px;
