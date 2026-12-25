@@ -1,6 +1,6 @@
 """Repository indexes for the Ubuntu (apt) and Arch (pacman) packages, standard library only.
 
-actionbar-sign carries a copy of this file (between its REPO_INDEX markers) and runs it
+everbar-sign carries a copy of this file (between its REPO_INDEX markers) and runs it
 with python3 -I on Dino's PC, so signing needs nothing beyond gpg and Python. Keep the two
 the same: ci.yml checks that they are.
 
@@ -120,7 +120,7 @@ def apt_index(d):
         with open(os.path.join(d, name), "wb") as f:
             f.write(data)
     date = time.strftime("%a, %d %b %Y %H:%M:%S UTC", time.gmtime(int(os.environ.get("SOURCE_DATE_EPOCH", time.time()))))
-    rel = ["Origin: ActionBar", "Label: ActionBar", "Architectures: all", f"Date: {date}",
+    rel = ["Origin: Everbar", "Label: Everbar", "Architectures: all", f"Date: {date}",
            "Acquire-By-Hash: no", "SHA256:"]
     rel += [f" {hashlib.sha256(v).hexdigest()} {len(v)} {k}" for k, v in files.items()]
     with open(os.path.join(d, "Release"), "w") as f:

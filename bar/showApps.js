@@ -12,19 +12,19 @@ import {Scope} from '../shared/scope.js';
 import {rectOf} from './layout.js';
 import {showAppsMenu} from './menus.js';
 
-export const ShowApps = GObject.registerClass(class ActionBarShowApps extends St.Button {
+export const ShowApps = GObject.registerClass(class EverbarShowApps extends St.Button {
     _init(view) {
         super._init({
-            name: 'actionbarShowApps', style_class: 'actionbar-task actionbar-show-apps', accessible_name: _('Show Apps'),
+            name: 'everbarShowApps', style_class: 'everbar-task everbar-show-apps', accessible_name: _('Show Apps'),
             can_focus: true, track_hover: true, reactive: true, y_expand: true,
         });
         this.view = view;
         this.scope = new Scope();
         this._container = new St.Widget({
-            style_class: 'actionbar-tile', layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true,
+            style_class: 'everbar-tile', layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true,
         });
         this._icon = new St.Icon({
-            style_class: 'actionbar-show-apps-icon', x_expand: true, y_expand: true,
+            style_class: 'everbar-show-apps-icon', x_expand: true, y_expand: true,
             x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER,
         });
         this._container.add_child(this._icon);

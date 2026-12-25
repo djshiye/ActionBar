@@ -135,8 +135,8 @@ function openFromThumbnail(tweak) {
 export const overview = [
     {keys: ['dash'], apply: tweak => tweak.isOn('dash') || tweak.hide(Main.overview.dash)},
     {keys: ['dash-icon-size'], apply: setDashSize},
-    {keys: ['dash-separator'], apply: tweak => tweak.isOn('dash-separator') || tweak.look('actionbar-no-dash-separator')},
-    {keys: ['dash-app-running'], apply: tweak => tweak.isOn('dash-app-running') || tweak.look('actionbar-no-dash-dots')},
+    {keys: ['dash-separator'], apply: tweak => tweak.isOn('dash-separator') || tweak.look('everbar-no-dash-separator')},
+    {keys: ['dash-app-running'], apply: tweak => tweak.isOn('dash-app-running') || tweak.look('everbar-no-dash-dots')},
     {keys: ['show-apps-button'], apply: tweak => tweak.isOn('show-apps-button') || tweak.hide(Main.overview.dash._showAppsIcon)},
     {keys: ['search'], apply: tweak => tweak.isOn('search') || tweak.hide(controls()._searchEntryBin)},
     {keys: ['type-to-search'], apply: stopTyping},

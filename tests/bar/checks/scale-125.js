@@ -3,14 +3,14 @@
 // for all 4 edges, floating/auto-length bars, menus, previews, intellihide edge reveal,
 // second screen (when present), and exact restoration on disable.
 t.checks(async check => {
-    const uuid = 'actionbar@djshiye.github.io';
+    const uuid = 'everbar@djshiye.github.io';
     const {layoutManager: lm, panel, extensionManager} = Main;
 
     const turn = async on => {
         extensionManager[on ? 'enableExtension' : 'disableExtension'](uuid);
         await t.until(() => {
             const st = extensionManager.lookup(uuid)?.state;
-            return on ? (st === 1 && Boolean(global.actionBar)) : st !== 1;
+            return on ? (st === 1 && Boolean(global.everbar)) : st !== 1;
         }, 5000);
         await t.wait(450);
     };
@@ -49,7 +49,7 @@ t.checks(async check => {
         check(`125% ${edge}: work area`, wa(0), room);
 
         const visibleItems = panel.get_children()
-            .filter(c => c.visible && c.width > 1 && c.height > 1 && c.name !== 'actionbar-background')
+            .filter(c => c.visible && c.width > 1 && c.height > 1 && c.name !== 'everbar-background')
             .map(t.box);
         check(`125% ${edge}: all visible bar items stay inside bar`,
             visibleItems.filter(b => apart(b, barBox) || !inside(b)), []);
@@ -126,7 +126,7 @@ t.checks(async check => {
             pb1, [m1.x, m1.y + m1.height - size, m1.width, size]);
         check('125% screen 1 work area',
             wa(1), [m1.x, m1.y, m1.width, m1.height - size]);
-        await t.click(global.actionBar.panels[1].statusArea.dateMenu);
+        await t.click(global.everbar.panels[1].statusArea.dateMenu);
         await t.wait(350);
         const mbox1 = t.box(panel.statusArea.dateMenu.menu._boxPointer ?? panel.statusArea.dateMenu.menu.actor);
         check('125% screen 1 mirrored clock menu inside logical monitor 1 and apart from bar',

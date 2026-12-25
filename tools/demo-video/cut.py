@@ -110,10 +110,10 @@ def card_picture():
     put(card, Image.open(BytesIO(icon.stdout)).convert("RGBA"), ((W - 184) // 2, 240), 1)
     draw = ImageDraw.Draw(card)
     for y, size, weight, colour, text in (
-        (520, 124, 700, "white", "ActionBar"),
+        (520, 124, 700, "white", "Everbar"),
         (624, 44, 500, "white", "One bar for your apps, windows and system menus"),
         (706, 34, 400, (214, 220, 240), "GNOME 51   ·   Fedora   ·   Ubuntu   ·   Arch Linux"),
-        (800, 34, 600, (150, 205, 255), "github.com/djshiye/ActionBar"),
+        (800, 34, 600, (150, 205, 255), "github.com/djshiye/Everbar"),
     ):
         draw.text((W / 2, y), text, font=font(size, weight), fill=colour, anchor="mm")
     return card

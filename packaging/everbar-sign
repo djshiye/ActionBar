@@ -1,14 +1,14 @@
 #!/bin/bash
-# actionbar-sign: signs ActionBar releases with your own OpenPGP key, on your own
+# everbar-sign: signs Everbar releases with your own OpenPGP key, on your own
 # PC, and publishes them to the dnf (Fedora), apt (Ubuntu) and pacman (Arch) repositories.
 # The private key never leaves this PC:
 # GitHub only ever sees signed packages and your public key.
 #
-#   actionbar-sign setup [KEY]     once: pick your key and save its public half
-#   actionbar-sign backup DIR      once: encrypted copy of your private key (USB stick)
-#   actionbar-sign [vX.Y.Z]        sign a release and publish it (default: latest)
-#   actionbar-sign enable-auto     once: from now on, sign each new release by itself
-#   actionbar-sign disable-auto    stop doing that
+#   everbar-sign setup [KEY]     once: pick your key and save its public half
+#   everbar-sign backup DIR      once: encrypted copy of your private key (USB stick)
+#   everbar-sign [vX.Y.Z]        sign a release and publish it (default: latest)
+#   everbar-sign enable-auto     once: from now on, sign each new release by itself
+#   everbar-sign disable-auto    stop doing that
 #
 # A new release is a draft until it is signed: this publishes it at the end.
 #
@@ -16,10 +16,10 @@
 set -euo pipefail
 umask 077
 
-REPO=djshiye/ActionBar
-KEYFILE=RPM-GPG-KEY-actionbar
-CONF="${XDG_CONFIG_HOME:-$HOME/.config}/actionbar-signing"
-SITE=https://djshiye.github.io/ActionBar
+REPO=djshiye/Everbar
+KEYFILE=RPM-GPG-KEY-everbar
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/everbar-signing"
+SITE=https://djshiye.github.io/Everbar
 
 say()  { printf '\033[1m%s\033[0m\n' "$*"; }
 die()  { printf '\033[1;31mStopped:\033[0m %s\n' "$*" >&2; exit 1; }
@@ -32,7 +32,7 @@ repo_index() { python3 -I -c "$REPO_INDEX_PY" "$@"; }
 REPO_INDEX_PY=$(cat <<'REPO_INDEX_EOF'
 """Repository indexes for the Ubuntu (apt) and Arch (pacman) packages, standard library only.
 
-actionbar-sign carries a copy of this file (between its REPO_INDEX markers) and runs it
+everbar-sign carries a copy of this file (between its REPO_INDEX markers) and runs it
 with python3 -I on Dino's PC, so signing needs nothing beyond gpg and Python. Keep the two
 the same: ci.yml checks that they are.
 
@@ -152,7 +152,7 @@ def apt_index(d):
         with open(os.path.join(d, name), "wb") as f:
             f.write(data)
     date = time.strftime("%a, %d %b %Y %H:%M:%S UTC", time.gmtime(int(os.environ.get("SOURCE_DATE_EPOCH", time.time()))))
-    rel = ["Origin: ActionBar", "Label: ActionBar", "Architectures: all", f"Date: {date}",
+    rel = ["Origin: Everbar", "Label: Everbar", "Architectures: all", f"Date: {date}",
            "Acquire-By-Hash: no", "SHA256:"]
     rel += [f" {hashlib.sha256(v).hexdigest()} {len(v)} {k}" for k, v in files.items()]
     with open(os.path.join(d, "Release"), "w") as f:
@@ -239,7 +239,7 @@ REPO_INDEX_EOF
 work=""
 cleanup() { if [ -n "$work" ] && [ -d "$work" ]; then rm -rf -- "$work"; fi; }
 trap cleanup EXIT
-newwork() { work="$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/actionbar-sign.XXXXXX")"; }
+newwork() { work="$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/everbar-sign.XXXXXX")"; }
 
 # Primary key fingerprints of usable signing keys in your keyring (not expired or revoked).
 signing_keys() {
@@ -249,7 +249,7 @@ signing_keys() {
 }
 
 saved_key() {
-    [ -s "$CONF/key-fingerprint" ] || die "run 'actionbar-sign setup' first."
+    [ -s "$CONF/key-fingerprint" ] || die "run 'everbar-sign setup' first."
     fpr="$(cat "$CONF/key-fingerprint")"
     signing_keys | grep -qx "$fpr" || die "your signing key $fpr is not in this PC's keyring any more. If it is lost, see 'Lost key' in docs/SIGNING.md."
 }
@@ -273,14 +273,14 @@ cmd_setup() {
     else
         say "You have more than one signing key. Run setup again with the one to use:"
         for k in "${keys[@]}"; do
-            printf '  actionbar-sign setup %s   (%s)\n' "$k" \
+            printf '  everbar-sign setup %s   (%s)\n' "$k" \
                 "$(gpg --batch --with-colons --list-keys "$k" | awk -F: '$1 == "uid" { print $10; exit }')"
         done
         exit 1
     fi
     mkdir -p "$CONF"
     say "Checking that the key can sign (gpg may ask for its passphrase)..."
-    echo actionbar | gpg --batch=no --quiet -u "$fpr" --detach-sign >/dev/null || die "signing a test text failed."
+    echo everbar | gpg --batch=no --quiet -u "$fpr" --detach-sign >/dev/null || die "signing a test text failed."
     echo "$fpr" > "$CONF/key-fingerprint"
     gpg --batch --armor --export-options export-minimal --export "$fpr" > "$CONF/$KEYFILE"
     chmod 644 "$CONF/$KEYFILE"
@@ -288,11 +288,11 @@ cmd_setup() {
     gpg --batch --list-keys --keyid-format long "$fpr" | sed -n '1,3p'
     echo
     echo "Public key (safe to share): $CONF/$KEYFILE"
-    echo "Next: make a backup with   actionbar-sign backup /run/media/${USER:-you}/<your USB stick>"
+    echo "Next: make a backup with   everbar-sign backup /run/media/${USER:-you}/<your USB stick>"
 }
 
 cmd_backup() {
-    [ $# -eq 1 ] || die "say where to put the backup, for example: actionbar-sign backup /run/media/${USER:-you}/USB"
+    [ $# -eq 1 ] || die "say where to put the backup, for example: everbar-sign backup /run/media/${USER:-you}/USB"
     need gpg
     saved_key
     dir="$1"
@@ -300,7 +300,7 @@ cmd_backup() {
     case "$(realpath "$dir")/" in
         "$(realpath "$HOME")"/*) say "Note: $dir is inside your home folder. Copy the backup to a USB stick or your password manager too, so a reset can't take it." ;;
     esac
-    out="$dir/actionbar-signing-key-backup.asc"
+    out="$dir/everbar-signing-key-backup.asc"
     [ ! -e "$out" ] || die "$out already exists. Pick another folder or move the old one away first."
     newwork
     say "Exporting your private key (gpg may ask for the key's passphrase)..."
@@ -311,9 +311,9 @@ cmd_backup() {
     shred -u "$work/secret.asc" 2>/dev/null || rm -f "$work/secret.asc"
     chmod 600 "$out"
     rev="${GNUPGHOME:-$HOME/.gnupg}/openpgp-revocs.d/$fpr.rev"
-    if [ -f "$rev" ]; then cp "$rev" "$dir/actionbar-signing-key-revoke.rev"; chmod 600 "$dir/actionbar-signing-key-revoke.rev"; fi
+    if [ -f "$rev" ]; then cp "$rev" "$dir/everbar-signing-key-revoke.rev"; chmod 600 "$dir/everbar-signing-key-revoke.rev"; fi
     say "Backup written: $out"
-    echo "To restore it on a new PC:  gpg -d '$out' | gpg --import   then  actionbar-sign setup"
+    echo "To restore it on a new PC:  gpg -d '$out' | gpg --import   then  everbar-sign setup"
 }
 
 # Exit code 3 means: the release failed a provenance check, so nothing was signed.
@@ -401,7 +401,7 @@ carry_over() {
         rpmkeys --root "$work/root" --define '_pkgverify_level all' --checksig "$p" >/dev/null 2>&1 \
             || { say "Not kept (not signed by your key): $(basename "$p")"; continue; }
         read -r pn pv < <(rpm -qp --nosignature --qf '%{name} v%{version}\n' "$p") || continue
-        case "$pn" in actionbar) ;; *) continue ;; esac
+        case "$pn" in everbar) ;; *) continue ;; esac
         case " $older " in *" $pv "*) ;; *) continue ;; esac
         n="$(rpm -qp --nosignature --qf '%{name}-%{version}-%{release}' "$p").noarch.rpm"
         [ -e "$work/site/rpms/$n" ] || { cp "$p" "$work/site/rpms/$n"; kept=$((kept + 1)); }
@@ -420,9 +420,9 @@ carry_over() {
             h="$(sha256sum < "$p" | cut -d' ' -f1)"
             [ -n "$want" ] && [ "$h" = "$want" ] || { say "Not kept (not in the signed apt index): $(basename "$p")"; continue; }
             read -r pn pv < <(repo_index deb-info "$p") || continue
-            [ "$pn" = actionbar ] || continue
+            [ "$pn" = everbar ] || continue
             case " $older " in *" v${pv%-*} "*) ;; *) continue ;; esac
-            n="actionbar_${pv}_all.deb"
+            n="everbar_${pv}_all.deb"
             [ -e "$work/site/apt/$n" ] || { cp "$p" "$work/site/apt/$n"; kept=$((kept + 1)); }
         done
     fi
@@ -433,9 +433,9 @@ carry_over() {
             say "Not kept (not signed by your key): $(basename "$p")"; continue
         fi
         read -r pn pv < <(repo_index pkg-info "$p") || continue
-        [ "$pn" = actionbar ] || continue
+        [ "$pn" = everbar ] || continue
         case " $older " in *" v${pv%-*} "*) ;; *) continue ;; esac
-        n="actionbar-${pv}-any.pkg.tar.xz"
+        n="everbar-${pv}-any.pkg.tar.xz"
         [ -e "$work/site/arch/$n" ] || { cp "$p" "$work/site/arch/$n"; cp "$p.sig" "$work/site/arch/$n.sig"; kept=$((kept + 1)); }
     done
     say "Kept $kept already signed packages of the releases before $tag (from the signed repository of $from)."
@@ -476,7 +476,7 @@ cmd_publish() {
     mkdir -p "$work/site/rpms" "$work/site/apt" "$work/site/arch"
     d="$work/dl/$tag"; mkdir -p "$d"
     gh release download "$tag" --repo "$REPO" -D "$d" -p SHA256SUMS 2>/dev/null || die "$tag has no SHA256SUMS."
-    for n in actionbar.noarch.rpm actionbar.deb actionbar.pkg.tar.xz; do
+    for n in everbar.noarch.rpm everbar.deb everbar.pkg.tar.xz; do
         grep -q " $n\$" "$d/SHA256SUMS" || continue
         gh release download "$tag" --repo "$REPO" -D "$d" -p "$n" || die "could not download $n from $tag."
         (cd "$d" && grep " $n\$" SHA256SUMS | sha256sum --quiet -c -) || die "$tag $n does not match its SHA256SUMS."
@@ -489,15 +489,15 @@ cmd_publish() {
                 cp "$f" "$work/site/rpms/$(rpm -qp --nosignature --qf '%{name}-%{version}-%{release}' "$f").noarch.rpm" ;;
             *.deb)
                 read -r pn pv < <(repo_index deb-info "$f") || die "$tag $n can't be read."
-                [ "$pn" = actionbar ] && [ "${pv%-*}" = "${tag#v}" ] || die "$tag $n is not actionbar $tag."
-                cp "$f" "$work/site/apt/actionbar_${pv}_all.deb" ;;
+                [ "$pn" = everbar ] && [ "${pv%-*}" = "${tag#v}" ] || die "$tag $n is not everbar $tag."
+                cp "$f" "$work/site/apt/everbar_${pv}_all.deb" ;;
             *.pkg.tar.xz)
                 read -r pn pv < <(repo_index pkg-info "$f") || die "$tag $n can't be read."
-                [ "$pn" = actionbar ] && [ "${pv%-*}" = "${tag#v}" ] || die "$tag $n is not actionbar $tag."
-                cp "$f" "$work/site/arch/actionbar-${pv}-any.pkg.tar.xz" ;;
+                [ "$pn" = everbar ] && [ "${pv%-*}" = "${tag#v}" ] || die "$tag $n is not everbar $tag."
+                cp "$f" "$work/site/arch/everbar-${pv}-any.pkg.tar.xz" ;;
         esac
     done
-    ls "$work"/site/rpms/actionbar-"${tag#v}"-*.noarch.rpm >/dev/null 2>&1 || die "$tag has no actionbar RPM."
+    ls "$work"/site/rpms/everbar-"${tag#v}"-*.noarch.rpm >/dev/null 2>&1 || die "$tag has no everbar RPM."
 
     # Only this release's packages are signed now; the older ones are already signed.
     say "Signing $(ls "$work/site/rpms" | wc -l) packages for $tag (gpg may ask for your passphrase)..."
@@ -533,11 +533,11 @@ cmd_publish() {
         for p in "$work"/site/arch/*.pkg.tar.xz; do
             gpgv --keyring "$work/main.gpg" "$p.sig" "$p" 2>/dev/null || die "$(basename "$p") is not signed by your key."
         done
-        SOURCE_DATE_EPOCH="$(date +%s)" repo_index arch "$work/site/arch" actionbar
-        for db in actionbar.db actionbar.db.tar.gz; do
+        SOURCE_DATE_EPOCH="$(date +%s)" repo_index arch "$work/site/arch" everbar
+        for db in everbar.db everbar.db.tar.gz; do
             gpg --batch=no --quiet --yes -u "$fpr" --digest-algo SHA512 --detach-sign -o "$work/site/arch/$db.sig" "$work/site/arch/$db"
         done
-        gpgv --keyring "$work/main.gpg" "$work/site/arch/actionbar.db.sig" "$work/site/arch/actionbar.db" 2>/dev/null \
+        gpgv --keyring "$work/main.gpg" "$work/site/arch/everbar.db.sig" "$work/site/arch/everbar.db" 2>/dev/null \
             || die "the pacman database signature did not verify."
         parts="$parts arch"
     fi
@@ -569,7 +569,7 @@ newest_release() {
 
 notify() {
     command -v notify-send >/dev/null || return 0
-    notify-send -a "ActionBar" -i application-x-addon "$1" "${2:-}" 2>/dev/null || :
+    notify-send -a "Everbar" -i application-x-addon "$1" "${2:-}" 2>/dev/null || :
 }
 
 # How many times `auto` starts the publish workflow again when the site stays behind.
@@ -586,7 +586,7 @@ site_check() {
     if [ "${served%-*}" = "$v" ]; then
         if [ -f "$marker" ]; then
             rm -f "$marker" "$tries" "$gaveup"
-            notify "ActionBar $v is published" "sudo dnf upgrade (apt upgrade, pacman -Syu) picks it up now."
+            notify "Everbar $v is published" "sudo dnf upgrade (apt upgrade, pacman -Syu) picks it up now."
         fi
         return 0
     fi
@@ -602,13 +602,13 @@ site_check() {
     if [ "$n" -ge "$PUBLISH_TRIES" ]; then
         [ -f "$gaveup" ] && return 0
         : > "$gaveup"
-        notify "ActionBar $v is signed but NOT published" "Publishing failed $((n + 1)) times, so it is not tried again. See https://github.com/$REPO/actions/workflows/repo.yml"
+        notify "Everbar $v is signed but NOT published" "Publishing failed $((n + 1)) times, so it is not tried again. See https://github.com/$REPO/actions/workflows/repo.yml"
         return 1
     fi
     gh workflow run repo.yml --repo "$REPO" --ref main -f tag="$tag" >/dev/null 2>&1 || return 0
     echo $((n + 1)) > "$tries"
     : > "$marker"
-    notify "ActionBar $v is signed, publishing again" "The website did not get it last time (try $((n + 1)) of $PUBLISH_TRIES)."
+    notify "Everbar $v is signed, publishing again" "The website did not get it last time (try $((n + 1)) of $PUBLISH_TRIES)."
 }
 
 # Run by the systemd user timer: if the newest release has no signed repository yet,
@@ -629,9 +629,9 @@ site_check() {
 # told why. A release never changes once it is out, so a fix to the signer needs a new version.
 #
 # What every later signer has to keep, or the copies on PCs can't follow: its path
-# (packaging/actionbar-sign), release tags like v1.2.3, SHA256SUMS on the release with every
+# (packaging/everbar-sign), release tags like v1.2.3, SHA256SUMS on the release with every
 # file in it attested by release.yml, and `self-check TAG` answering "signer ready".
-SELF_PATH=packaging/actionbar-sign
+SELF_PATH=packaging/everbar-sign
 # What a timer run needs. A new copy checks this on your PC before it is taken (self-check).
 AUTO_NEEDS="gpg gpgv rpmsign rpm rpmkeys createrepo_c gh sha256sum tar flock python3 curl timeout sync"
 
@@ -805,7 +805,7 @@ self_update() {
     rm -f "$tried" "$CONF/signer-refused"
     cleanup; work=""
     if [ -n "${SIGN_TRIAL:-}" ]; then echo "trial done"; exit 0; fi
-    notify "ActionBar: the signer updated itself" "It now runs the one that came with ActionBar ${tag#v}. What changed: https://github.com/$REPO/commits/$tag/$SELF_PATH"
+    notify "Everbar: the signer updated itself" "It now runs the one that came with Everbar ${tag#v}. What changed: https://github.com/$REPO/commits/$tag/$SELF_PATH"
     SIGN_SELF_UPDATED=1 exec "$self" auto
 }
 
@@ -867,7 +867,7 @@ cmd_auto() {
         # Signed and public already: if its signer could not be taken, say so once.
         if [ "$settled" = 1 ] && [ "$(cat "$CONF/signer-refused" 2>/dev/null || :)" != "$tag" ]; then
             keep "$CONF/signer-refused" "$tag" || :
-            notify "ActionBar: the signer could not update itself" "${why%.}. The signer you have keeps working, and it tries again every hour."
+            notify "Everbar: the signer could not update itself" "${why%.}. The signer you have keeps working, and it tries again every hour."
         fi
         site_check "$tag"
         exit
@@ -880,9 +880,9 @@ cmd_auto() {
     case "$settled" in
         1)  touch "$failed"
             if [ -n "$sure" ]; then
-                notify "ActionBar ${tag#v} was NOT signed" "$why"
+                notify "Everbar ${tag#v} was NOT signed" "$why"
             else
-                notify "ActionBar ${tag#v} could not be signed yet" "${why%.}. Trying again in an hour."
+                notify "Everbar ${tag#v} could not be signed yet" "${why%.}. Trying again in an hour."
             fi
             exit 1 ;;
         2)  exit 0 ;;
@@ -891,16 +891,16 @@ cmd_auto() {
     if [ -f "$failed" ] && [ "$(age "$failed")" -lt 3600 ]; then exit 0; fi
     if "$(readlink -f "$0")" "$tag" > "$CONF/auto.log" 2>&1; then
         rm -f "$failed"
-        notify "ActionBar ${tag#v} is signed, publishing it now" "You get another notification once it is published."
+        notify "Everbar ${tag#v} is signed, publishing it now" "You get another notification once it is published."
     else
         rc=$?
         touch "$failed"
         why="$(grep -v '^$' "$CONF/auto.log" | tail -1 | sed 's/\x1b\[[0-9;]*m//g')"
         [ -n "$why" ] || why="see $CONF/auto.log"
         if [ "$rc" -eq 3 ]; then
-            notify "ActionBar ${tag#v} was NOT signed" "${why#NOT signed: }"
+            notify "Everbar ${tag#v} was NOT signed" "${why#NOT signed: }"
         else
-            notify "ActionBar ${tag#v} could not be signed yet" "${why%.}. Trying again in an hour."
+            notify "Everbar ${tag#v} could not be signed yet" "${why%.}. Trying again in an hour."
         fi
         exit 1
     fi
@@ -915,20 +915,20 @@ cmd_enable_auto() {
     mkdir -p "$units"
     say "Unlocking your key once (if a password window opens, tick 'Save in password manager')..."
     gpg-connect-agent reloadagent /bye >/dev/null 2>&1 || :   # ask now, not from cache
-    echo actionbar | gpg --quiet -u "$fpr" --detach-sign >/dev/null || die "signing a test text failed."
+    echo everbar | gpg --quiet -u "$fpr" --detach-sign >/dev/null || die "signing a test text failed."
     umask 022
-    cat > "$units/actionbar-sign.service" <<UNIT
+    cat > "$units/everbar-sign.service" <<UNIT
 [Unit]
-Description=ActionBar: sign and publish a new release
+Description=Everbar: sign and publish a new release
 After=graphical-session.target
 
 [Service]
 Type=oneshot
 ExecStart=$self auto
 UNIT
-    cat > "$units/actionbar-sign.timer" <<UNIT
+    cat > "$units/everbar-sign.timer" <<UNIT
 [Unit]
-Description=ActionBar: look for a new release to sign every 10 minutes
+Description=Everbar: look for a new release to sign every 10 minutes
 
 [Timer]
 OnStartupSec=3min
@@ -938,17 +938,17 @@ OnUnitActiveSec=10min
 WantedBy=timers.target
 UNIT
     systemctl --user daemon-reload
-    systemctl --user enable --now actionbar-sign.timer
+    systemctl --user enable --now everbar-sign.timer
     say "Done. Each new release is now signed and published by itself while you are logged in."
-    echo "You get a notification when it's done. To stop: actionbar-sign disable-auto"
+    echo "You get a notification when it's done. To stop: everbar-sign disable-auto"
 }
 
 cmd_disable_auto() {
-    systemctl --user disable --now actionbar-sign.timer 2>/dev/null || :
+    systemctl --user disable --now everbar-sign.timer 2>/dev/null || :
     units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
-    rm -f "$units/actionbar-sign.service" "$units/actionbar-sign.timer"
+    rm -f "$units/everbar-sign.service" "$units/everbar-sign.timer"
     systemctl --user daemon-reload 2>/dev/null || :
-    say "Automatic signing is off. Sign a release by hand with: actionbar-sign"
+    say "Automatic signing is off. Sign a release by hand with: everbar-sign"
 }
 
 case "${1:-}" in

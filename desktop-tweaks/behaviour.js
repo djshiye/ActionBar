@@ -232,6 +232,6 @@ export const behaviour = [
             }),
     },
     {keys: ['looking-glass-width', 'looking-glass-height'], apply: setLookingGlassSize},
-    {keys: ['accent-color-icon'], apply: tweak => tweak.isOn('accent-color-icon') && tweak.look('actionbar-accent-icons')},
-    {keys: ['theme'], apply: tweak => tweak.isOn('theme') && tweak.look('actionbar-softer')},
+    {keys: ['accent-color-icon'], apply: tweak => tweak.isOn('accent-color-icon') && tweak.look('everbar-accent-icons')},
+    {keys: ['theme'], apply: tweak => tweak.isOn('theme') && tweak.look('everbar-softer')},
 ];

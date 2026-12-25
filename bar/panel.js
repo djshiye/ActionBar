@@ -36,7 +36,7 @@ export const LAYOUT_KEYS = [
 ];
 
 /** The bar on a screen that isn't GNOME's main one: built like GNOME's, so extensions can add icons to it. */
-const SidePanel = GObject.registerClass(class ActionBarPanel extends St.Widget {
+const SidePanel = GObject.registerClass(class EverbarPanel extends St.Widget {
     _init(view) {
         super._init({name: 'panel', reactive: true});
         this.view = view;
@@ -160,9 +160,9 @@ export class BarPanel {
         const before = this.edge;
         this._readPlace();
         for (const edge of Model.EDGES)
-            this.panel.remove_style_class_name(`actionbar-${edge.toLowerCase()}`);
-        this.panel.add_style_class_name('actionbar');
-        this.panel.add_style_class_name(`actionbar-${this.edge.toLowerCase()}`);
+            this.panel.remove_style_class_name(`everbar-${edge.toLowerCase()}`);
+        this.panel.add_style_class_name('everbar');
+        this.panel.add_style_class_name(`everbar-${this.edge.toLowerCase()}`);
         const orientation = this.vertical ? VERTICAL : HORIZONTAL;
         for (const box of Object.values(BOXES)) {
             this.panel[box].orientation = orientation;
@@ -427,7 +427,7 @@ export class BarPanel {
         // GNOME's own way of doing that only knows a bar at the top, and does it with any button.
         const drag = new Clutter.ClickGesture({required_button: Clutter.BUTTON_PRIMARY, recognize_on_press: true});
         drag.connect('recognize', () => this._dragWindow(drag));
-        panel.add_action_full('actionbar-window-drag', Clutter.EventPhase.TARGET, drag);
+        panel.add_action_full('everbar-window-drag', Clutter.EventPhase.TARGET, drag);
         scope.add(() => panel.remove_action(drag));
         const gnomes = this.main ? panel._clickGesture : null;
         gnomes?.set_enabled(false);
@@ -483,7 +483,7 @@ export class BarPanel {
             panel[box].visible = true;
             panel[box].remove_style_class_name('vertical');
         }
-        for (const name of ['actionbar', ...Model.EDGES.map(e => `actionbar-${e.toLowerCase()}`)])
+        for (const name of ['everbar', ...Model.EDGES.map(e => `everbar-${e.toLowerCase()}`)])
             panel.remove_style_class_name(name);
         panel.set({margin_left: 0, margin_top: 0, margin_right: 0, margin_bottom: 0});
         panel.set_size(-1, -1);

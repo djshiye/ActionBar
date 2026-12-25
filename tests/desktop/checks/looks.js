@@ -4,7 +4,7 @@ t.checks(async check => {
     await t.closeAll();
     await t.move(960, 300);
     const view = () => t.view(), panel = () => view().panel;
-    const sheet = () => panel().get_children().find(c => c.name === 'actionbar-background');
+    const sheet = () => panel().get_children().find(c => c.name === 'everbar-background');
     const css = () => sheet()?.get_style() ?? '';
     const alpha = () => Number(/background-color: rgba\(\d+, ?\d+, ?\d+, ?([\d.]+)\)/.exec(css())?.[1] ?? NaN);
     const used = [];
@@ -18,7 +18,7 @@ t.checks(async check => {
         await t.wait(120);
     };
 
-    check('untouched, the theme paints the bar', [sheet() === undefined, panel().has_style_class_name('actionbar-custom')], [true, false]);
+    check('untouched, the theme paints the bar', [sheet() === undefined, panel().has_style_class_name('everbar-custom')], [true, false]);
     await set('trans-use-custom-bg', true);
     await set('trans-bg-color', '#336699');
     check('own colour', css().includes('51') && css().includes('102') && css().includes('153'));
@@ -42,7 +42,7 @@ t.checks(async check => {
     await set('trans-gradient-top-opacity', 0.5);
     check('a gradient', sheet().get_theme_node().get_background_gradient()[0] === S.GradientType.VERTICAL);
     await reset();
-    check('and back to the theme', [sheet() === undefined, panel().has_style_class_name('actionbar-custom')], [true, false]);
+    check('and back to the theme', [sheet() === undefined, panel().has_style_class_name('everbar-custom')], [true, false]);
 
     // The opacity follows the windows.
     await set('trans-use-custom-opacity', true);
@@ -106,7 +106,7 @@ t.checks(async check => {
 
     // The button at the end.
     const end = panel().get_stage() && (function find(a) {
-        if (a.name === 'actionbarDesktop')
+        if (a.name === 'everbarDesktop')
             return a;
         for (const c of a.get_children()) {
             const hit = find(c);

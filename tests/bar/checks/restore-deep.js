@@ -4,7 +4,7 @@
 // plus built-in mutation self-checks proving assertions catch broken restoration).
 t.checks(async check => {
     const {GLib, Meta, St} = {GLib: imports.gi.GLib, Meta: imports.gi.Meta, St: imports.gi.St};
-    const uuid = 'actionbar@djshiye.github.io';
+    const uuid = 'everbar@djshiye.github.io';
     const {layoutManager: lm, panel, overview, extensionManager, uiGroup} = Main;
     const controls = overview._overview._controls;
     const Workspace = (await import('resource:///org/gnome/shell/ui/workspace.js')).Workspace;
@@ -17,7 +17,7 @@ t.checks(async check => {
         extensionManager[on ? 'enableExtension' : 'disableExtension'](uuid);
         await t.until(() => {
             const st = extensionManager.lookup(uuid)?.state;
-            return on ? (st === 1 && Boolean(global.actionBar)) : st !== 1;
+            return on ? (st === 1 && Boolean(global.everbar)) : st !== 1;
         }, 5000);
         await t.wait(450);
     };
@@ -33,7 +33,7 @@ t.checks(async check => {
     const schemaSrc = imports.gi.Gio.SettingsSchemaSource.new_from_directory(
         settingsSchema.get_path(), imports.gi.Gio.SettingsSchemaSource.get_default(), false);
     const abSettings = new imports.gi.Gio.Settings({
-        settings_schema: schemaSrc.lookup('org.gnome.shell.extensions.actionbar', false),
+        settings_schema: schemaSrc.lookup('org.gnome.shell.extensions.everbar', false),
     });
     const setKey = (k, v) => {
         const type = abSettings.settings_schema.get_key(k).get_value_type().dup_string();
@@ -81,7 +81,7 @@ t.checks(async check => {
             boxes: boxes(),
             statusArea: Object.entries(panel.statusArea).map(([k, v]) => [k, v.container.visible, name(v.container.get_parent())]),
             clockDisplayVis: dm?._clockDisplay?.visible ?? null,
-            clockVerticalClass: dm?._clockDisplay?.get_parent()?.has_style_class_name('actionbar-vertical') ?? false,
+            clockVerticalClass: dm?._clockDisplay?.get_parent()?.has_style_class_name('everbar-vertical') ?? false,
             dateMenuArrow: dm?.menu?._boxPointer?._userArrowSide ?? null,
             dateMenuSourceIsReal: dm?.menu?.sourceActor === dm,
             qsArrow: qs?.menu?._boxPointer?._userArrowSide ?? null,
@@ -93,7 +93,7 @@ t.checks(async check => {
             dash: [controls.dash._box.get_n_children(), controls.dash.visible, controls.dash.height,
                 own(controls.dash, '_queueRedisplay', '_adjustIconSize')],
             controlsStyle: controls.style,
-            hotCorners: lm.hotCorners.map(c => c && [c._x, c._y, own(c, 'setBarrierSize', 'actionbar')]),
+            hotCorners: lm.hotCorners.map(c => c && [c._x, c._y, own(c, 'setBarrierSize', 'everbar')]),
             overviewActions: lm.overviewGroup.get_actions?.().length ?? null,
             uiGroupNames: uiGroup.get_children().map(name).filter(n => n !== 'cursor' && !n.includes('notification')).sort(),
             trackedCount: lm._trackedActors.length,
@@ -111,7 +111,7 @@ t.checks(async check => {
             startInOverviewBool: global.settings.settings_schema.has_key('start-in-overview')
                 ? global.settings.get_boolean('start-in-overview') : 'NO_KEY',
             favorites: global.settings.get_strv('favorite-apps'),
-            globals: ['actionBar', 'dashToPanel'].filter(k => Boolean(global[k])),
+            globals: ['everbar', 'dashToPanel'].filter(k => Boolean(global[k])),
         };
     };
 
@@ -261,7 +261,7 @@ t.checks(async check => {
             await t.wait(350);
         }
         check('bar survives 3 lock/unlock transitions with panels on all monitors',
-            [extensionManager.lookup(uuid).state, global.actionBar?.panels.length],
+            [extensionManager.lookup(uuid).state, global.everbar?.panels.length],
             [1, lm.monitors.length]);
         await turn(false);
         check('baseline exact after 3 lock/unlock cycles and disable',
@@ -279,10 +279,10 @@ t.checks(async check => {
         await t.until(() => t.bar.previews.popup.visible, 1500);
         await t.wait(300);
         await t.over(t.bar.previews.popup.list.get_children()[0]);
-        check('precondition: a window is being peeked at', await t.until(() => uiGroup.get_children().some(c => c.name === 'actionbar-peek'), 1500));
+        check('precondition: a window is being peeked at', await t.until(() => uiGroup.get_children().some(c => c.name === 'everbar-peek'), 1500));
         await turn(false);
-        const peekLeft = uiGroup.get_children().some(c => c.name === 'actionbar-peek');
-        const previewsLeft = uiGroup.get_children().some(c => c.name === 'actionbarPreviews');
+        const peekLeft = uiGroup.get_children().some(c => c.name === 'everbar-peek');
+        const previewsLeft = uiGroup.get_children().some(c => c.name === 'everbarPreviews');
         check('disable while previews+peek open removes peek sheet and previews popup',
             [peekLeft, previewsLeft], [false, false]);
 
@@ -300,7 +300,7 @@ t.checks(async check => {
         check('precondition before Super+1: Two (r3) is focused', t.focus(), 'r3');
         await t.keys('Super_L', '1');
         await t.wait(350);
-        check('GNOME Super+1 actually activates first favorite (One) after ActionBar is disabled',
+        check('GNOME Super+1 actually activates first favorite (One) after Everbar is disabled',
             ['r1', 'r2'].includes(t.focus()), true);
 
         // Disable while show-showdesktop-hover faded windows to opacity 0

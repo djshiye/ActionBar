@@ -3,18 +3,18 @@
 <!-- The keys of the bar have the names and the values Dash to Panel's have, so that its settings can be
      brought over one to one, and so that programs that set them (Elite, Everglass) need only another id. -->
 <schemalist>
-  <enum id="org.gnome.shell.extensions.actionbar.edge">
+  <enum id="org.gnome.shell.extensions.everbar.edge">
     <value value="0" nick="TOP"/>
     <value value="1" nick="BOTTOM"/>
     <value value="2" nick="LEFT"/>
     <value value="3" nick="RIGHT"/>
   </enum>
-  <enum id="org.gnome.shell.extensions.actionbar.icon-style">
+  <enum id="org.gnome.shell.extensions.everbar.icon-style">
     <value value="0" nick="NORMAL"/>
     <value value="1" nick="SYMBOLIC"/>
     <value value="2" nick="GRAYSCALE"/>
   </enum>
-  <enum id="org.gnome.shell.extensions.actionbar.indicator-style">
+  <enum id="org.gnome.shell.extensions.everbar.indicator-style">
     <value value="0" nick="DOTS"/>
     <value value="1" nick="SQUARES"/>
     <value value="2" nick="DASHES"/>
@@ -24,7 +24,7 @@
     <value value="6" nick="SOLID"/>
     <value value="7" nick="PILL"/>
   </enum>
-  <enum id="org.gnome.shell.extensions.actionbar.click-action">
+  <enum id="org.gnome.shell.extensions.everbar.click-action">
     <value value="0" nick="RAISE"/>
     <value value="1" nick="LAUNCH"/>
     <value value="2" nick="MINIMIZE"/>
@@ -35,70 +35,70 @@
     <value value="7" nick="QUIT"/>
     <value value="8" nick="TOGGLE-SPREAD"/>
   </enum>
-  <enum id="org.gnome.shell.extensions.actionbar.scroll-action">
+  <enum id="org.gnome.shell.extensions.everbar.scroll-action">
     <value value="0" nick="NOTHING"/>
     <value value="1" nick="CYCLE_WINDOWS"/>
     <value value="2" nick="CHANGE_VOLUME"/>
     <value value="3" nick="SWITCH_WORKSPACE"/>
     <value value="4" nick="PASS_THROUGH"/>
   </enum>
-  <enum id="org.gnome.shell.extensions.actionbar.number-overlay">
+  <enum id="org.gnome.shell.extensions.everbar.number-overlay">
     <value value="0" nick="NEVER"/>
     <value value="1" nick="TEMPORARILY"/>
     <value value="2" nick="ALWAYS"/>
   </enum>
-  <enum id="org.gnome.shell.extensions.actionbar.number-keys">
+  <enum id="org.gnome.shell.extensions.everbar.number-keys">
     <value value="0" nick="NUM_ROW"/>
     <value value="1" nick="NUM_KEYPAD"/>
     <value value="2" nick="BOTH"/>
   </enum>
-  <enum id="org.gnome.shell.extensions.actionbar.hotkey-prefix">
+  <enum id="org.gnome.shell.extensions.everbar.hotkey-prefix">
     <value value="0" nick="Super"/>
     <value value="1" nick="SuperAlt"/>
   </enum>
-  <enum id="org.gnome.shell.extensions.actionbar.font-weight">
+  <enum id="org.gnome.shell.extensions.everbar.font-weight">
     <value value="0" nick="inherit"/>
     <value value="1" nick="normal"/>
     <value value="2" nick="lighter"/>
     <value value="3" nick="bold"/>
     <value value="4" nick="bolder"/>
   </enum>
-  <enum id="org.gnome.shell.extensions.actionbar.proximity">
+  <enum id="org.gnome.shell.extensions.everbar.proximity">
     <value value="0" nick="FOCUSED_WINDOWS"/>
     <value value="1" nick="MAXIMIZED_WINDOWS"/>
     <value value="2" nick="ALL_WINDOWS"/>
   </enum>
-  <enum id="org.gnome.shell.extensions.actionbar.hover-animation">
+  <enum id="org.gnome.shell.extensions.everbar.hover-animation">
     <value value="0" nick="SIMPLE"/>
     <value value="1" nick="RIPPLE"/>
     <value value="2" nick="PLANK"/>
   </enum>
-  <schema id="org.gnome.shell.extensions.actionbar" path="/org/gnome/shell/extensions/actionbar/">
+  <schema id="org.gnome.shell.extensions.everbar" path="/org/gnome/shell/extensions/everbar/">
 
-    <!-- ActionBar itself -->
+    <!-- Everbar itself -->
     <key name="parts-off" type="as">
       <default>[]</default>
-      <summary>Parts of ActionBar that are switched off: bar, desktop-tweaks, window-memory</summary>
+      <summary>Parts of Everbar that are switched off: bar, desktop-tweaks, window-memory</summary>
     </key>
     <key name="parts-waiting" type="as">
       <default>[]</default>
-      <summary>Written by ActionBar: which part waits for which other extension, as part=uuid</summary>
+      <summary>Written by Everbar: which part waits for which other extension, as part=uuid</summary>
     </key>
     <key name="imported" type="as">
       <default>[]</default>
-      <summary>Written by ActionBar: the parts whose old settings have been brought over</summary>
+      <summary>Written by Everbar: the parts whose old settings have been brought over</summary>
     </key>
     <key name="replaced-extensions" type="as">
       <default>[]</default>
-      <summary>Written by actionbar-enable: the extensions it turned off, for turning them on again</summary>
+      <summary>Written by everbar-enable: the extensions it turned off, for turning them on again</summary>
     </key>
     <key name="changed-start-in-overview" type="b">
       <default>false</default>
-      <summary>Written by ActionBar: it turned GNOME's start-in-overview off, and turns it back on when it goes</summary>
+      <summary>Written by Everbar: it turned GNOME's start-in-overview off, and turns it back on when it goes</summary>
     </key>
 
     <!-- Where the bar is -->
-    <key name="panel-position" enum="org.gnome.shell.extensions.actionbar.edge">
+    <key name="panel-position" enum="org.gnome.shell.extensions.everbar.edge">
       <default>'BOTTOM'</default>
       <summary>The screen edge the bar sits on, for screens without a choice of their own</summary>
     </key>
@@ -187,7 +187,7 @@
       <default>false</default>
       <summary>Change the opacity when a window comes close</summary>
     </key>
-    <key name="trans-dynamic-behavior" enum="org.gnome.shell.extensions.actionbar.proximity">
+    <key name="trans-dynamic-behavior" enum="org.gnome.shell.extensions.everbar.proximity">
       <default>'ALL_WINDOWS'</default>
       <summary>Which windows change the opacity</summary>
     </key>
@@ -259,7 +259,7 @@
       <default>false</default>
       <summary>Hide while any window is on the same screen</summary>
     </key>
-    <key name="intellihide-behaviour" enum="org.gnome.shell.extensions.actionbar.proximity">
+    <key name="intellihide-behaviour" enum="org.gnome.shell.extensions.everbar.proximity">
       <default>'FOCUSED_WINDOWS'</default>
       <summary>Which windows the bar makes way for</summary>
     </key>
@@ -377,7 +377,7 @@
       <range min="6" max="64"/>
       <summary>Size of the titles, in px</summary>
     </key>
-    <key name="group-apps-label-font-weight" enum="org.gnome.shell.extensions.actionbar.font-weight">
+    <key name="group-apps-label-font-weight" enum="org.gnome.shell.extensions.everbar.font-weight">
       <default>'inherit'</default>
       <summary>Weight of the titles</summary>
     </key>
@@ -405,7 +405,7 @@
       <default>false</default>
       <summary>Keep pinned apps where they are: no dragging</summary>
     </key>
-    <key name="appicon-style" enum="org.gnome.shell.extensions.actionbar.icon-style">
+    <key name="appicon-style" enum="org.gnome.shell.extensions.everbar.icon-style">
       <default>'NORMAL'</default>
       <summary>How app icons are drawn</summary>
     </key>
@@ -429,15 +429,15 @@
     </key>
 
     <!-- Marks for running apps -->
-    <key name="dot-position" enum="org.gnome.shell.extensions.actionbar.edge">
+    <key name="dot-position" enum="org.gnome.shell.extensions.everbar.edge">
       <default>'BOTTOM'</default>
       <summary>The side of the icon the marks are on</summary>
     </key>
-    <key name="dot-style-focused" enum="org.gnome.shell.extensions.actionbar.indicator-style">
+    <key name="dot-style-focused" enum="org.gnome.shell.extensions.everbar.indicator-style">
       <default>'PILL'</default>
       <summary>Marks of the app in front</summary>
     </key>
-    <key name="dot-style-unfocused" enum="org.gnome.shell.extensions.actionbar.indicator-style">
+    <key name="dot-style-unfocused" enum="org.gnome.shell.extensions.everbar.indicator-style">
       <default>'PILL'</default>
       <summary>Marks of the other apps</summary>
     </key>
@@ -530,7 +530,7 @@
       <default>false</default>
       <summary>Move the icon under the pointer</summary>
     </key>
-    <key name="animate-appicon-hover-animation-type" enum="org.gnome.shell.extensions.actionbar.hover-animation">
+    <key name="animate-appicon-hover-animation-type" enum="org.gnome.shell.extensions.everbar.hover-animation">
       <default>'SIMPLE'</default>
       <summary>How it moves</summary>
     </key>
@@ -572,23 +572,23 @@
     </key>
 
     <!-- Clicks and scrolling -->
-    <key name="click-action" enum="org.gnome.shell.extensions.actionbar.click-action">
+    <key name="click-action" enum="org.gnome.shell.extensions.everbar.click-action">
       <default>'CYCLE-MIN'</default>
       <summary>A click on a running app</summary>
     </key>
-    <key name="shift-click-action" enum="org.gnome.shell.extensions.actionbar.click-action">
+    <key name="shift-click-action" enum="org.gnome.shell.extensions.everbar.click-action">
       <default>'MINIMIZE'</default>
       <summary>Shift and a click</summary>
     </key>
-    <key name="middle-click-action" enum="org.gnome.shell.extensions.actionbar.click-action">
+    <key name="middle-click-action" enum="org.gnome.shell.extensions.everbar.click-action">
       <default>'LAUNCH'</default>
       <summary>A middle click</summary>
     </key>
-    <key name="shift-middle-click-action" enum="org.gnome.shell.extensions.actionbar.click-action">
+    <key name="shift-middle-click-action" enum="org.gnome.shell.extensions.everbar.click-action">
       <default>'LAUNCH'</default>
       <summary>Shift and a middle click</summary>
     </key>
-    <key name="scroll-icon-action" enum="org.gnome.shell.extensions.actionbar.scroll-action">
+    <key name="scroll-icon-action" enum="org.gnome.shell.extensions.everbar.scroll-action">
       <default>'CYCLE_WINDOWS'</default>
       <summary>Scrolling on an app</summary>
     </key>
@@ -597,7 +597,7 @@
       <range min="0" max="9999"/>
       <summary>Shortest time between two of those steps, in ms</summary>
     </key>
-    <key name="scroll-panel-action" enum="org.gnome.shell.extensions.actionbar.scroll-action">
+    <key name="scroll-panel-action" enum="org.gnome.shell.extensions.everbar.scroll-action">
       <default>'SWITCH_WORKSPACE'</default>
       <summary>Scrolling on the bar</summary>
     </key>
@@ -702,7 +702,7 @@
       <default>true</default>
       <summary>Show the window's title on its preview</summary>
     </key>
-    <key name="window-preview-title-position" enum="org.gnome.shell.extensions.actionbar.edge">
+    <key name="window-preview-title-position" enum="org.gnome.shell.extensions.everbar.edge">
       <default>'TOP'</default>
       <summary>Where the title and the close button are</summary>
     </key>
@@ -719,7 +719,7 @@
       <range min="6" max="64"/>
       <summary>Size of the title, in px</summary>
     </key>
-    <key name="window-preview-title-font-weight" enum="org.gnome.shell.extensions.actionbar.font-weight">
+    <key name="window-preview-title-font-weight" enum="org.gnome.shell.extensions.everbar.font-weight">
       <default>'inherit'</default>
       <summary>Weight of the title</summary>
     </key>
@@ -845,15 +845,15 @@
       <default>true</default>
       <summary>Super and a number opens that app on the bar</summary>
     </key>
-    <key name="hotkey-prefix-text" enum="org.gnome.shell.extensions.actionbar.hotkey-prefix">
+    <key name="hotkey-prefix-text" enum="org.gnome.shell.extensions.everbar.hotkey-prefix">
       <default>'Super'</default>
       <summary>The keys to hold with the number</summary>
     </key>
-    <key name="shortcut-num-keys" enum="org.gnome.shell.extensions.actionbar.number-keys">
+    <key name="shortcut-num-keys" enum="org.gnome.shell.extensions.everbar.number-keys">
       <default>'BOTH'</default>
       <summary>Which number keys count</summary>
     </key>
-    <key name="hotkeys-overlay-combo" enum="org.gnome.shell.extensions.actionbar.number-overlay">
+    <key name="hotkeys-overlay-combo" enum="org.gnome.shell.extensions.everbar.number-overlay">
       <default>'TEMPORARILY'</default>
       <summary>When the numbers show on the icons</summary>
     </key>

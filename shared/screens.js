@@ -20,7 +20,7 @@ export function readScreens() {
             screen.connector = monitor.get_connector() ?? '';
         }
     } catch (e) {
-        console.warn(`ActionBar: the screens' names could not be read, so they go by number: ${e}`);
+        console.warn(`Everbar: the screens' names could not be read, so they go by number: ${e}`);
     }
     return screenList(found);
 }

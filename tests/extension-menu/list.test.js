@@ -5,19 +5,19 @@ import {test} from 'node:test';
 
 import {APPS, WEBSITE, listed, managerApp, rank, toggled, webAddress} from '../../extension-menu/list.js';
 
-const all = ['Tray Icons', 'Clipperino', 'ActionBar', 'Éclair'].map(name => ({uuid: `${name}@x`, name}));
+const all = ['Tray Icons', 'Clipperino', 'Everbar', 'Éclair'].map(name => ({uuid: `${name}@x`, name}));
 const names = (options = {}) => listed(all, {hidden: new Set(), withHidden: false, typed: '', ...options}).map(e => e.name);
 
 test('by name, without the hidden ones unless they are asked for', () => {
-    assert.deepEqual(names(), ['ActionBar', 'Clipperino', 'Éclair', 'Tray Icons']);
-    const hidden = new Set(['ActionBar@x', 'gone@x']);
+    assert.deepEqual(names(), ['Clipperino', 'Éclair', 'Everbar', 'Tray Icons']);
+    const hidden = new Set(['Everbar@x', 'gone@x']);
     assert.deepEqual(names({hidden}), ['Clipperino', 'Éclair', 'Tray Icons']);
     assert.equal(names({hidden, withHidden: true}).length, 4);
-    assert.deepEqual(names({hidden, typed: 'action'}), []);
+    assert.deepEqual(names({hidden, typed: 'ever'}), []);
 });
 
 test('the best fit comes first', () => {
-    assert.deepEqual(names({typed: 'ic'}), ['Tray Icons', 'Clipperino', 'ActionBar'].filter(n => rank('ic', n) >= 0));
+    assert.deepEqual(names({typed: 'ic'}), ['Tray Icons', 'Clipperino', 'Everbar'].filter(n => rank('ic', n) >= 0));
     assert.ok(rank('tray', 'Tray Icons') < rank('icons', 'Tray Icons'));
     assert.ok(rank('icons', 'Tray Icons') < rank('cons', 'Tray Icons'));
     assert.ok(rank('cons', 'Tray Icons') < rank('tcn', 'Tray Icons'));

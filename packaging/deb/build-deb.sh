@@ -12,18 +12,18 @@ chmod 755 "$root"
 trap 'rm -rf "$root"' EXIT
 sh packaging/install-tree.sh "$src" "$root"
 # Docs and the licence live in /usr/share/doc on Debian.
-install -d "$root/usr/share/doc/actionbar"
+install -d "$root/usr/share/doc/everbar"
 for f in README.md docs/INSTALL.md docs/SIGNING.md; do
-    if [ -f "$f" ]; then install -m644 "$f" "$root/usr/share/doc/actionbar/"; fi
+    if [ -f "$f" ]; then install -m644 "$f" "$root/usr/share/doc/everbar/"; fi
 done
-if [ -f LICENSE ]; then install -m644 LICENSE "$root/usr/share/doc/actionbar/LICENSE"; fi
-echo "ActionBar is licensed GPL-2.0-or-later; see /usr/share/common-licenses/GPL-2 on Debian and Ubuntu." > "$root/usr/share/doc/actionbar/copyright"
-# The repository it updates from, its key and the pin that lets only actionbar through.
+if [ -f LICENSE ]; then install -m644 LICENSE "$root/usr/share/doc/everbar/LICENSE"; fi
+echo "Everbar is licensed GPL-2.0-or-later; see /usr/share/common-licenses/GPL-2 on Debian and Ubuntu." > "$root/usr/share/doc/everbar/copyright"
+# The repository it updates from, its key and the pin that lets only everbar through.
 # The source and the pin are not conffiles: postinst puts them in /etc/apt from here and
 # postrm takes them out again, so `apt remove` never leaves a source whose key is gone.
-install -Dm644 packaging/deb/actionbar.sources "$root/usr/share/actionbar/apt/actionbar.sources"
-install -Dm644 packaging/deb/actionbar.pref "$root/usr/share/actionbar/apt/actionbar.pref"
-install -Dm644 packaging/RPM-GPG-KEY-actionbar "$root/usr/share/keyrings/actionbar.asc"
+install -Dm644 packaging/deb/everbar.sources "$root/usr/share/everbar/apt/everbar.sources"
+install -Dm644 packaging/deb/everbar.pref "$root/usr/share/everbar/apt/everbar.pref"
+install -Dm644 packaging/RPM-GPG-KEY-everbar "$root/usr/share/keyrings/everbar.asc"
 
 install -d "$root/DEBIAN"
 size="$(du -sk --exclude=DEBIAN "$root" | cut -f1)"
@@ -31,12 +31,12 @@ sed -e "s/@VERSION@/$ver-1/" -e "s/@SIZE@/$size/" packaging/deb/control.in > "$r
 install -m755 packaging/deb/postinst "$root/DEBIAN/"
 # postrm knows our source and pin by their entries (comments aside), as postinst does.
 entries_sum() { sed -e 's/[[:space:]]*$//' -e '/^#/d' -e '/^$/d' "$1" | sha256sum | cut -d' ' -f1; }
-sed -e "s/@SOURCES_SUM@/$(entries_sum packaging/deb/actionbar.sources)/" \
-    -e "s/@PREF_SUM@/$(entries_sum packaging/deb/actionbar.pref)/" packaging/deb/postrm > "$root/DEBIAN/postrm"
+sed -e "s/@SOURCES_SUM@/$(entries_sum packaging/deb/everbar.sources)/" \
+    -e "s/@PREF_SUM@/$(entries_sum packaging/deb/everbar.pref)/" packaging/deb/postrm > "$root/DEBIAN/postrm"
 chmod 755 "$root/DEBIAN/postrm"
 (cd "$root" && find . -path ./DEBIAN -prune -o -type f -printf '%P\n' | LC_ALL=C sort | xargs -d '\n' md5sum) > "$root/DEBIAN/md5sums"
 mkdir -p "$out"
 # xz for both members, so the signing script can read the control file with Python alone.
 SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct 2>/dev/null || date +%s)}" \
-    dpkg-deb --root-owner-group -Zxz --build "$root" "$out/actionbar_${ver}-1_all.deb" >/dev/null
-echo "$out/actionbar_${ver}-1_all.deb"
+    dpkg-deb --root-owner-group -Zxz --build "$root" "$out/everbar_${ver}-1_all.deb" >/dev/null
+echo "$out/everbar_${ver}-1_all.deb"

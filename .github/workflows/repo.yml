@@ -1,19 +1,19 @@
 # Publishes the dnf, apt and pacman repositories, and the project page, on GitHub Pages
-# (https://djshiye.github.io/ActionBar/), so `sudo dnf upgrade`, `apt upgrade` and
+# (https://djshiye.github.io/Everbar/), so `sudo dnf upgrade`, `apt upgrade` and
 # `pacman -Syu` pick up new versions. The packages and the repository metadata are signed on
-# Dino's PC with Dino's own OpenPGP key (packaging/actionbar-sign, see docs/SIGNING.md), which
+# Dino's PC with Dino's own OpenPGP key (packaging/everbar-sign, see docs/SIGNING.md), which
 # uploads them to the release as dnf-repo.tar.gz and starts this workflow. This workflow only
-# checks every signature against packaging/RPM-GPG-KEY-actionbar on main and publishes; it has
+# checks every signature against packaging/RPM-GPG-KEY-everbar on main and publishes; it has
 # no key and can't sign anything. Users add the repositories once with the install commands in
-# docs/INSTALL.md, which check the key's fingerprint and install actionbar from here (the
-# package carries actionbar.repo, the apt source and the key).
+# docs/INSTALL.md, which check the key's fingerprint and install everbar from here (the
+# package carries everbar.repo, the apt source and the key).
 #
 # The site serves the release and the two before it (so `dnf downgrade` can roll back), and
 # never goes back to an older version than the one it serves.
 name: Repositories
 
 on:
-  # Started by actionbar-sign on Dino's PC once it has signed a release, or by hand from the
+  # Started by everbar-sign on Dino's PC once it has signed a release, or by hand from the
   # Actions tab.
   workflow_dispatch:
     inputs:
@@ -35,7 +35,7 @@ jobs:
   # Before anything is published, apt and pacman themselves must accept the signed
   # Ubuntu and Arch repositories, trusting only the key on main.
   apt:
-    if: github.repository == 'djshiye/ActionBar' && github.ref == 'refs/heads/main'
+    if: github.repository == 'djshiye/Everbar' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     container: ubuntu:26.10@sha256:29ac5e68db830ab61b7d77c1ffdb78c73f0631de88a5d77bf4399868f64f38dd  # pinned; bump on purpose
@@ -53,19 +53,19 @@ jobs:
           case "$TAG" in v[0-9]*) ;; *) echo "not a release tag: $TAG"; exit 1 ;; esac
           apt-get update -qq && apt-get install -y -qq --no-install-recommends curl ca-certificates >/dev/null
           curl -fsSLo bundle.tar.gz "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/dnf-repo.tar.gz"
-          tar -tzf bundle.tar.gz | grep -qx 'apt/' || { echo "no apt/ in the bundle: sign $TAG again with the current actionbar-sign"; exit 1; }
+          tar -tzf bundle.tar.gz | grep -qx 'apt/' || { echo "no apt/ in the bundle: sign $TAG again with the current everbar-sign"; exit 1; }
           mkdir -p /srv/site && tar -xzf bundle.tar.gz -C /srv/site --no-same-owner apt
           chmod -R a+rX /srv/site   # the signer packs owner-only files; apt reads them as _apt
-          install -Dm644 packaging/RPM-GPG-KEY-actionbar /usr/share/keyrings/actionbar.asc
+          install -Dm644 packaging/RPM-GPG-KEY-everbar /usr/share/keyrings/everbar.asc
           # The same source line the package installs, pointed at the files from the bundle.
-          sed 's|https://djshiye.github.io/ActionBar/apt/|file:///srv/site/apt/|' packaging/deb/actionbar.sources > /etc/apt/sources.list.d/actionbar.sources
+          sed 's|https://djshiye.github.io/Everbar/apt/|file:///srv/site/apt/|' packaging/deb/everbar.sources > /etc/apt/sources.list.d/everbar.sources
           apt-get update -o APT::Update::Error-Mode=any 2>&1 | tee update.log
           grep -qiE '^(W|E):' update.log && { echo "apt did not accept the repository"; exit 1; }
-          cd /tmp && apt-get download "actionbar=${TAG#v}-1"   # checks the hash from the signed index
-          ls -l /tmp/actionbar_*.deb
+          cd /tmp && apt-get download "everbar=${TAG#v}-1"   # checks the hash from the signed index
+          ls -l /tmp/everbar_*.deb
 
   pacman:
-    if: github.repository == 'djshiye/ActionBar' && github.ref == 'refs/heads/main'
+    if: github.repository == 'djshiye/Everbar' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     container: archlinux@sha256:375a401bb3c6376b37f40b6dfa25067db37ec78d0b7af67ae6315f43a0184a9d  # pinned; bump on purpose
@@ -82,22 +82,22 @@ jobs:
         run: |
           case "$TAG" in v[0-9]*) ;; *) echo "not a release tag: $TAG"; exit 1 ;; esac
           curl -fsSLo bundle.tar.gz "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/dnf-repo.tar.gz"
-          tar -tzf bundle.tar.gz | grep -qx 'arch/' || { echo "no arch/ in the bundle: sign $TAG again with the current actionbar-sign"; exit 1; }
+          tar -tzf bundle.tar.gz | grep -qx 'arch/' || { echo "no arch/ in the bundle: sign $TAG again with the current everbar-sign"; exit 1; }
           mkdir -p /srv/site && tar -xzf bundle.tar.gz -C /srv/site --no-same-owner arch
           chmod -R a+rX /srv/site
           pacman-key --init >/dev/null
-          pacman-key --add packaging/RPM-GPG-KEY-actionbar
-          fpr="$(gpg --batch --with-colons --show-keys packaging/RPM-GPG-KEY-actionbar | awk -F: '$1 == "fpr" { print $10; exit }')"
+          pacman-key --add packaging/RPM-GPG-KEY-everbar
+          fpr="$(gpg --batch --with-colons --show-keys packaging/RPM-GPG-KEY-everbar | awk -F: '$1 == "fpr" { print $10; exit }')"
           pacman-key --lsign-key "$fpr"
-          printf '\n[actionbar]\nSigLevel = Required DatabaseRequired\nServer = file:///srv/site/arch\n' >> /etc/pacman.conf
+          printf '\n[everbar]\nSigLevel = Required DatabaseRequired\nServer = file:///srv/site/arch\n' >> /etc/pacman.conf
           pacman -Sy
-          pacman -Swdd --noconfirm actionbar        # checks the package signature too
-          pacman -Si actionbar | grep -E "^Version +: ${TAG#v}-"
+          pacman -Swdd --noconfirm everbar        # checks the package signature too
+          pacman -Si everbar | grep -E "^Version +: ${TAG#v}-"
 
   publish:
     needs: [apt, pacman]
     # Only in this repository (never a fork), and only when run on main.
-    if: github.repository == 'djshiye/ActionBar' && github.ref == 'refs/heads/main'
+    if: github.repository == 'djshiye/Everbar' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container: fedora:45@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c  # pinned; bump on purpose
@@ -131,14 +131,14 @@ jobs:
 
       - name: Get the signed repository and check every signature
         run: |
-          # Signed on Dino's PC (packaging/actionbar-sign) and uploaded to the release as
+          # Signed on Dino's PC (packaging/everbar-sign) and uploaded to the release as
           # dnf-repo.tar.gz. Nothing is published unless every package and the repository
-          # metadata are signed by the key in packaging/RPM-GPG-KEY-actionbar on main. The
+          # metadata are signed by the key in packaging/RPM-GPG-KEY-everbar on main. The
           # private key is never on GitHub.
-          key=packaging/RPM-GPG-KEY-actionbar
+          key=packaging/RPM-GPG-KEY-everbar
           test -s "$key" || { echo "no $key on main"; exit 1; }
           curl -fsSLo bundle.tar.gz "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/dnf-repo.tar.gz" \
-            || { echo "release $TAG has no dnf-repo.tar.gz yet: run actionbar-sign $TAG on Dino's PC"; exit 1; }
+            || { echo "release $TAG has no dnf-repo.tar.gz yet: run everbar-sign $TAG on Dino's PC"; exit 1; }
           # Only plain files and folders under rpms/, apt/ and arch/, with plain names.
           tar -tvzf bundle.tar.gz > list.txt
           awk '{ print substr($1, 1, 1) }' list.txt | grep -qv '^[-d]$' && { echo "refusing: links or devices in the bundle"; exit 1; }
@@ -154,19 +154,19 @@ jobs:
           rpmkeys --root "$PWD/vroot" --import "$key"
           for p in site/rpms/*.rpm; do
             rpmkeys --root "$PWD/vroot" --define '_pkgverify_level all' --checksig "$p"
-            test "$(rpm -qp --nosignature --qf '%{name}' "$p")" = actionbar || { echo "refusing: $p"; exit 1; }
+            test "$(rpm -qp --nosignature --qf '%{name}' "$p")" = everbar || { echo "refusing: $p"; exit 1; }
           done
           # Ubuntu (apt) and Arch (pacman).
-          test -d site/apt && test -d site/arch || { echo "$TAG was signed without the Ubuntu and Arch repositories: update actionbar-sign (docs/SIGNING.md) and sign it again"; exit 1; }
+          test -d site/apt && test -d site/arch || { echo "$TAG was signed without the Ubuntu and Arch repositories: update everbar-sign (docs/SIGNING.md) and sign it again"; exit 1; }
           gpgv --keyring ./key.gpg site/apt/InRelease
           gpgv --keyring ./key.gpg site/apt/Release.gpg site/apt/Release
-          for f in site/arch/*.pkg.tar.xz site/arch/actionbar.db site/arch/actionbar.db.tar.gz; do
+          for f in site/arch/*.pkg.tar.xz site/arch/everbar.db site/arch/everbar.db.tar.gz; do
             gpgv --keyring ./key.gpg "$f.sig" "$f"
           done
-          ls site/apt/actionbar_"${TAG#v}"-*_all.deb site/arch/actionbar-"${TAG#v}"-*-any.pkg.tar.xz >/dev/null \
+          ls site/apt/everbar_"${TAG#v}"-*_all.deb site/arch/everbar-"${TAG#v}"-*-any.pkg.tar.xz >/dev/null \
             || { echo "the bundle has no Ubuntu or Arch package for $TAG"; exit 1; }
-          main="$(ls site/rpms/actionbar-"${TAG#v}"-*.noarch.rpm 2>/dev/null | head -1)"
-          [ -n "$main" ] || { echo "the bundle has no actionbar ${TAG#v}"; exit 1; }
+          main="$(ls site/rpms/everbar-"${TAG#v}"-*.noarch.rpm 2>/dev/null | head -1)"
+          [ -n "$main" ] || { echo "the bundle has no everbar ${TAG#v}"; exit 1; }
           echo "EVR=$(rpm -qp --nosignature --qf '%{evr}' "$main")" >> "$GITHUB_ENV"
           ls -l site/rpms
 
@@ -190,7 +190,7 @@ jobs:
 
       - name: Build the site
         run: |
-          cp packaging/actionbar.repo packaging/RPM-GPG-KEY-actionbar site/
+          cp packaging/everbar.repo packaging/RPM-GPG-KEY-everbar site/
           echo "$EVR" > site/version.txt
           # The project page (pages/): never replaces the files above or the signed repositories.
           sh packaging/build-pages.sh site "${TAG#v}"

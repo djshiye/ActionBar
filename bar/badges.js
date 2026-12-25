@@ -15,13 +15,13 @@ const MAX_APPS = 64;
 // Apps look for this name before they send anything (Telegram does, and every app that uses libunity).
 const UNITY = 'com.canonical.Unity';
 
-const Progress = GObject.registerClass(class ActionBarProgress extends St.Widget {
+const Progress = GObject.registerClass(class EverbarProgress extends St.Widget {
     _init() {
         super._init({
-            style_class: 'actionbar-progress', x_expand: true, y_expand: true,
+            style_class: 'everbar-progress', x_expand: true, y_expand: true,
             x_align: Clutter.ActorAlign.FILL, y_align: Clutter.ActorAlign.END,
         });
-        this._fill = new St.Widget({style_class: 'actionbar-progress-fill'});
+        this._fill = new St.Widget({style_class: 'everbar-progress-fill'});
         this.add_child(this._fill);
         this.fraction = 0;
     }
@@ -162,7 +162,7 @@ export class Badges {
         if (count > 0) {
             if (!button._badge) {
                 button._badge = new St.Label({
-                    style_class: 'actionbar-badge', x_expand: true, y_expand: true,
+                    style_class: 'everbar-badge', x_expand: true, y_expand: true,
                     x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.START,
                 });
                 button._container.add_child(button._badge);

@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Reads what a person had set in an extension that ActionBar stands in for, whether or not it is still installed.
+// Reads what a person had set in an extension that Everbar stands in for, whether or not it is still installed.
 // Never writes there.
 import Gio from 'gi://Gio';
 
 import {keptSettings} from './settings.js';
 
-/** The old settings, through ActionBar's own schema for them: schemas/….old-<name>.gschema.xml. */
+/** The old settings, through Everbar's own schema for them: schemas/….old-<name>.gschema.xml. */
 export function oldSettings(name) {
     const folder = Gio.File.new_for_uri(import.meta.url).get_parent().get_parent().get_child('schemas');
     const source = Gio.SettingsSchemaSource.new_from_directory(folder.get_path(), Gio.SettingsSchemaSource.get_default(), false);
-    const schema = source.lookup(`org.gnome.shell.extensions.actionbar.old-${name}`, false);
+    const schema = source.lookup(`org.gnome.shell.extensions.everbar.old-${name}`, false);
     if (!schema)
         throw new Error(`the schema for the old settings of ${name} is missing`);
     return keptSettings(schema.get_id(), () => new Gio.Settings({settings_schema: schema}));

@@ -59,10 +59,10 @@ export class BarStyle {
         const o = view.options;
         const radius = o.get('global-border-radius');
         for (let step = 1; step <= ROUNDEST; step++)
-            view.panel[step === radius ? 'add_style_class_name' : 'remove_style_class_name'](`actionbar-round-${step}`);
-        view.panel[this._custom ? 'add_style_class_name' : 'remove_style_class_name']('actionbar-custom');
+            view.panel[step === radius ? 'add_style_class_name' : 'remove_style_class_name'](`everbar-round-${step}`);
+        view.panel[this._custom ? 'add_style_class_name' : 'remove_style_class_name']('everbar-custom');
         view.panel[radius || view.length !== 100 || o.get('panel-side-margins') || o.get('panel-top-bottom-margins')
-            ? 'add_style_class_name' : 'remove_style_class_name']('actionbar-floating');
+            ? 'add_style_class_name' : 'remove_style_class_name']('everbar-floating');
         this._watchWindows();
         if (!this._custom) {
             this._sheet?.destroy();
@@ -71,7 +71,7 @@ export class BarStyle {
             return;
         }
         if (!this._sheet) {
-            this._sheet = new St.Widget({name: 'actionbar-background', reactive: false});
+            this._sheet = new St.Widget({name: 'everbar-background', reactive: false});
             this._sheet.connect('destroy', () => (this._sheet = null));
             view.panel.insert_child_at_index(this._sheet, 0);
         }
@@ -187,8 +187,8 @@ export class BarStyle {
         this.scope.dispose();
         this._sheet?.destroy();
         this._sheet = null;
-        for (const name of ['on-light', 'actionbar-custom', 'actionbar-floating',
-            ...Array.from({length: ROUNDEST}, (_x, i) => `actionbar-round-${i + 1}`)])
+        for (const name of ['on-light', 'everbar-custom', 'everbar-floating',
+            ...Array.from({length: ROUNDEST}, (_x, i) => `everbar-round-${i + 1}`)])
             this.view.panel.remove_style_class_name(name);
     }
 }

@@ -89,7 +89,7 @@ export class Scope {
             try {
                 fn();
             } catch (e) {
-                console.error(`ActionBar: ${e}\n${e?.stack ?? ''}`);
+                console.error(`Everbar: ${e}\n${e?.stack ?? ''}`);
             }
         }
         this._undo = [];

@@ -21,7 +21,7 @@ export function readScreens() {
                         return {connector, vendor, serial, product: products.get(connector) || product, primary};
                     })));
                 } catch (e) {
-                    console.warn(`ActionBar: the screens could not be read: ${e instanceof GLib.Error ? e.message : e}`);
+                    console.warn(`Everbar: the screens could not be read: ${e instanceof GLib.Error ? e.message : e}`);
                     resolve([]);
                 }
             });

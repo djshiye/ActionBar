@@ -6,7 +6,7 @@ t.checks(async check => {
     await t.open('Two', 'c');
     t.set('hot-keys', true);
     await t.wait(300);
-    const at = name => String(global.actionBar.panels[0].buttons.findIndex(b => b.app.get_name() === name) + 1);
+    const at = name => String(global.everbar.panels[0].buttons.findIndex(b => b.app.get_name() === name) + 1);
     const numbers = () => t.bar.hotkeys._labels.filter(l => l.mapped).map(l => l.text);
 
     t.set('hotkeys-overlay-combo', 'TEMPORARILY');

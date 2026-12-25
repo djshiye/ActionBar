@@ -14,7 +14,7 @@ const load = name => import(dir.get_child('prefs').get_child(`${name}.js`).get_u
 const source = Gio.SettingsSchemaSource.new_from_directory(
     dir.get_child('schemas').get_path(), Gio.SettingsSchemaSource.get_default(), false);
 const settings = Gio.Settings.new_full(
-    source.lookup('org.gnome.shell.extensions.actionbar.window-memory', true), Gio.memory_settings_backend_new(), null);
+    source.lookup('org.gnome.shell.extensions.everbar.window-memory', true), Gio.memory_settings_backend_new(), null);
 Adw.init();
 
 const {Context} = await load('context');

@@ -1,4 +1,4 @@
-// Desktop tweaks: GNOME's own top bar, for a desktop without ActionBar's bar.
+// Desktop tweaks: GNOME's own top bar, for a desktop without Everbar's bar.
 t.checks(async check => {
     const s = t.settingsOf('desktop-tweaks');
     const set = (key, value) => typeof value === 'boolean' ? s.set_boolean(key, value) : s.set_int(key, value);
@@ -102,8 +102,8 @@ t.checks(async check => {
     await t.wait(200);
     t.extension.getSettings().reset('parts-off');
     await t.wait(700);
-    check('with ActionBar’s bar on, the top bar’s settings do nothing',
-        [layoutManager.panelBox.visible, t.view().bar.views.length > 0, area()[3] === screen.height - t.box(global.actionBar.panels[0])[3]], [true, true, true]);
+    check('with Everbar’s bar on, the top bar’s settings do nothing',
+        [layoutManager.panelBox.visible, t.view().bar.views.length > 0, area()[3] === screen.height - t.box(global.everbar.panels[0])[3]], [true, true, true]);
     s.reset('panel');
     s.reset('panel-size');
 });

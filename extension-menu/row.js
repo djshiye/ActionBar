@@ -9,19 +9,19 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 /** A round button with an icon; its name is for screen readers and the tooltip. */
 export function iconButton(iconName, name) {
     return new St.Button({
-        style_class: 'actionbar-extension-button', can_focus: true, track_hover: true, accessible_name: name,
+        style_class: 'everbar-extension-button', can_focus: true, track_hover: true, accessible_name: name,
         y_align: Clutter.ActorAlign.CENTER, child: new St.Icon({icon_name: iconName, style_class: 'popup-menu-icon'}),
     });
 }
 
 /** `menu` hears of clicks: rowClicked(row) and rowButtonClicked(row). */
-export const Row = GObject.registerClass(class ActionBarExtensionRow extends PopupMenu.PopupSwitchMenuItem {
+export const Row = GObject.registerClass(class EverbarExtensionRow extends PopupMenu.PopupSwitchMenuItem {
     _init(menu) {
-        super._init('', false, {style_class: 'actionbar-extension'});
+        super._init('', false, {style_class: 'everbar-extension'});
         this._menu = menu;
         this.label.set({x_expand: true, x_align: Clutter.ActorAlign.FILL});
         this.label.clutter_text.ellipsize = Pango.EllipsizeMode.END;
-        this._note = new St.Label({style_class: 'actionbar-extension-note', y_align: Clutter.ActorAlign.CENTER});
+        this._note = new St.Label({style_class: 'everbar-extension-note', y_align: Clutter.ActorAlign.CENTER});
         // A long name makes room for it, not the other way round.
         this._note.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
         this.insert_child_above(this._note, this.label);

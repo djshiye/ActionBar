@@ -8,23 +8,23 @@
 # 2. the previous release's package, then the upgrade to the new one.
 # The older package is taken from the signed dnf-repo.tar.gz of the latest earlier release
 # (published, not a prerelease, version below this one) and installed only after rpmkeys
-# verifies its signature against packaging/RPM-GPG-KEY-actionbar in a private rpm root. The
+# verifies its signature against packaging/RPM-GPG-KEY-everbar in a private rpm root. The
 # upgrade step is skipped, and says so, when there is no earlier signed release (the first
 # one); a bundle that can't be fetched or a signature that doesn't verify fails.
 set -euo pipefail
 here="$(dirname "$(realpath "$0")")"
 out="$(realpath "$1")" ver="$2" repo="$3"
 case "$ver" in *[!0-9.]*|'') echo "bad version: $ver" >&2; exit 1 ;; esac
-new="$(ls "$out"/actionbar-"$ver"-*.noarch.rpm)"
+new="$(ls "$out"/everbar-"$ver"-*.noarch.rpm)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-uuid=actionbar@djshiye.github.io
+uuid=everbar@djshiye.github.io
 say() { printf '\n== %s\n' "$*"; }
 
 # The package's own repository file is switched off: these checks are about the files in
 # $out and the old release, not about what the website serves. dnf refuses an option for a
 # repository it doesn't know, and on a clean PC there is none until the package brings its file.
-repo_off() { if grep -qs '^\[actionbar\]' /etc/yum.repos.d/*.repo; then echo --setopt=actionbar.enabled=0; fi; }
+repo_off() { if grep -qs '^\[everbar\]' /etc/yum.repos.d/*.repo; then echo --setopt=everbar.enabled=0; fi; }
 dnf_install() { dnf install -y -q --setopt=install_weak_deps=False $(repo_off) "$@" >/dev/null; }
 dnf_remove() { dnf remove -y -q $(repo_off) "$@" >/dev/null; }
 
@@ -32,8 +32,8 @@ installed_ok() {
     local f
     for f in /usr/share/gnome-shell/extensions/$uuid/{extension.js,prefs.js,metadata.json,stylesheet.css} \
              /usr/share/gnome-shell/extensions/$uuid/schemas/gschemas.compiled \
-             /usr/share/glib-2.0/schemas/org.gnome.shell.extensions.actionbar{,.desktop-tweaks,.window-memory}.gschema.xml \
-             /usr/bin/actionbar-enable /etc/yum.repos.d/actionbar.repo /etc/pki/rpm-gpg/RPM-GPG-KEY-actionbar; do
+             /usr/share/glib-2.0/schemas/org.gnome.shell.extensions.everbar{,.desktop-tweaks,.window-memory}.gschema.xml \
+             /usr/bin/everbar-enable /etc/yum.repos.d/everbar.repo /etc/pki/rpm-gpg/RPM-GPG-KEY-everbar; do
         [ -e "$f" ] || { echo "missing: $f" >&2; return 1; }
     done
     grep -q "\"version-name\": \"$ver\"" /usr/share/gnome-shell/extensions/$uuid/metadata.json
@@ -42,20 +42,20 @@ installed_ok() {
       const Gio = imports.gi.Gio;
       const src = Gio.SettingsSchemaSource.get_default();
       for (const part of ['', '.desktop-tweaks', '.window-memory'])
-        if (!src.lookup('org.gnome.shell.extensions.actionbar' + part, true)) imports.system.exit(1);"
+        if (!src.lookup('org.gnome.shell.extensions.everbar' + part, true)) imports.system.exit(1);"
     sh "$here/enable-test.sh"
 }
 
 gone() {
-    [ ! -e /usr/share/gnome-shell/extensions/$uuid ] && [ ! -e /usr/bin/actionbar-enable ] &&
-    [ ! -e /etc/yum.repos.d/actionbar.repo ] && [ ! -e /etc/pki/rpm-gpg/RPM-GPG-KEY-actionbar ]
+    [ ! -e /usr/share/gnome-shell/extensions/$uuid ] && [ ! -e /usr/bin/everbar-enable ] &&
+    [ ! -e /etc/yum.repos.d/everbar.repo ] && [ ! -e /etc/pki/rpm-gpg/RPM-GPG-KEY-everbar ]
 }
 
 say "clean install of $new"
 dnf_install "$new"
 installed_ok
 say "remove"
-dnf_remove actionbar
+dnf_remove everbar
 gone
 
 say "upgrade from the previous release"
@@ -84,20 +84,20 @@ else
         || { echo "$prev's signed repository has unexpected files in it" >&2; exit 1; }
     mkdir "$work/x" "$work/rpmroot"
     tar -xzf "$bundle" -C "$work/x" --no-same-owner --no-same-permissions rpms
-    old="$(ls "$work"/x/rpms/actionbar-"${prev#v}"-*.noarch.rpm 2>/dev/null | head -1 || true)"
-    [ -n "$old" ] || { echo "$prev's signed repository has no actionbar ${prev#v} package" >&2; exit 1; }
-    key="$here/RPM-GPG-KEY-actionbar"
+    old="$(ls "$work"/x/rpms/everbar-"${prev#v}"-*.noarch.rpm 2>/dev/null | head -1 || true)"
+    [ -n "$old" ] || { echo "$prev's signed repository has no everbar ${prev#v} package" >&2; exit 1; }
+    key="$here/RPM-GPG-KEY-everbar"
     rpmkeys --root "$work/rpmroot" --import "$key"
     rpmkeys --root "$work/rpmroot" --define '_pkgverify_level all' --checksig "$old" \
-        || { echo "$prev package is not signed by the ActionBar key: stopping" >&2; exit 1; }
-    [ "$(rpm -qp --nosignature --qf '%{name} %{version}' "$old")" = "actionbar ${prev#v}" ] \
-        || { echo "$prev package is not actionbar ${prev#v}" >&2; exit 1; }
+        || { echo "$prev package is not signed by the Everbar key: stopping" >&2; exit 1; }
+    [ "$(rpm -qp --nosignature --qf '%{name} %{version}' "$old")" = "everbar ${prev#v}" ] \
+        || { echo "$prev package is not everbar ${prev#v}" >&2; exit 1; }
     cp "$old" "$work/old.noarch.rpm"
     dnf_install "$work/old.noarch.rpm"
     dnf_install "$new"
     installed_ok
-    [ "$(rpm -q --qf '%{version}' actionbar)" = "$ver" ]
-    dnf_remove actionbar
+    [ "$(rpm -q --qf '%{version}' everbar)" = "$ver" ]
+    dnf_remove everbar
     gone
 fi
 say "ok"

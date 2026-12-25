@@ -1,9 +1,9 @@
-# Only the actionbar package is ever taken from the ActionBar repository,
+# Only the everbar package is ever taken from the Everbar repository,
 # whatever else appears there.
 Package: *
 Pin: origin "djshiye.github.io"
 Pin-Priority: -1
 
-Package: actionbar
+Package: everbar
 Pin: origin "djshiye.github.io"
 Pin-Priority: 500

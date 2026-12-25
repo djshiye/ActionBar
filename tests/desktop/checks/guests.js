@@ -9,7 +9,7 @@ t.checks(async check => {
             actor.set_position(x, y);
         return actor;
     };
-    const taskbar = global.actionBar.panels[0];
+    const taskbar = global.everbar.panels[0];
     const highlight = guest(0, 0, 30, 20);
     taskbar.insert_child_at_index(highlight, 0);
     await t.wait(150);
@@ -19,7 +19,7 @@ t.checks(async check => {
     check('and can be moved from there', t.box(highlight)[0], x + 48);
     highlight.destroy();
 
-    const popup = Main.layoutManager.uiGroup.get_children().find(c => c.name === 'actionbarPreviews');
+    const popup = Main.layoutManager.uiGroup.get_children().find(c => c.name === 'everbarPreviews');
     const pane = guest(-10, -10, 400, 300);
     popup.insert_child_below(pane, popup.menu);
     await t.move(960, 300);
