@@ -2,8 +2,8 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 <!-- No file names here: where an icon is, is remembered with the file itself. -->
 <schemalist>
-  <schema id="org.gnome.shell.extensions.actionbar.desktop-icons"
-          path="/org/gnome/shell/extensions/actionbar/desktop-icons/">
+  <schema id="org.gnome.shell.extensions.everbar.desktop-icons"
+          path="/org/gnome/shell/extensions/everbar/desktop-icons/">
     <key name="icon-size" type="i">
       <range min="32" max="96"/>
       <default>64</default>

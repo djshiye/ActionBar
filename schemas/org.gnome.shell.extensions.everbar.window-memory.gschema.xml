@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 <schemalist>
-  <schema id="org.gnome.shell.extensions.actionbar.window-memory"
-          path="/org/gnome/shell/extensions/actionbar/window-memory/">
+  <schema id="org.gnome.shell.extensions.everbar.window-memory"
+          path="/org/gnome/shell/extensions/everbar/window-memory/">
     <key name="restore-size" type="b">
       <default>true</default>
       <summary>Restore window size</summary>

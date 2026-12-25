@@ -1,5 +1,5 @@
 // Loaded into the test desktop's GNOME Shell (desktop.sh does it after each start): a pointer and keyboard to
-// drive, and short names for ActionBar's parts.
+// drive, and short names for Everbar's parts.
 {
     const seat = global.stage.get_context().get_backend().get_default_seat();
     const {Clutter, GLib} = {Clutter: imports.gi.Clutter, GLib: imports.gi.GLib};
@@ -11,10 +11,10 @@
     globalThis.t = {
         wait,
         get bar() {
-            return global.actionBar.panels[0].view.bar;
+            return global.everbar.panels[0].view.bar;
         },
-        view: (i = 0) => global.actionBar.panels[i].view,
-        button: (i, screen = 0) => global.actionBar.panels[screen].buttons[i],
+        view: (i = 0) => global.everbar.panels[i].view,
+        button: (i, screen = 0) => global.everbar.panels[screen].buttons[i],
         set: (key, value) => {
             const {settings} = t.bar.options;
             const type = settings.settings_schema.get_key(key).get_value_type().dup_string();
@@ -22,10 +22,10 @@
         },
         reset: key => t.bar.options.settings.reset(key),
         get extension() {
-            return Main.extensionManager.lookup('actionbar@djshiye.github.io').stateObj;
+            return Main.extensionManager.lookup('everbar@djshiye.github.io').stateObj;
         },
         /** The settings of another part: 'window-memory', 'desktop-tweaks' or 'extension-menu'. */
-        settingsOf: part => (settings[part] ??= t.extension.getSettings(`org.gnome.shell.extensions.actionbar.${part}`)),
+        settingsOf: part => (settings[part] ??= t.extension.getSettings(`org.gnome.shell.extensions.everbar.${part}`)),
         /** Runs a program in the session and waits for it. */
         run: (...args) => new Promise(r => imports.gi.Gio.Subprocess.new(args, 0).wait_async(null, r)),
         async move(x, y) {
@@ -139,7 +139,7 @@
         window: title => global.get_window_actors().map(a => a.meta_window).find(w => w.title === title),
         focus: () => global.display.focus_window?.title ?? null,
         /** The button of an app (One…) on a screen. */
-        app: (name, screen = 0) => global.actionBar.panels[screen].buttons.find(b => b.app.get_id() === `org.test.${name}.desktop`),
+        app: (name, screen = 0) => global.everbar.panels[screen].buttons.find(b => b.app.get_id() === `org.test.${name}.desktop`),
         /** Runs `body(check)`; answers with the checks that failed, or how many passed. */
         async checks(body) {
             const bad = [];

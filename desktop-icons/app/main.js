@@ -19,7 +19,7 @@ import {DesktopModel} from './model.js';
 // The shell knows the window by its title, and by the second one that work on files is under way.
 const TITLE = 'Desktop Icons';
 const BUSY_TITLE = 'Desktop Icons (busy)';
-const SCHEMA = 'org.gnome.shell.extensions.actionbar.desktop-icons';
+const SCHEMA = 'org.gnome.shell.extensions.everbar.desktop-icons';
 
 const [uuid] = programArgs;
 // The shell may have set this for us alone; apps opened from the desktop choose for themselves.

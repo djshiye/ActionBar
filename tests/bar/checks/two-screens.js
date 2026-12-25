@@ -3,7 +3,7 @@
 // monitor isolation, mirrored clock/system menus, secondary previews, secondary-only
 // intellihide, primary-monitor switching, keep-top-panel, mixed orientations, and restore.
 t.checks(async check => {
-    const uuid = 'actionbar@djshiye.github.io';
+    const uuid = 'everbar@djshiye.github.io';
     const {layoutManager: lm, panel, extensionManager} = Main;
     check('precondition: at least 2 monitors are active', lm.monitors.length >= 2, true);
     if (lm.monitors.length < 2)
@@ -13,7 +13,7 @@ t.checks(async check => {
         extensionManager[on ? 'enableExtension' : 'disableExtension'](uuid);
         await t.until(() => {
             const st = extensionManager.lookup(uuid)?.state;
-            return on ? (st === 1 && Boolean(global.actionBar)) : st !== 1;
+            return on ? (st === 1 && Boolean(global.everbar)) : st !== 1;
         }, 5000);
         await t.wait(450);
     };
@@ -35,7 +35,7 @@ t.checks(async check => {
         await turn(true);
 
     // ---- 1. Both screens have bars at bottom and both reserve work areas ----
-    check('two panels exist (one per screen)', global.actionBar.panels.length, 2);
+    check('two panels exist (one per screen)', global.everbar.panels.length, 2);
     const pb0 = t.box(t.view(0).panelBox);
     const pb1 = t.box(t.view(1).panelBox);
     check('screen 0 bar at bottom', pb0, [m0.x, m0.y + m0.height - 48, m0.width, 48]);
@@ -46,18 +46,18 @@ t.checks(async check => {
     // ---- 2. multi-monitors=false removes bar on screen 1 and frees its work area ----
     t.set('multi-monitors', false);
     await t.wait(500);
-    check('multi-monitors=false: only 1 bar exists', global.actionBar.panels.length, 1);
+    check('multi-monitors=false: only 1 bar exists', global.everbar.panels.length, 1);
     check('multi-monitors=false: screen 1 gets full work area back', wa(1), [m1.x, m1.y, m1.width, m1.height]);
     t.reset('multi-monitors');
     await t.wait(500);
-    check('multi-monitors=true: both bars back', global.actionBar.panels.length, 2);
+    check('multi-monitors=true: both bars back', global.everbar.panels.length, 2);
 
     // ---- 3. isolate-monitors + show-favorites-all-monitors=false ----
     t.set('isolate-monitors', true);
     t.set('show-favorites-all-monitors', false);
     await t.wait(400);
     check('show-favorites-all-monitors=false: screen 1 starts with 0 buttons',
-        global.actionBar.panels[1].buttons.length, 0);
+        global.everbar.panels[1].buttons.length, 0);
     await t.open('Three', 'm2win');
     const win = t.window('m2win');
     win.move_to_monitor(1);
@@ -91,7 +91,7 @@ t.checks(async check => {
 
     // ---- 5. Mirrored clock & quickSettings menus on screen 1 ----
     for (const [label, role] of [['clock', 'dateMenu'], ['quickSettings', 'quickSettings']]) {
-        const mirror = global.actionBar.panels[1].statusArea[role];
+        const mirror = global.everbar.panels[1].statusArea[role];
         await t.click(mirror);
         await t.wait(400);
         const realMenu = panel.statusArea[role].menu;
@@ -103,7 +103,7 @@ t.checks(async check => {
     }
 
     // ---- 6. Disable while mirrored clock menu is open on screen 1 ----
-    await t.click(global.actionBar.panels[1].statusArea.dateMenu);
+    await t.click(global.everbar.panels[1].statusArea.dateMenu);
     await t.wait(350);
     await turn(false);
     check('disable while screen 1 mirrored clock open closes menu, restores sourceActor and work areas',

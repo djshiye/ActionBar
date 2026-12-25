@@ -20,7 +20,7 @@ t.checks(async check => {
         check(`${name}: and back`, await ask(), false);
     };
 
-    // With ActionBar's bar on.
+    // With Everbar's bar on.
     const a = Main.panel.statusArea;
     const inMenu = (menu, actor) => async () => {
         menu.open();

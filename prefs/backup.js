@@ -5,10 +5,10 @@ import GLib from 'gi://GLib';
 
 import {ANCHORS, EDGES, POSITIONS, isLength, isSize} from '../shared/model.js';
 
-const FORMAT = 'actionbar-settings';
+const FORMAT = 'everbar-settings';
 export const MAX_FILE_BYTES = 1024 * 1024;
 
-// Written by ActionBar for itself: never saved, loaded or reset.
+// Written by Everbar for itself: never saved, loaded or reset.
 export const INTERNAL = ['parts-waiting', 'imported', 'replaced-extensions', 'changed-start-in-overview', 'intellihide-persisted-state', 'saved-states', 'request'];
 // Keys holding programs that a menu would start: only loaded when the person agrees.
 export const COMMAND_KEYS = [
@@ -62,7 +62,7 @@ function parseValue(schema, key, text) {
 
 /**
  * Checks a file's text against the schemas of `sources`. Returns {values, skipped, commands},
- * or null if this isn't an ActionBar settings file. `values` is a list of {source, key, value};
+ * or null if this isn't an Everbar settings file. `values` is a list of {source, key, value};
  * `commands` lists the menu programs the file would add or change.
  */
 export function readBackup(text, sources) {
@@ -102,7 +102,7 @@ export function readBackup(text, sources) {
     return {values, skipped, commands};
 }
 
-/** Back to defaults, except ActionBar's own notes. */
+/** Back to defaults, except Everbar's own notes. */
 export function resetAll(sources, keep = []) {
     for (const source of Object.values(sources)) {
         for (const key of source.settings_schema.list_keys()) {

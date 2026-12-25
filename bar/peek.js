@@ -57,7 +57,7 @@ export class Peek {
         const duration = St.Settings.get().enable_animations ? FADE_MS : 0;
         if (!this._sheet) {
             const {width, height} = global.stage;
-            this._sheet = new Clutter.Actor({name: 'actionbar-peek', reactive: false, opacity: 0, width, height});
+            this._sheet = new Clutter.Actor({name: 'everbar-peek', reactive: false, opacity: 0, width, height});
             Main.layoutManager._bgManagers.forEach(manager => this._sheet.add_child(wallpaper(manager)));
             this._sheet.add_child(new Clutter.Clone({
                 source: global.window_group, opacity: this._previews.options.get('peek-mode-opacity'),

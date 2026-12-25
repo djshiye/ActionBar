@@ -1,16 +1,16 @@
-# ActionBar for Arch Linux. Built by the Release workflow and served, signed with
-# Dino's own key, from the pacman repository at https://djshiye.github.io/ActionBar/arch
-pkgname=actionbar
+# Everbar for Arch Linux. Built by the Release workflow and served, signed with
+# Dino's own key, from the pacman repository at https://djshiye.github.io/Everbar/arch
+pkgname=everbar
 pkgver=@VERSION@
 pkgrel=1
 pkgdesc="One bar for your apps, windows and system menus on GNOME"
 arch=('any')
-url="https://github.com/djshiye/ActionBar"
+url="https://github.com/djshiye/Everbar"
 license=('GPL-2.0-or-later')
 # glib2 brings the pacman hook that compiles the schemas installed in /usr/share/glib-2.0/schemas.
 depends=('gnome-shell>=51' 'glib2' 'gjs' 'gtk4' 'libadwaita')
 options=('!debug' '!strip')
-install=actionbar.install
+install=everbar.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver/$pkgname-$pkgver.tar.gz")
 sha256sums=('@SHA256@')
 

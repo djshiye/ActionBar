@@ -31,8 +31,8 @@ t.checks(async check => {
 
     global.settings.set_strv('favorite-apps', start);
     await t.wait(300);
-    check('and the bar follows GNOME\'s own list', global.actionBar.panels[0].buttons.map(b => b.app.get_name()).slice(-3), ['One', 'Two', 'Three']);
+    check('and the bar follows GNOME\'s own list', global.everbar.panels[0].buttons.map(b => b.app.get_name()).slice(-3), ['One', 'Two', 'Three']);
     await t.closeAll();
     await t.wait(300);
-    check('nothing left behind', global.actionBar.panels[0].buttons.length, 4);
+    check('nothing left behind', global.everbar.panels[0].buttons.length, 4);
 });

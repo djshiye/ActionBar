@@ -38,7 +38,7 @@ function readExtensions(done) {
                 done(Object.entries(all).map(([uuid, {name}]) => [uuid, name || uuid])
                     .sort((a, b) => a[1].localeCompare(b[1])));
             } catch (e) {
-                console.warn(`ActionBar: GNOME did not say which extensions there are: ${e.message}`);
+                console.warn(`Everbar: GNOME did not say which extensions there are: ${e.message}`);
                 done([]);
             }
         });

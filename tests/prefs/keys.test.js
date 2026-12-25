@@ -10,7 +10,7 @@ const read = path => readFileSync(new URL(path, root), 'utf8');
 
 const keys = ['', '.desktop-tweaks', '.window-memory', '.extension-menu', '.keep-awake', '.window-snap',
     '.system-monitor', '.desktop-icons'].flatMap(part =>
-    [...read(`schemas/org.gnome.shell.extensions.actionbar${part}.gschema.xml`).matchAll(/<key name="([^"]+)"/g)].map(m => m[1]));
+    [...read(`schemas/org.gnome.shell.extensions.everbar${part}.gschema.xml`).matchAll(/<key name="([^"]+)"/g)].map(m => m[1]));
 // backup.js only checks and copies keys, so a name there doesn't count as a control.
 const code = ['prefs.js', ...readdirSync(new URL('prefs/', root)).filter(f => f !== 'backup.js').map(f => `prefs/${f}`)]
     .map(read).join('\n');

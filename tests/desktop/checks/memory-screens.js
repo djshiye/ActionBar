@@ -57,7 +57,7 @@ t.checks(async check => {
     await t.wait(1000);
     check('opened again: its place with these screens', t.rect('b'), home);
 
-    // Unplugged behind the lock screen, when ActionBar is off.
+    // Unplugged behind the lock screen, when Everbar is off.
     t.window('b').move_resize_frame(true, ...home);
     await t.wait(800);
     const part = t.extension._running.get('window-memory');

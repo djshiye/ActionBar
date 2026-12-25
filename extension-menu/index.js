@@ -4,11 +4,11 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {MenuButton} from './button.js';
 
-const ROLE = 'actionbar-extensions';
+const ROLE = 'everbar-extensions';
 const RESUME_TIME = 2000;       // in milliseconds
 
 // When an extension is switched off, GNOME turns every extension that started after it off and on again, and that
-// can be ActionBar. A menu that was open then opens again as it was.
+// can be Everbar. A menu that was open then opens again as it was.
 let interrupted = null;
 
 export class ExtensionMenu {

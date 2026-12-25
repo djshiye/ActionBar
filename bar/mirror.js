@@ -13,7 +13,7 @@ import {rowFits, writeClock} from './verticalClock.js';
 const {VERTICAL, HORIZONTAL} = Clutter.Orientation, {CENTER} = Clutter.ActorAlign;
 
 // The real thing as it is drawn right now, as large as it is there.
-const Picture = GObject.registerClass(class ActionBarPicture extends Clutter.Clone {
+const Picture = GObject.registerClass(class EverbarPicture extends Clutter.Clone {
     _init(view, source) {
         super._init({source, x_align: CENTER, y_align: CENTER});
         source.connectObject('notify::size', view.scope.beforeRedraw(() => this.source && this.queue_relayout()), this);
@@ -41,18 +41,18 @@ function copyOf(part, orientation) {
         return copy;
     }
     copy.orientation = orientation;
-    copy[orientation === VERTICAL ? 'add_style_class_name' : 'remove_style_class_name']('actionbar-vertical');
+    copy[orientation === VERTICAL ? 'add_style_class_name' : 'remove_style_class_name']('everbar-vertical');
     for (const child of part.get_children().map(c => copyOf(c, orientation)).filter(Boolean))
         copy.add_child(child);
     return copy;
 }
 
-export const MirrorButton = GObject.registerClass(class ActionBarMirror extends PanelMenu.Button {
+export const MirrorButton = GObject.registerClass(class EverbarMirror extends PanelMenu.Button {
     _init(view, source, element) {
         super._init(0.5, source.accessible_name ?? '', true);
         this.view = view;
         this.source = source;
-        this.add_style_class_name('actionbar-mirror');
+        this.add_style_class_name('everbar-mirror');
         if (element === 'dateMenu')
             this.add_style_class_name('clock-display');
         this._element = element;
@@ -109,7 +109,7 @@ export const MirrorButton = GObject.registerClass(class ActionBarMirror extends 
         const standing = this.view.vertical;
         const clock = new St.Label({style_class: 'clock', x_align: CENTER, y_align: CENTER, x_expand: true});
         if (standing)
-            clock.add_style_class_name('actionbar-vertical-clock');
+            clock.add_style_class_name('everbar-vertical-clock');
         clock.clutter_text.set({line_alignment: Pango.Alignment.CENTER, ellipsize: Pango.EllipsizeMode.NONE});
         const update = () => {
             if (standing)
@@ -132,7 +132,7 @@ export const MirrorButton = GObject.registerClass(class ActionBarMirror extends 
         const real = this.source._indicators;
         const icons = copyOf(real, this._lies ? HORIZONTAL : VERTICAL);
         // The real ones may be on a bar at the side while this one isn't.
-        icons[this.view.vertical ? 'add_style_class_name' : 'remove_style_class_name']('actionbar-side-icons');
+        icons[this.view.vertical ? 'add_style_class_name' : 'remove_style_class_name']('everbar-side-icons');
         const again = () => {
             this._look = null;
             this.fit();

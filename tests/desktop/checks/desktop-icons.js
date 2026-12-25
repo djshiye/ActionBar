@@ -70,7 +70,7 @@ t.checks(async check => {
     const frame = surface.get_frame_rect();
     check('it covers the work area', [frame.x, frame.y, frame.width, frame.height], [area.x, area.y, area.width, area.height]);
     check('it is the desktop, on all workspaces', [surface.window_type, surface.on_all_workspaces], [1, true]);
-    check('not in the taskbar', [surface.skip_taskbar, global.actionBar.panels[0].buttons.some(b => b.app.get_windows().includes(surface))], [true, false]);
+    check('not in the taskbar', [surface.skip_taskbar, global.everbar.panels[0].buttons.some(b => b.app.get_windows().includes(surface))], [true, false]);
     check('not in Alt+Tab', global.display.get_tab_list(0, null).includes(surface), false);
     Main.overview.show();
     await t.wait(1200);

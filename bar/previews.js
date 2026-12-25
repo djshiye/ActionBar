@@ -27,10 +27,10 @@ const SWITCH_MS = 60;       // with the pop-up open, the next app's windows come
 const animated = () => St.Settings.get().enable_animations;
 
 /** One window: its picture, its name and a close button. */
-const Preview = GObject.registerClass(class ActionBarPreview extends St.Button {
+const Preview = GObject.registerClass(class EverbarPreview extends St.Button {
     _init(popup, window, app) {
         super._init({
-            style_class: 'actionbar-preview', track_hover: true, can_focus: true,
+            style_class: 'everbar-preview', track_hover: true, can_focus: true,
             button_mask: St.ButtonMask.PRIMARY | St.ButtonMask.MIDDLE,
             accessible_name: window.title ?? app.get_name(),
         });
@@ -41,11 +41,11 @@ const Preview = GObject.registerClass(class ActionBarPreview extends St.Button {
         this._box = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true, y_expand: true});
         this.set_child(this._box);
 
-        this._picture = new St.Widget({style_class: 'actionbar-preview-picture', clip_to_allocation: false});
+        this._picture = new St.Widget({style_class: 'everbar-preview-picture', clip_to_allocation: false});
         this._holder = new St.Widget({clip_to_allocation: true});
         this._picture.add_child(this._holder);
         // A fine line around the picture: a dark window doesn't melt into a dark pop-up.
-        this._edge = new St.Widget({style_class: 'actionbar-preview-edge', reactive: false});
+        this._edge = new St.Widget({style_class: 'everbar-preview-edge', reactive: false});
         this._picture.add_child(this._edge);
         this._box.add_child(this._picture);
         this._header = this._makeHeader(o);
@@ -81,12 +81,12 @@ const Preview = GObject.registerClass(class ActionBarPreview extends St.Button {
     }
 
     _makeHeader(o) {
-        const header = new St.BoxLayout({style_class: 'actionbar-preview-header'});
+        const header = new St.BoxLayout({style_class: 'everbar-preview-header'});
         const size = o.get('window-preview-use-custom-icon-size') ? o.get('window-preview-custom-icon-size') : 16;
         const icon = this.app.create_icon_texture(size);
         icon.y_align = Clutter.ActorAlign.CENTER;
         this._title = new St.Label({
-            style_class: 'actionbar-preview-title', text: oneLine(this.window.title),
+            style_class: 'everbar-preview-title', text: oneLine(this.window.title),
             x_expand: true, y_align: Clutter.ActorAlign.CENTER,
         });
         this._title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
@@ -101,13 +101,13 @@ const Preview = GObject.registerClass(class ActionBarPreview extends St.Button {
             css.push(`color: ${color}`);
         this._title.style = css.join('; ') || null;
         this._close = new St.Button({
-            style_class: 'actionbar-preview-close', can_focus: true, accessible_name: _('Close'),
+            style_class: 'everbar-preview-close', can_focus: true, accessible_name: _('Close'),
             y_align: Clutter.ActorAlign.CENTER, child: new St.Icon({icon_name: 'window-close-symbolic'}),
         });
         this._close.connect('clicked', () => closeWindows([this.window]));
         this._close.visible = this.window.can_close();
         this._workspace = new St.Label({
-            style_class: 'actionbar-preview-workspace', visible: false, y_align: Clutter.ActorAlign.CENTER,
+            style_class: 'everbar-preview-workspace', visible: false, y_align: Clutter.ActorAlign.CENTER,
         });
         const title = o.get('window-preview-show-title');
         icon.visible = title;
@@ -205,19 +205,19 @@ const Preview = GObject.registerClass(class ActionBarPreview extends St.Button {
     }
 });
 
-const Popup = GObject.registerClass(class ActionBarPreviews extends St.Widget {
+const Popup = GObject.registerClass(class EverbarPreviews extends St.Widget {
     _init(owner) {
-        super._init({name: 'actionbarPreviews', reactive: true, track_hover: true, visible: false});
+        super._init({name: 'everbarPreviews', reactive: true, track_hover: true, visible: false});
         this.owner = owner;
         this.options = owner.options;
         // Themes know this shape: a box called `menu`, with the look of GNOME's menus.
         this.menu = new St.Widget({
-            style_class: 'popup-menu-content actionbar-preview-menu', layout_manager: new Clutter.BinLayout(), x_expand: true,
+            style_class: 'popup-menu-content everbar-preview-menu', layout_manager: new Clutter.BinLayout(), x_expand: true,
             y_expand: true,
         });
-        this.list = new St.BoxLayout({style_class: 'actionbar-preview-list'});
+        this.list = new St.BoxLayout({style_class: 'everbar-preview-list'});
         this.scroll = new St.ScrollView({
-            style_class: 'actionbar-preview-scroll', child: this.list, enable_mouse_scrolling: false, overlay_scrollbars: true,
+            style_class: 'everbar-preview-scroll', child: this.list, enable_mouse_scrolling: false, overlay_scrollbars: true,
         });
         this.menu.add_child(this.scroll);
         this.add_child(this.menu);
@@ -602,7 +602,7 @@ export class Previews {
     showTooltip(button, text = oneLine(button.window?.title) || button.app.get_name()) {
         this._hideTooltip();
         const {view} = button;
-        const tag = new St.Label({style_class: 'dash-label actionbar-tooltip', text, opacity: 0});
+        const tag = new St.Label({style_class: 'dash-label everbar-tooltip', text, opacity: 0});
         Main.layoutManager.addChrome(tag);
         const [, width] = tag.get_preferred_width(-1), [, height] = tag.get_preferred_height(-1);
         const at = placePopup(view.edge, view.rect, button.iconRect, width, height, view.monitor, GAP * view.scale);

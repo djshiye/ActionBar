@@ -50,7 +50,7 @@ export class VerticalClock {
         this._icons = statusArea.quickSettings?._indicators;
         if (this._icons) {
             this._iconsAlign = this._icons.x_align;
-            this._icons.add_style_class_name('actionbar-side-icons');
+            this._icons.add_style_class_name('everbar-side-icons');
             const look = view.scope.beforeRedraw(() => this._icons && this._turnIcons());
             this._iconsId = this._icons.connect('queue-relayout', look);
             this._iconsGone = this._icons.connect('destroy', () => (this._icons = null));
@@ -60,7 +60,7 @@ export class VerticalClock {
         if (!box)
             return;
         this._stand(box);
-        this._own = new St.Label({style_class: 'clock actionbar-vertical-clock', x_align: Clutter.ActorAlign.CENTER});
+        this._own = new St.Label({style_class: 'clock everbar-vertical-clock', x_align: Clutter.ActorAlign.CENTER});
         this._own.clutter_text.set({
             line_alignment: Pango.Alignment.CENTER, ellipsize: Pango.EllipsizeMode.NONE,
         });
@@ -93,7 +93,7 @@ export class VerticalClock {
 
     _stand(box) {
         box.orientation = Clutter.Orientation.VERTICAL;
-        box.add_style_class_name('actionbar-vertical');
+        box.add_style_class_name('everbar-vertical');
         this._boxes.push(box);
         for (const child of box.get_children()) {
             if (child instanceof St.BoxLayout)
@@ -104,7 +104,7 @@ export class VerticalClock {
     _lie(top = null) {
         for (const box of this._boxes.filter(b => !top || top.contains(b))) {
             box.orientation = Clutter.Orientation.HORIZONTAL;
-            box.remove_style_class_name('actionbar-vertical');
+            box.remove_style_class_name('everbar-vertical');
         }
         this._boxes = this._boxes.filter(b => top && !top.contains(b));
     }
@@ -121,7 +121,7 @@ export class VerticalClock {
             this._icons.disconnect(this._iconsId);
             this._icons.disconnect(this._iconsGone);
             this._icons.x_align = this._iconsAlign;
-            this._icons.remove_style_class_name('actionbar-side-icons');
+            this._icons.remove_style_class_name('everbar-side-icons');
             this._icons = null;
         }
         this._lie();

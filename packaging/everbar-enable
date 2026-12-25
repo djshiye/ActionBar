@@ -1,26 +1,26 @@
 #!/usr/bin/gjs -m
 // SPDX-License-Identifier: GPL-2.0-or-later
-// actionbar-enable: turn ActionBar on for the current user, before the next login.
+// everbar-enable: turn Everbar on for the current user, before the next login.
 //
 // `gnome-extensions enable` asks the RUNNING shell, which only learns about a system-wide extension when it starts, so
-// right after `dnf install` it answers "does not exist". This puts ActionBar on GNOME's list of extensions to start.
+// right after `dnf install` it answers "does not exist". This puts Everbar on GNOME's list of extensions to start.
 //
-// A part of ActionBar waits while an extension that does its job is on (Dash to Panel, Ubuntu Dock, Just Perfection, ...), so those
-// are turned off, unless you switched that part of ActionBar off. `replaced-extensions` remembers which.
+// A part of Everbar waits while an extension that does its job is on (Dash to Panel, Ubuntu Dock, Just Perfection, ...), so those
+// are turned off, unless you switched that part of Everbar off. `replaced-extensions` remembers which.
 //
-//   actionbar-enable             turn it on
-//   actionbar-enable --remove    turn it off again, and what it had turned off back on
+//   everbar-enable             turn it on
+//   everbar-enable --remove    turn it off again, and what it had turned off back on
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import System from 'system';
 
-import {CONFLICTS} from 'file:///usr/share/gnome-shell/extensions/actionbar@djshiye.github.io/shared/conflicts.js';
+import {CONFLICTS} from 'file:///usr/share/gnome-shell/extensions/everbar@djshiye.github.io/shared/conflicts.js';
 
-const UUID = 'actionbar@djshiye.github.io';
+const UUID = 'everbar@djshiye.github.io';
 const remove = System.programArgs.includes('--remove');
 
 if (System.programArgs.some(a => a !== '--remove')) {
-    printerr('usage: actionbar-enable [--remove]');
+    printerr('usage: everbar-enable [--remove]');
     System.exit(2);
 }
 // Under sudo this would change root's settings, not yours.
@@ -30,7 +30,7 @@ if (GLib.getenv('SUDO_USER')) {
 }
 
 const shell = new Gio.Settings({schema_id: 'org.gnome.shell'});
-const own = new Gio.Settings({schema_id: 'org.gnome.shell.extensions.actionbar'});
+const own = new Gio.Settings({schema_id: 'org.gnome.shell.extensions.everbar'});
 const names = Object.assign({}, ...Object.values(CONFLICTS));
 const list = key => shell.get_strv(key);
 const without = (all, gone) => all.filter(uuid => !gone.includes(uuid));
@@ -64,7 +64,7 @@ if (remove) {
     shell.set_strv('enabled-extensions', [...new Set([...without(list('enabled-extensions'), [UUID]), ...without(back, system)])]);
     shell.set_strv('disabled-extensions', without(list('disabled-extensions'), back));
     own.reset('replaced-extensions');
-    print('ActionBar is off from the next login on.');
+    print('Everbar is off from the next login on.');
     if (back.length)
         print(`Back on: ${back.map(uuid => names[uuid]).join(', ')}.`);
 } else {
@@ -77,7 +77,7 @@ if (remove) {
     shell.set_strv('disabled-extensions', [...without(list('disabled-extensions'), [UUID]), ...systemReplaced]);
     own.set_strv('replaced-extensions', [...new Set([...own.get_strv('replaced-extensions'), ...replaced])]);
     if (replaced.length)
-        print(`Turned off, because ActionBar does the same: ${replaced.map(uuid => names[uuid]).join(', ')}.`);
-    print('ActionBar is on. Log out and back in to start it.');
+        print(`Turned off, because Everbar does the same: ${replaced.map(uuid => names[uuid]).join(', ')}.`);
+    print('Everbar is on. Log out and back in to start it.');
 }
 Gio.Settings.sync();

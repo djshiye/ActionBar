@@ -5,7 +5,7 @@ t.checks(async check => {
     await t.until(() => t.extension);
     const s = t.settingsOf('extension-menu');
     const folder = `${GLib.get_user_data_dir()}/gnome-shell/extensions`;
-    const button = () => Main.panel.statusArea['actionbar-extensions'];
+    const button = () => Main.panel.statusArea['everbar-extensions'];
     const menu = () => button().menu;
     const rows = () => button()._list.get_children().filter(row => row.visible);
     const names = () => rows().map(row => row.label.text).filter(name => name.startsWith('Test'));
@@ -191,7 +191,7 @@ t.checks(async check => {
     check('left Ctrl presses the button beside it', menu().isOpen, false);
 
     // ---- others that come and go
-    const uuid = 'actionbar@djshiye.github.io';
+    const uuid = 'everbar@djshiye.github.io';
     const order = manager._extensionOrder;
     order.splice(order.indexOf('b@test'), 1);
     order.unshift('b@test');
@@ -203,7 +203,7 @@ t.checks(async check => {
     await t.click(row('Test Berry').label);
     await t.until(() => !isOn('b@test') && button() !== before && menu().isOpen);
     await t.wait(400);
-    check('GNOME restarted ActionBar', button() !== before);
+    check('GNOME restarted Everbar', button() !== before);
     check('the menu is open again, as it was', [menu().isOpen, button()._entry.text, row('Test Berry').state], [true, 'te', false]);
     menu().close();
     await settle();
@@ -211,7 +211,7 @@ t.checks(async check => {
     const main = t.bar.options.settings;
     main.set_strv('parts-off', ['extension-menu']);
     await settle();
-    check('its switch takes it off the bar', [!!button(), !!global.actionBar], [false, true]);
+    check('its switch takes it off the bar', [!!button(), !!global.everbar], [false, true]);
     main.reset('parts-off');
     await settle();
     check('and puts it back, closed', [!!button(), menu().isOpen], [true, false]);
@@ -227,12 +227,12 @@ t.checks(async check => {
     await settle();
 
     manager.disableExtension(uuid);
-    await t.until(() => !global.actionBar);
+    await t.until(() => !global.everbar);
     await t.wait(300);
-    check('nothing is left when ActionBar is off', [!!button(), Main.layoutManager.uiGroup.get_children()
-        .some(c => c.has_style_class_name?.('actionbar-extensions'))], [false, false]);
+    check('nothing is left when Everbar is off', [!!button(), Main.layoutManager.uiGroup.get_children()
+        .some(c => c.has_style_class_name?.('everbar-extensions'))], [false, false]);
     manager.enableExtension(uuid);
-    await t.until(() => global.actionBar?.panels.length && button());
+    await t.until(() => global.everbar?.panels.length && button());
 
     for (const key of s.settings_schema.list_keys())
         s.reset(key);

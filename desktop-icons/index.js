@@ -67,7 +67,7 @@ export class DesktopIcons {
             // would stay until the launcher happens to be cleaned up.
             launcher.close();
         } catch (e) {
-            console.error(`ActionBar: the desktop icons could not be started: ${e.message}`);
+            console.error(`Everbar: the desktop icons could not be started: ${e.message}`);
             this._ended(0);
             return;
         }
@@ -91,7 +91,7 @@ export class DesktopIcons {
         this._process = this._client = this._window = this._input = null;
         this._deaths = lasted < QUICK ? this._deaths + 1 : 1;
         if (this._deaths >= TRIES) {
-            console.error(`ActionBar: the desktop icons ended ${TRIES} times in a row, so they stay off`);
+            console.error(`Everbar: the desktop icons ended ${TRIES} times in a row, so they stay off`);
             return;
         }
         this._scope.timeout(DELAY * 2 ** (this._deaths - 1), () => this._start());

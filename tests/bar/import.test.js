@@ -35,17 +35,17 @@ function parseIniKeys(text) {
     return out;
 }
 
-test('Elite dash-to-panel defaults.ini keys exist in both old reader and ActionBar schemas', () => {
+test('Elite dash-to-panel defaults.ini keys exist in both old reader and Everbar schemas', () => {
     const elite = parseIniKeys(read('tests/bar/fixtures/elite-dash-to-panel.ini'));
-    const oldKeys = parseSchemaKeys(read('schemas/org.gnome.shell.extensions.actionbar.old-dash-to-panel.gschema.xml'));
-    const abKeys = parseSchemaKeys(read('schemas/org.gnome.shell.extensions.actionbar.gschema.xml'));
+    const oldKeys = parseSchemaKeys(read('schemas/org.gnome.shell.extensions.everbar.old-dash-to-panel.gschema.xml'));
+    const abKeys = parseSchemaKeys(read('schemas/org.gnome.shell.extensions.everbar.gschema.xml'));
 
     assert.ok(elite.size >= 70, `expected >= 70 Elite keys, got ${elite.size}`);
 
     const missingOld = [...elite.keys()].filter(k => !oldKeys.has(k));
     const missingAb = [...elite.keys()].filter(k => !abKeys.has(k));
     assert.deepEqual(missingOld, [], `missing from old-dash-to-panel schema: ${missingOld.join(', ')}`);
-    assert.deepEqual(missingAb, [], `missing from actionbar schema: ${missingAb.join(', ')}`);
+    assert.deepEqual(missingAb, [], `missing from everbar schema: ${missingAb.join(', ')}`);
 
     // Mutation check: a dropped key must fail the coverage check.
     const brokenOld = new Map(oldKeys);
