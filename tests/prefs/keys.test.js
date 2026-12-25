@@ -8,7 +8,8 @@ import {test} from 'node:test';
 const root = new URL('../../', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
 
-const keys = ['', '.desktop-tweaks', '.window-memory', '.extension-menu'].flatMap(part =>
+const keys = ['', '.desktop-tweaks', '.window-memory', '.extension-menu', '.keep-awake', '.window-snap',
+    '.system-monitor', '.desktop-icons'].flatMap(part =>
     [...read(`schemas/org.gnome.shell.extensions.actionbar${part}.gschema.xml`).matchAll(/<key name="([^"]+)"/g)].map(m => m[1]));
 // backup.js only checks and copies keys, so a name there doesn't count as a control.
 const code = ['prefs.js', ...readdirSync(new URL('prefs/', root)).filter(f => f !== 'backup.js').map(f => `prefs/${f}`)]
@@ -43,6 +44,6 @@ test('every key can be reached in the settings window', () => {
 
 test('the code names no key that does not exist', () => {
     const used = [...code.matchAll(/(?:ctx, |get_\w+\(|set_\w+\(|reset\()'([a-z]+(?:-[a-z0-9]+)+)'/g)].map(m => m[1])
-        .filter(k => !k.endsWith('-symbolic') && !['window-memory', 'desktop-tweaks', 'extension-menu'].includes(k));
+        .filter(k => !k.endsWith('-symbolic') && !/^(window-memory|desktop-tweaks|extension-menu|keep-awake|window-snap|system-monitor|desktop-icons)$/.test(k));
     assert.deepEqual([...new Set(used)].filter(k => !keys.includes(k)), []);
 });

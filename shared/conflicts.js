@@ -18,6 +18,22 @@ export const CONFLICTS = {
     'extension-menu': {
         'extension-list@tu.berry': 'Extension List',
     },
+    'keep-awake': {
+        'caffeine@patapon.info': 'Caffeine',
+    },
+    'window-snap': {
+        'tiling-assistant@ubuntu.com': 'Ubuntu Tiling Assistant',
+        'tiling-assistant@leleat-on-github': 'Tiling Assistant',
+        'tilingshell@ferrarodomenico.com': 'Tiling Shell',
+        'gTile@vibou': 'gTile',
+    },
+    'system-monitor': {
+        'Vitals@CoreCoding.com': 'Vitals',
+    },
+    'desktop-icons': {
+        'ding@rastersoft.com': 'Desktop Icons NG',
+        'gtk4-ding@smedius.gitlab.com': 'Gtk4 Desktop Icons NG',
+    },
 };
 
 /** The first of `uuids` that does the same job as `part`, or ''. */
