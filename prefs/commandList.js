@@ -3,7 +3,7 @@
 import Adw from 'gi://Adw';
 import Gtk from 'gi://Gtk';
 
-import {moved, same} from './model.js';
+import {moved, same} from '../shared/model.js';
 import {actionRow, iconButton, resetButton} from './rows.js';
 
 const SHOWN = {TERMINALSETTINGS: 'Opens your terminal'};

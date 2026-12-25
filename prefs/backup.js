@@ -3,7 +3,7 @@
 // tests can run it without a window.
 import GLib from 'gi://GLib';
 
-import {ANCHORS, EDGES, POSITIONS, isLength, isSize} from './model.js';
+import {ANCHORS, EDGES, POSITIONS, isLength, isSize} from '../shared/model.js';
 
 const FORMAT = 'actionbar-settings';
 export const MAX_FILE_BYTES = 1024 * 1024;

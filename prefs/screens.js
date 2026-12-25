@@ -3,7 +3,7 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
-import {screenList} from './model.js';
+import {screenList} from '../shared/model.js';
 
 /** Resolves to the screens (see screenList), or to [] when GNOME can't say. */
 export function readScreens() {

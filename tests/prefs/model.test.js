@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import * as M from '../../prefs/model.js';
+import * as M from '../../shared/model.js';
 
 const screens = M.screenList([
     {connector: 'DP-1', vendor: 'ACM', serial: '42', primary: false},

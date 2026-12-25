@@ -6,7 +6,7 @@ import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk';
 
 import {readValue, resetValue, shownScreen, valueChanged, writeValue} from './barValues.js';
-import {moved, primaryScreen} from './model.js';
+import {moved, primaryScreen} from '../shared/model.js';
 import {actionRow, iconButton, label, resetButton, switchRow} from './rows.js';
 
 const NAMES = {

@@ -3,7 +3,7 @@
 import Adw from 'gi://Adw';
 
 import {commandList} from './commandList.js';
-import {parseMenuEntries} from './model.js';
+import {parseMenuEntries} from '../shared/model.js';
 import {shortcutRow} from './shortcutRow.js';
 import {
     comboRow, expanderRow, group, page, sensitiveWhen, spinRow, switchRow,

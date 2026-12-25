@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The values that can differ from screen to screen. "All screens" writes every screen's entry
 // and, where there is one, the key screens without an entry fall back on.
-import * as Model from './model.js';
+import * as Model from '../shared/model.js';
 
 const VALUES = {
     edge: {

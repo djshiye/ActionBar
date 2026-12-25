@@ -6,7 +6,7 @@ import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
 
 import {CONFLICTS} from '../shared/conflicts.js';
-import {waitingFor} from './model.js';
+import {waitingFor} from '../shared/model.js';
 import {actionRow, label} from './rows.js';
 
 export const PARTS = [
