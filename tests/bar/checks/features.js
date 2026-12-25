@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Check 04: Real Elite Dash to Panel settings dump verified ON SCREEN + features missed by
+// Real Elite Dash to Panel settings dump verified ON SCREEN + features missed by
 // tests/desktop/checks/ (ungrouped titles, Show Desktop click & hover peek, Show Apps &
 // Escape override, overview click-to-exit, Unity LauncherEntry badges/progress, dynamic
 // background opacity, one-time import idempotency, and hotkey-prefix-text=SuperAlt).
@@ -20,17 +20,22 @@ t.checks(async check => {
     const m0 = lm.monitors[0];
     const wa = i => (({x, y, width, height}) => [x, y, width, height])(lm.getWorkAreaForMonitor(i));
 
-    if (extensionManager.lookup(uuid)?.state !== 1)
-        await turn(true);
+    global.settings.set_strv('favorite-apps', ['org.test.One.desktop', 'org.test.Two.desktop']);
     await t.closeAll();
     await t.move(500, 300);
 
-    // ---- PART A: Verify Elite defaults.ini import ON SCREEN (when pre-loaded before enable) ----
+    // ---- PART A: Verify Elite defaults.ini import ON SCREEN ----
+    // As on a PC where Elite had set up Dash to Panel, and ActionBar starts for the first time.
+    await turn(false);
+    await t.run('sh', '-c', 'dconf reset -f /org/gnome/shell/extensions/actionbar/ && ' +
+        'dconf load /org/gnome/shell/extensions/dash-to-panel/ < /src/tests/bar/fixtures/elite-dash-to-panel.ini');
+    await turn(true);
     const importedList = t.bar.options.settings.get_strv('imported');
     const isEliteLoaded = t.bar.options.get('panel-size') === 44 &&
         t.bar.options.get('trans-bg-color') === '#1e2025';
     check('extension.js recorded bar in imported list', importedList.includes('bar'), true);
 
+    check('Elite’s settings came over', isEliteLoaded);
     if (isEliteLoaded) {
         check('Elite on-screen: bar height is 44px on screen 0',
             t.box(t.view(0).panelBox), [m0.x, m0.y + m0.height - 44, m0.width, 44]);
@@ -204,7 +209,7 @@ t.checks(async check => {
         t.reset(k);
     await t.wait(250);
 
-    // 7. [KNOWN BUG BUG-4] hotkey-prefix-text='SuperAlt' should bind Super+Alt+1 instead of Super+1
+    // 7. hotkey-prefix-text='SuperAlt' should bind Super+Alt+1 instead of Super+1
     await t.closeAll();
     await t.open('One', 'hk1');
     await t.open('Two', 'hk2');
@@ -216,8 +221,15 @@ t.checks(async check => {
     await t.keys('Super_L', 'Alt_L', '1');
     await t.wait(300);
     const afterSuperAlt1 = t.focus();
-    check('[KNOWN BUG BUG-4] hotkey-prefix-text=SuperAlt activates app 1 on Super+Alt+1',
+    check('hotkey-prefix-text=SuperAlt activates app 1 on Super+Alt+1',
         afterSuperAlt1, 'hk1');
     t.reset('hotkey-prefix-text');
+    await t.wait(150);
+    t.window('hk2').activate(global.get_current_time());
+    await t.wait(150);
+    await t.keys('Super_L', '1');
+    check('and Super alone again after going back', await t.until(() => t.focus() === 'hk1', 1500));
     await t.closeAll();
+    global.settings.reset('favorite-apps');
+    await t.run('dconf', 'reset', '-f', '/org/gnome/shell/extensions/dash-to-panel/');
 });

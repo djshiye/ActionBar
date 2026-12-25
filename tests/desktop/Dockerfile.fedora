@@ -2,7 +2,7 @@
 # patches of its own: settings and functions that Fedora doesn't have.
 #
 #   docker build -t actionbar-fedora -f tests/desktop/Dockerfile.fedora tests/desktop
-#   AB_IMAGE=actionbar-fedora tests/desktop/desktop.sh start
+#   tests/desktop/desktop.sh start
 #
 # Left out: Malcontent (parental controls). GNOME shows no app before its service has answered, and that one
 # doesn't run in a container.

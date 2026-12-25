@@ -5,7 +5,9 @@
 #   tests/desktop/desktop.sh restart        build again and restart GNOME Shell
 #   tests/desktop/desktop.sh eval 'code'    run JavaScript in GNOME Shell, print what it returns
 #   tests/desktop/desktop.sh run file.js    the same, from a file
-#   tests/desktop/desktop.sh check [NAME…]  the checks in tests/desktop/checks, all of them or the named ones
+#   tests/desktop/desktop.sh check [NAME…]  the checks in tests/desktop/checks, all of them or the named ones;
+#                                           those in tests/bar/checks by their name
+#   tests/desktop/desktop.sh import         the checks for taking over Dash to Panel's settings
 #   tests/desktop/desktop.sh shot NAME      a picture of the whole desktop, in $AB_OUT/NAME.png
 #   tests/desktop/desktop.sh sh 'command'   run a command in the session
 #   tests/desktop/desktop.sh log            what GNOME Shell wrote about ActionBar
@@ -13,12 +15,12 @@
 #
 # AB_SCREENS="1920x1080 1920x1080"  one size for each screen     AB_SCALE=1.25
 # AB_OUT=/tmp/actionbar-desktop     pictures and logs            AB_NAME=actionbar-desktop
-# AB_SUITE=../fedora-glass/qa/desktop, where the test image comes from: build it once with
-#     qa/desktop/run.sh --gnome 51 --build-only
+# AB_IMAGE=actionbar-fedora         Fedora's GNOME, see Dockerfile.fedora. AB_IMAGE=lgqa-desktop-51 is Ubuntu's,
+#     from AB_SUITE=../fedora-glass/qa/desktop: build it once with qa/desktop/run.sh --gnome 51 --build-only
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${AB_OUT:-/tmp/actionbar-desktop} NAME=${AB_NAME:-actionbar-desktop}
-SUITE=${AB_SUITE:-$ROOT/../fedora-glass/qa/desktop} IMAGE=${AB_IMAGE:-lgqa-desktop-51}
+SUITE=${AB_SUITE:-$ROOT/../fedora-glass/qa/desktop} IMAGE=${AB_IMAGE:-actionbar-fedora}
 BUS=unix:path=/run/user/1000/bus
 
 in_session() { docker exec -u dino -e DBUS_SESSION_BUS_ADDRESS=$BUS -e XDG_RUNTIME_DIR=/run/user/1000 -e HOME=/home/dino \
@@ -62,13 +64,18 @@ check)
     shift; [ $# -gt 0 ] || set -- $(cd "$ROOT/tests/desktop/checks" && ls | sed 's/\.js$//')
     failed=0
     for name in "$@"; do
-        result=$("$0" run "$ROOT/tests/desktop/checks/$name.js" || true)
+        file=$ROOT/tests/desktop/checks/$name.js
+        [ -f "$file" ] || file=$ROOT/tests/bar/checks/$name.js
+        result=$("$0" run "$file" || true)
         echo "$name: $result"
         case $result in '{"passed":'*'}') case $result in *FAILED*) failed=1 ;; esac ;; *) failed=1 ;; esac
     done
     exit $failed ;;
+import)
+    in_session "$NAME" bash -c 'export HOME=$(mktemp -d); export DBUS_SESSION_BUS_ADDRESS=$(dbus-daemon --session --fork --print-address)
+        gjs -m /src/tests/bar/import.gjs.js /src/dist/actionbar@djshiye.github.io /src/tests/bar/fixtures/elite-dash-to-panel.ini' ;;
 sh) in_session "$NAME" bash -c "$2" ;;
 log) grep -v "Failed to\|No permission\|Glycin\|Update check\|RegisterDisplay\|with GDM\|Will monitor" "$OUT/shell.log" | grep -n "ActionBar\|JS ERROR\|JS WARN\|actionbar@\|CRITICAL\|WARNING\|assert" -A8 || echo "nothing" ;;
 stop) docker rm -f "$NAME" >/dev/null ;;
-*) sed -n '2,21p' "$0"; exit 64 ;;
+*) sed -n '2,24p' "$0"; exit 64 ;;
 esac

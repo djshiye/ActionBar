@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Check 02: Two screens (e.g. 1920x1080 + 1280x720) — placement, work areas,
+// Two screens (e.g. 1920x1080 + 1280x720) — placement, work areas,
 // monitor isolation, mirrored clock/system menus, secondary previews, secondary-only
 // intellihide, primary-monitor switching, keep-top-panel, mixed orientations, and restore.
 t.checks(async check => {
@@ -145,12 +145,12 @@ t.checks(async check => {
     t.reset('primary-monitor');
     await t.wait(400);
 
-    // ---- 9. [KNOWN BUG BUG-2] stockgs-keep-top-panel live toggle & TOP overlap ----
+    // ---- 9. stockgs-keep-top-panel live toggle & TOP overlap ----
     t.set('stockgs-keep-top-panel', true);
     await t.wait(600);
     const stockTopLive = t.box(lm.panelBox);
     const abBarLive = t.box(t.view(0).panelBox);
-    check('[KNOWN BUG BUG-2] toggling stockgs-keep-top-panel=true live returns GNOME top panel to top of screen 0',
+    check('toggling stockgs-keep-top-panel=true live returns GNOME top panel to top of screen 0',
         [stockTopLive, apart(stockTopLive, abBarLive)],
         [[m0.x, m0.y, m0.width, 32], true]);
 
@@ -159,21 +159,24 @@ t.checks(async check => {
     await turn(true);
     t.set('panel-position', 'TOP');
     await t.wait(500);
-    check('[KNOWN BUG BUG-2] stockgs-keep-top-panel=true with panel-position=TOP does not overlap GNOME top panel',
-        apart(t.box(lm.panelBox), t.box(t.view(0).panelBox)), true);
+    check('stockgs-keep-top-panel=true with panel-position=TOP does not overlap GNOME top panel',
+        apart(t.box(lm.panelBox), t.box(t.view(0).panel)), true);
+    check('and windows start below both', wa(0)[1], m0.y + 32 + 48);
     t.reset('panel-position');
     t.reset('stockgs-keep-top-panel');
     await t.wait(400);
 
-    // ---- 10. [KNOWN BUG BUG-8] Mixed per-screen orientations (screen 0 BOTTOM, screen 1 LEFT) ----
+    // ---- 10. Mixed per-screen orientations (screen 0 BOTTOM, screen 1 LEFT) ----
     t.set('panel-positions', JSON.stringify({[id0]: 'BOTTOM', [id1]: 'LEFT'}));
     await t.wait(500);
-    const sourceClockW = panel.statusArea.dateMenu.get_first_child().get_preferred_width(-1)[1];
-    const mirrorClockChild = t.view(1).panel.statusArea.dateMenu.get_first_child();
-    const mirrorClockBox = t.box(mirrorClockChild);
-    // Cloned horizontal clock (~110px) squeezed into 44px width (< 60% of source natural width) is distorted/clipped
-    check('[KNOWN BUG BUG-8] vertical secondary bar does not squash horizontal cloned clock (< 60% natural width)',
-        mirrorClockBox[2] >= sourceClockW * 0.6 || mirrorClockBox[3] > mirrorClockBox[2], true);
+    const clockOn = i => t.box(t.view(i).panel.statusArea.dateMenu.get_first_child());
+    const clockText = () => t.view(1).panel.statusArea.dateMenu.get_first_child().text;
+    const [cx, , cw, ch] = clockOn(1), [sx, , sw] = t.box(t.view(1).panel);
+    check('a bar at the side of screen 1 has a clock that stands and fits, though screen 0 has one that lies',
+        [ch > cw, cx >= sx && cx + cw <= sx + sw, clockText()?.split('\n').length > 2], [true, true, true]);
+    t.set('panel-positions', JSON.stringify({[id0]: 'LEFT', [id1]: 'BOTTOM'}));
+    await t.wait(500);
+    check('and the other way round', [clockOn(1)[2] > clockOn(1)[3], clockText()?.includes('\n')], [true, false]);
     t.reset('panel-positions');
     await t.wait(400);
 
@@ -182,4 +185,5 @@ t.checks(async check => {
     check('final 2-screen disable restores both monitors cleanly',
         [t.box(lm.panelBox), wa(0), wa(1)],
         [[m0.x, m0.y, m0.width, 32], [m0.x, m0.y + 32, m0.width, m0.height - 32], [m1.x, m1.y, m1.width, m1.height]]);
+    await turn(true);
 });

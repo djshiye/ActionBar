@@ -2,14 +2,14 @@
 // Pure Node tests for Dash to Panel import helpers, Elite defaults fixture,
 // and bar layout/color/model parsing. Includes negative mutation checks to
 // prove every assertion catches broken behavior.
-// Run: node --test tests/bar/import.test.mjs
+// Run: node --test tests/bar/import.test.js
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 
 import * as Color from '../../bar/color.js';
 import {arrange, placeBar, placePopup} from '../../bar/layout.js';
-import {mergeMenuEntries} from '../../bar/oldSettings.js';
+import {mergeMenuEntries} from '../../bar/menuEntries.js';
 import * as Model from '../../shared/model.js';
 
 const root = new URL('../../', import.meta.url);

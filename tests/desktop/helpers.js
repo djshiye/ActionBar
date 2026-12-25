@@ -36,7 +36,10 @@
             const [x, y] = actor.get_transformed_position(), [w, h] = actor.get_transformed_size();
             return [x + w / 2, y + h / 2];
         },
-        over: actor => t.move(...t.center(actor)),
+        async over(actor) {
+            await t.until(() => t.box(actor).every(Number.isFinite), 1000);     // not placed yet
+            await t.move(...t.center(actor));
+        },
         async press(button = 1) {
             pointer.notify_button(now(), button, Clutter.ButtonState.PRESSED);
             await wait(30);

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Check 03: 125% fractional scaling on screen(s) — verifies actual on-screen coordinates
+// 125% fractional scaling (AB_SCALE=1.25) on screen(s) — verifies actual on-screen coordinates
 // for all 4 edges, floating/auto-length bars, menus, previews, intellihide edge reveal,
 // second screen (when present), and exact restoration on disable.
 t.checks(async check => {
@@ -148,4 +148,5 @@ t.checks(async check => {
         check('125% disable restores full work area on screen 1',
             wa(1), [m1.x, m1.y, m1.width, m1.height]);
     }
+    await turn(true);
 });

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Check 01: Deep restore & lifecycle check (10+ on/off cycles, lock/unlock, signals,
+// Deep restore & lifecycle check (10+ on/off cycles, lock/unlock, signals,
 // timers, keyboard shortcuts, user GNOME settings, edge/hide/peek disable states,
 // plus built-in mutation self-checks proving assertions catch broken restoration).
 t.checks(async check => {
@@ -9,6 +9,7 @@ t.checks(async check => {
     const controls = overview._overview._controls;
     const Workspace = (await import('resource:///org/gnome/shell/ui/workspace.js')).Workspace;
 
+    global.settings.set_strv('favorite-apps', ['org.test.One.desktop', 'org.test.Two.desktop']);
     await t.closeAll();
     await t.move(500, 300);
 
@@ -104,6 +105,7 @@ t.checks(async check => {
             gnomeSwitchKeys,
             gnomeNewWinKeys,
             abBindings,
+            // Ubuntu's GNOME has this setting, Fedora's doesn't.
             startInOverviewUser: global.settings.settings_schema.has_key('start-in-overview')
                 ? (global.settings.get_user_value('start-in-overview')?.print(true) ?? null) : 'NO_KEY',
             startInOverviewBool: global.settings.settings_schema.has_key('start-in-overview')
@@ -127,14 +129,14 @@ t.checks(async check => {
     // ---- Mutation self-check: prove compareBaseline fails on broken restoration ----
     const brokenPanel = {...baseline, panelBox: [0, 1032, 1920, 48]};
     const brokenKeys = {...baseline, abBindings: ['app-hotkey-1']};
-    const brokenSettings = {...baseline, startInOverviewBool: false};
+    const brokenSettings = {...baseline, favorites: ['org.test.Three.desktop']};
     check('mutation check: baseline comparator catches misplaced panel, leftover keybinding, and changed GNOME setting',
         compareBaseline('m1', baseline, brokenPanel).length === 1 &&
         compareBaseline('m2', baseline, brokenKeys).length === 1 &&
         compareBaseline('m3', baseline, brokenSettings).length === 1);
 
     // ---- Instrument GLib timers, Meta.Laters, and PopupMenu destroy signal handlers ----
-    const activeTimeouts = new Set();
+    const activeTimeouts = new Map();     // id -> who asked for it
     const origTimeoutAdd = GLib.timeout_add;
     const origSourceRemove = GLib.source_remove;
     GLib.timeout_add = function (prio, ms, cb) {
@@ -145,7 +147,7 @@ t.checks(async check => {
                 activeTimeouts.delete(id);
             return ret;
         });
-        activeTimeouts.add(id);
+        activeTimeouts.set(id, new Error().stack);
         return id;
     };
     GLib.source_remove = function (id) {
@@ -275,8 +277,9 @@ t.checks(async check => {
         setKey('show-showdesktop-time', 40);
         await t.over(t.app('One'));
         await t.until(() => t.bar.previews.popup.visible, 1500);
+        await t.wait(300);
         await t.over(t.bar.previews.popup.list.get_children()[0]);
-        await t.until(() => Boolean(t.bar.previews.peek.window), 1500);
+        check('precondition: a window is being peeked at', await t.until(() => uiGroup.get_children().some(c => c.name === 'actionbar-peek'), 1500));
         await turn(false);
         const peekLeft = uiGroup.get_children().some(c => c.name === 'actionbar-peek');
         const previewsLeft = uiGroup.get_children().some(c => c.name === 'actionbarPreviews');
@@ -288,7 +291,7 @@ t.checks(async check => {
         const [hasGeom, geomRect] = winR1.get_icon_geometry();
         const mon0 = lm.monitors[0];
         const staleBottomGeom = hasGeom && geomRect.y > mon0.height / 2;
-        check('[KNOWN BUG BUG-5] open window icon_geometry does not remain pointing at vanished bottom bar after disable',
+        check('open window icon_geometry does not remain pointing at vanished bottom bar after disable',
             staleBottomGeom, false);
 
         // Verify GNOME's own Super+1 shortcut actually switches apps after disable!
@@ -326,13 +329,14 @@ t.checks(async check => {
 
         // ---- Leftover timers & laters ----
         await t.wait(200);
-        check('zero leftover GLib timers after disable', activeTimeouts.size, 0);
+        // GNOME has timers of its own running.
+        check('zero leftover GLib timers after disable', [...activeTimeouts.values()].filter(who => who.includes(uuid)), []);
         check('zero leftover Meta.Laters after disable', activeLaters.size, 0);
 
-        // ---- [KNOWN BUG BUG-3] Leftover PopupMenu destroy signal handlers ----
-        check('[KNOWN BUG BUG-3] zero leaked destroy signal handlers on dateMenu.menu after 10 cycles',
+        // ---- Leftover PopupMenu destroy signal handlers ----
+        check('zero leaked destroy signal handlers on dateMenu.menu after 10 cycles',
             dmTrack.leaked(), 0);
-        check('[KNOWN BUG BUG-3] zero leaked destroy signal handlers on quickSettings.menu after 10 cycles',
+        check('zero leaked destroy signal handlers on quickSettings.menu after 10 cycles',
             qsTrack.leaked(), 0);
     } finally {
         GLib.timeout_add = origTimeoutAdd;
@@ -342,5 +346,7 @@ t.checks(async check => {
         dmTrack.restore();
         qsTrack.restore();
         await t.closeAll();
+        global.settings.reset('favorite-apps');
+        await turn(true);
     }
 });

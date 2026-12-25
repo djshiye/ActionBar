@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // GJS + real dconf import tests for bar/importSettings.js.
-// Must run inside an isolated dbus-run-session with a temporary HOME (never real user settings!).
-// Run via tests/bar/run_all.sh or:
-//   dbus-run-session -- gjs -m tests/bar/import_gjs.js <built-extension-dir> <elite-ini-path>
+// It writes to dconf, so it must run with a session bus and a HOME of its own (never real user settings!).
+// tests/desktop/desktop.sh import does that; by hand:
+//   HOME=$(mktemp -d) dbus-run-session -- gjs -m tests/bar/import.gjs.js <built-extension-dir> <elite-ini-path>
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import System from 'system';
 
 const [extDir, eliteIniPath] = ARGV;
 if (!extDir || !eliteIniPath) {
-    printerr('Usage: gjs -m tests/bar/import_gjs.js <built-extension-dir> <elite-ini-path>');
+    printerr('Usage: gjs -m tests/bar/import.gjs.js <built-extension-dir> <elite-ini-path>');
     System.exit(2);
 }
 
@@ -23,7 +23,7 @@ const oldSchema = source.lookup('org.gnome.shell.extensions.actionbar.old-dash-t
 const settings = new Gio.Settings({settings_schema: abSchema});
 const old = new Gio.Settings({settings_schema: oldSchema});
 
-const results = {passed: [], failedKnownBug: [], failedUnexpected: []};
+const results = {passed: [], failed: []};
 
 function runSubprocess(argv, stdinText = null) {
     const flags = Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE |
@@ -52,17 +52,9 @@ function dumpDconf(path) {
     return runSubprocess(['dconf', 'dump', path]);
 }
 
-function assertCheck(name, condition, detail = '', knownBug = null) {
-    if (condition) {
-        print(`PASS: ${name}`);
-        results.passed.push(name);
-    } else if (knownBug) {
-        print(`FAIL [KNOWN BUG ${knownBug}]: ${name}${detail ? ` — ${detail}` : ''}`);
-        results.failedKnownBug.push({name, bug: knownBug, detail});
-    } else {
-        print(`FAIL: ${name}${detail ? ` — ${detail}` : ''}`);
-        results.failedUnexpected.push({name, detail});
-    }
+function assertCheck(name, condition, detail = '') {
+    print(`${condition ? 'PASS' : 'FAIL'}: ${name}${condition || !detail ? '' : ` — ${detail}`}`);
+    results[condition ? 'passed' : 'failed'].push(name);
 }
 
 function verifyEliteImport(targetSettings, expectedKeysCount) {
@@ -228,7 +220,7 @@ assertCheck(
     badTypesBefore === badTypesAfter
 );
 
-// ---- 5. [KNOWN BUG] Damaged JSON and invalid CSS color strings ----
+// ---- 5. Damaged JSON and invalid CSS color strings ----
 resetDconf('/org/gnome/shell/extensions/actionbar/');
 loadDconf('/org/gnome/shell/extensions/dash-to-panel/', `[/]
 panel-positions='{broken json'
@@ -249,25 +241,18 @@ assertCheck(
 assertCheck(
     'damaged JSON in context-menu-entries must not overwrite ActionBar default bar menu entries',
     settings.get_user_value('context-menu-entries') === null,
-    `got ${settings.get_string('context-menu-entries')}, wiping default Terminal/System Monitor/Files/Extensions entries`,
-    'BUG-6'
+    `got ${settings.get_string('context-menu-entries')}, wiping default Terminal/System Monitor/Files/Extensions entries`
 );
 assertCheck(
-    'damaged JSON in panel-positions/panel-sizes/panel-element-positions must be rejected on import',
+    'damaged JSON in panel-positions/panel-element-positions must be rejected on import',
     settings.get_user_value('panel-positions') === null &&
-    settings.get_user_value('panel-sizes') === null &&
     settings.get_user_value('panel-element-positions') === null,
-    `copied verbatim: pos=${settings.get_string('panel-positions')} sizes=${settings.get_string('panel-sizes')} elems=${settings.get_string('panel-element-positions')}`,
-    'BUG-6'
+    `pos=${settings.get_string('panel-positions')} elems=${settings.get_string('panel-element-positions')}`
 );
-assertCheck(
-    'invalid CSS color in trans-bg-color must be rejected on import',
-    settings.get_user_value('trans-bg-color') === null,
-    `copied verbatim: ${settings.get_string('trans-bg-color')}`,
-    'BUG-6'
-);
+// A size that is too large or a colour that isn't one comes over, and is ignored where the bar reads it: see
+// 'per-screen JSON readers …' in import.test.js and 'nothing but a colour gets in' in tests/desktop/checks/looks.js.
 
-// ---- 6. [KNOWN BUG] Pre-existing ActionBar user customizations must not be overwritten ----
+// ---- 6. Pre-existing ActionBar user customizations must not be overwritten ----
 resetDconf('/org/gnome/shell/extensions/actionbar/');
 loadDconf('/org/gnome/shell/extensions/dash-to-panel/', `[/]
 appicon-margin=10
@@ -279,8 +264,7 @@ Gio.Settings.sync();
 assertCheck(
     'existing user-set ActionBar key is preserved when importSettings runs',
     settings.get_int('appicon-margin') === 22 && settings.get_int('panel-size') === 40,
-    `pre-set appicon-margin=22 was overwritten to ${settings.get_int('appicon-margin')}`,
-    'BUG-7'
+    `pre-set appicon-margin=22 was overwritten to ${settings.get_int('appicon-margin')}`
 );
 
 // Clean up temporary dconf paths
@@ -288,8 +272,5 @@ resetDconf('/org/gnome/shell/extensions/actionbar/');
 resetDconf('/org/gnome/shell/extensions/dash-to-panel/');
 
 print('');
-print(`SUMMARY import_gjs: passed=${results.passed.length} known_bug_fails=${results.failedKnownBug.length} unexpected_fails=${results.failedUnexpected.length}`);
-if (results.failedUnexpected.length > 0)
-    System.exit(1);
-// Exit 3 when only labeled known-bug tests failed (caller distinguishes real bugs from script breakage).
-System.exit(results.failedKnownBug.length > 0 ? 3 : 0);
+print(`SUMMARY import.gjs: passed=${results.passed.length} failed=${results.failed.length}`);
+System.exit(results.failed.length ? 1 : 0);
