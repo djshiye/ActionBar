@@ -8,7 +8,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
-import {writeClock} from './verticalClock.js';
+import {rowFits, writeClock} from './verticalClock.js';
 
 const {VERTICAL, HORIZONTAL} = Clutter.Orientation, {CENTER} = Clutter.ActorAlign;
 
@@ -87,7 +87,9 @@ export const MirrorButton = GObject.registerClass(class ActionBarMirror extends 
     fit() {
         const {source, view} = this;
         const same = view.vertical === view.bar.mainStands;
-        const look = `${same} ${view.vertical}`;
+        // Beside each other also on a bar at the side, if it is wide enough.
+        this._lies = !view.vertical || this._element === 'systemMenu' && rowFits(source._indicators, view.clockRoom);
+        const look = `${same} ${view.vertical} ${this._lies}`;
         if (look === this._look) {
             this._writeClock?.();
             return;
@@ -128,7 +130,9 @@ export const MirrorButton = GObject.registerClass(class ActionBarMirror extends 
 
     _icons() {
         const real = this.source._indicators;
-        const icons = copyOf(real, this.view.vertical ? VERTICAL : HORIZONTAL);
+        const icons = copyOf(real, this._lies ? HORIZONTAL : VERTICAL);
+        // The real ones may be on a bar at the side while this one isn't.
+        icons[this.view.vertical ? 'add_style_class_name' : 'remove_style_class_name']('actionbar-side-icons');
         const again = () => {
             this._look = null;
             this.fit();

@@ -415,7 +415,7 @@
       <summary>Space between icons, in px</summary>
     </key>
     <key name="appicon-padding" type="i">
-      <default>7</default>
+      <default>8</default>
       <range min="0" max="64"/>
       <summary>Space around an icon inside its tile, in px</summary>
     </key>

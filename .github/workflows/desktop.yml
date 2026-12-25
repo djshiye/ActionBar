@@ -42,7 +42,7 @@ jobs:
       - name: One screen
         run: |
           tests/desktop/desktop.sh start
-          tests/desktop/desktop.sh check clicks keys numbers dragging pinning titles previews previews-more hiding hiding-more edges looks guests neighbours \
+          tests/desktop/desktop.sh check clicks keys numbers dragging pinning titles previews previews-more hiding hiding-more edges looks guests neighbours reported \
               memory memory-states memory-rules extension-menu tweaks-behaviour tweaks-menus tweaks-overview tweaks-topbar restore-deep zz-cleanup
           tests/desktop/desktop.sh import
           tests/desktop/desktop.sh stop
@@ -52,7 +52,7 @@ jobs:
           AB_SCREENS: 1920x1080 1280x720
         run: |
           tests/desktop/desktop.sh start
-          tests/desktop/desktop.sh check screens other-screen memory-screens two-screens features
+          tests/desktop/desktop.sh check screens other-screen memory-screens two-screens features reported
           tests/desktop/desktop.sh stop
 
       - name: Two screens at 125 %

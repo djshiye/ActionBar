@@ -35,6 +35,13 @@
                 await wait(12);
             }
         },
+        /** Pushes the pointer on by [dx, dy], `times` times, as a hand does that doesn't stop at the edge. */
+        async push(dx, dy, times) {
+            for (let i = 0; i < times; i++) {
+                pointer.notify_relative_motion(now(), dx, dy);
+                await wait(16);
+            }
+        },
         center: actor => {
             const [x, y] = actor.get_transformed_position(), [w, h] = actor.get_transformed_size();
             return [x + w / 2, y + h / 2];

@@ -22,6 +22,7 @@ const KEYS = [
     'intellihide-pressure-time', 'intellihide-only-secondary', 'intellihide-show-in-fullscreen',
 ];
 const NOTIFY_MS = 5000;
+const PUSH_MS = 400;
 // This file is loaded once, while GNOME Shell starts.
 const LOGIN_US = 15_000_000, loaded = GLib.get_monotonic_time();
 
@@ -94,6 +95,8 @@ export class Hiding {
     }
 
     _disable() {
+        this._setBarrier(false);
+        this._pushed = null;
         this._run.dispose();
         this._run = null;
         this.enabled = false;
@@ -159,6 +162,8 @@ export class Hiding {
 
     _show(shown, immediate = false) {
         this._shown = shown;
+        if (!shown || !this._letGo)
+            this._setBarrier(!shown);
         if (shown)
             this._setRedirect(true);
         const target = shown ? 0 : 1;
@@ -235,7 +240,11 @@ export class Hiding {
         const pressure = o.get('intellihide-use-pressure') &&
             (global.backend.capabilities & Meta.BackendCapabilities.BARRIERS) !== 0;
         if (pressure)
-            this._addBarrier(run, onEdge, ask);
+            this._pushed = () => this._makeBarrier(onEdge, ask);
+        const atLine = (x, y) => Math.abs({
+            TOP: y - view.monitor.y, BOTTOM: y - view.monitor.y - view.monitor.height,
+            LEFT: x - view.monitor.x, RIGHT: x - view.monitor.x - view.monitor.width,
+        }[view.edge]) <= 2;
 
         run.connect(global.backend.get_cursor_tracker(), 'position-invalidated', () => {
             const [x, y, state] = global.get_pointer();
@@ -250,7 +259,10 @@ export class Hiding {
                     this._pointer = on;
                     this.check();
                 }
-            } else if (!pressure) {
+            } else if (pressure) {
+                if (!this._barrier && !(state & Clutter.ModifierType.BUTTON1_MASK) && !atLine(x, y))
+                    this._setBarrier(true);
+            } else {
                 if (!onEdge(x, y))
                     wait = run.cancel(wait);
                 else if (!wait)
@@ -259,21 +271,43 @@ export class Hiding {
         });
     }
 
-    _addBarrier(run, onEdge, ask) {
+    // The line the pointer has to push against, while the bar is away. After a push it stays until the bar is out and
+    // the hand has stopped, then it goes: with another screen behind it the pointer can go on there.
+    _setBarrier(on) {
+        this._letGo = this._run.cancel(this._letGo);
+        this._barrier?.dispose();
+        this._barrier = on ? this._pushed?.() ?? null : null;
+    }
+
+    _makeBarrier(onEdge, ask) {
+        const run = new Scope();
         const {view, options: o} = this;
         const m = view.monitor;
         const right = m.x + m.width, bottom = m.y + m.height;
+        // With a screen behind this edge, the line past it is that screen's already: no push there would count.
+        const {monitors} = Main.layoutManager;
+        const lastX = monitors.some(n => n.x === right && n.y < bottom && n.y + n.height > m.y) ? right - 1 : right;
+        const lastY = monitors.some(n => n.y === bottom && n.x < right && n.x + n.width > m.x) ? bottom - 1 : bottom;
         const [x1, y1, x2, y2, direction] = {
-            TOP: [m.x, m.y, right, m.y, 'POSITIVE_Y'], BOTTOM: [m.x, bottom, right, bottom, 'NEGATIVE_Y'],
-            LEFT: [m.x, m.y, m.x, bottom, 'POSITIVE_X'], RIGHT: [right, m.y, right, bottom, 'NEGATIVE_X'],
+            TOP: [m.x, m.y, right, m.y, 'POSITIVE_Y'], BOTTOM: [m.x, lastY, right, lastY, 'NEGATIVE_Y'],
+            LEFT: [m.x, m.y, m.x, bottom, 'POSITIVE_X'], RIGHT: [lastX, m.y, lastX, bottom, 'NEGATIVE_X'],
         }[view.edge];
         const barrier = new Meta.Barrier({backend: global.backend, x1, y1, x2, y2, directions: Meta.BarrierDirection[direction]});
         const pressure = new Layout.PressureBarrier(o.get('intellihide-pressure-threshold'),
-            o.get('intellihide-pressure-time'), Shell.ActionMode.NORMAL);
+            o.get('intellihide-pressure-time'), Shell.ActionMode.ALL);
         pressure.addBarrier(barrier);
         const id = pressure.connect('trigger', () => {
             const [x, y, state] = global.get_pointer();
-            if ((state & Clutter.ModifierType.BUTTON1_MASK) && !view.bar.fileDrag.active)
+            // A window being dragged, a game that fills the screen, an open menu: no bar, and nothing in the way.
+            const comes = Main.actionMode === Shell.ActionMode.NORMAL &&
+                (!(state & Clutter.ModifierType.BUTTON1_MASK) || view.bar.fileDrag.active) &&
+                (!m.inFullscreen || o.get('intellihide-show-in-fullscreen'));
+            this._letGo = this._run.cancel(this._letGo);
+            this._letGo = this._run.timeout(comes ? o.get('intellihide-reveal-delay') + PUSH_MS : 0, () => {
+                this._letGo = 0;
+                this._setBarrier(false);
+            });
+            if (!comes)
                 return;
             const at = {x: Math.max(m.x, Math.min(right - 1, x)), y: Math.max(m.y, Math.min(bottom - 1, y))};
             if (onEdge(at.x, at.y))
@@ -284,6 +318,7 @@ export class Hiding {
             pressure.destroy();
             barrier.destroy();
         });
+        return run;
     }
 
     // ---- what others ask for ----------------------------------------------

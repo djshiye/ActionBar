@@ -127,6 +127,45 @@ export function numberRow({title, subtitle = '', min, max, step = 1, digits = 0,
     return {row, set};
 }
 
+/** The same with a slider, for something to try out by eye. */
+export function sliderRow({title, subtitle = '', min, max, step = 1, unit = ''}, onChange) {
+    const row = actionRow(title, subtitle);
+    const adjustment = new Gtk.Adjustment({lower: min, upper: max, step_increment: step, page_increment: step * 5});
+    const scale = new Gtk.Scale({
+        adjustment, digits: 0, draw_value: true, value_pos: Gtk.PositionType.RIGHT, width_request: 240,
+        valign: Gtk.Align.CENTER,
+    });
+    scale.set_format_value_func((_s, value) => `${Math.round(value)}${unit}`);
+    // Scrolling the page must not change a setting on the way.
+    const controllers = scale.observe_controllers();
+    for (let i = 0; i < controllers.get_n_items(); i++) {
+        const controller = controllers.get_item(i);
+        if (controller instanceof Gtk.EventControllerScroll)
+            controller.propagation_phase = Gtk.PropagationPhase.NONE;
+    }
+    label(scale, title);
+    row.add_suffix(scale);
+    let showing = false, shown;
+    scale.connect('value-changed', () => {
+        const value = Math.min(max, min + Math.round((scale.get_value() - min) / step) * step);
+        if (showing || value === shown)
+            return;
+        shown = value;
+        onChange(value);
+    });
+    const set = value => {
+        showing = true;
+        shown = value;
+        adjustment.lower = Math.min(min, value);
+        adjustment.upper = Math.max(max, value);
+        // Not under the hand that is moving it.
+        if (Math.abs(scale.get_value() - value) >= step)
+            scale.set_value(value);
+        showing = false;
+    };
+    return {row, set};
+}
+
 /**
  * A number setting (integer or decimal). `factor` turns a stored 0.8 into a shown 80, `offset` a stored 1 into a
  * shown 0 when it is 1.

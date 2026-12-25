@@ -8,12 +8,23 @@ import * as Layout from 'resource:///org/gnome/shell/ui/layout.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {ControlsState} from 'resource:///org/gnome/shell/ui/overviewControls.js';
 import {Workspace} from 'resource:///org/gnome/shell/ui/workspace.js';
-import {WorkspacesDisplay, WorkspacesView} from 'resource:///org/gnome/shell/ui/workspacesView.js';
+import {SecondaryMonitorDisplay, WorkspacesDisplay, WorkspacesView} from 'resource:///org/gnome/shell/ui/workspacesView.js';
 
 import {giveBackStart, startOnDesktop} from '../shared/login.js';
 import {Scope} from '../shared/scope.js';
 
 const CHANGED_KEY = 'changed-start-in-overview';
+const WIDEST = 0.92;        // of the room for the desktop in the overview: as much as GNOME uses without a bar
+
+// GNOME makes the desktop as high as `box`. Beside a bar at the side it could get too wide for what is left there.
+function fitWide(box, ratio) {
+    const [width, height] = box.get_size();
+    const most = Math.round(width * WIDEST / ratio);
+    if (height > most) {
+        box.y1 += Math.round((height - most) / 2);
+        box.y2 = box.y1 + most;
+    }
+}
 
 export class Overview {
     constructor(bar) {
@@ -21,6 +32,7 @@ export class Overview {
         this.options = bar.options;
         this.scope = new Scope();
         this._inject = new InjectionManager();
+        this._left = 0;         // the room it leaves for a bar at the left
         const {scope, options} = this;
 
         this._controls = Main.overview._overview._controls;
@@ -63,6 +75,21 @@ export class Overview {
         this._controls._thumbnailsBox.setMonitorIndex(index);
         this._controls.layout_manager._updateWorkAreaBox();
         this.update();
+    }
+
+    /** The grid of all apps on this bar's screen, also when the overview is open on another one. */
+    showApps(view) {
+        if (Main.overview.visible && this.screen !== view.screen.index) {
+            Main.overview.connectObject('hidden', () => {
+                Main.overview.disconnectObject(this);
+                this.showOn(view);
+                Main.overview.showApps();
+            }, this);
+            Main.overview.hide();
+            return;
+        }
+        this.showOn(view);
+        Main.overview.showApps();
     }
 
     /** The screen the overview is on, or comes up on. */
@@ -118,23 +145,45 @@ export class Overview {
         // The desktop itself, which the animation starts from, has no such room.
         this._inject.overrideMethod(prototype, '_computeWorkspacesBoxForState', original => function (state, ...args) {
             const box = original.call(this, state, ...args);
-            if (state === ControlsState.HIDDEN && this._actionbarRoom)
-                box.set_origin(box.x1, box.y1 - this._actionbarRoom);
+            if (state === ControlsState.HIDDEN)
+                box.set_origin(box.x1 - overview._left, box.y1 - (this._actionbarRoom ?? 0));
+            else if (state === ControlsState.WINDOW_PICKER && overview._beside)
+                fitWide(box, this._workAreaBox.get_width() / this._workAreaBox.get_height());
             return box;
         });
         const {layout_manager: layout} = this._controls;
         this.scope.add(() => layout._updateWorkAreaBox());
+        // The desktops shown on the other screens.
+        this._inject.overrideMethod(SecondaryMonitorDisplay.prototype, '_getWorkspacesBoxForState', original => function (state, ...args) {
+            const box = original.call(this, state, ...args);
+            const view = overview.bar.views?.find(v => v.screen.index === this._monitorIndex);
+            if (state === ControlsState.HIDDEN || !view?.hiding?.enabled || !view.geometry)
+                return box;
+            const {width, height} = view.geometry.strip;
+            const {TOP = 0, BOTTOM = 0, LEFT = 0, RIGHT = 0} = {[view.edge]: view.vertical ? width : height};
+            box.x1 += LEFT;
+            box.x2 -= RIGHT;
+            box.y1 += TOP;
+            box.y2 -= BOTTOM;
+            if (view.vertical)
+                fitWide(box, view.monitor.width / view.monitor.height);
+            return box;
+        });
     }
 
     // ---- the row of apps, and room for the bar ----------------------------
 
     update() {
         this._showDash(this.options.get('stockgs-keep-dash'));
-        // GNOME leaves room for a bar at the top by itself, but not for one at the bottom.
+        // GNOME leaves room for a bar at the top by itself, but not for one at another edge.
         const view = this.bar.views.find(v => v.screen.index === this.screen);
         // As a style: GNOME sets an actor's margins from its style each time that changes.
-        this._controls.style = view?.edge === 'BOTTOM'
-            ? `${this._style ?? ''} margin-bottom: ${view.geometry.strip.height / view.scale}px;` : this._style;
+        const {width, height} = view?.geometry.strip ?? {};
+        const room = {BOTTOM: height, LEFT: width, RIGHT: width}[view?.edge];
+        this._left = view?.edge === 'LEFT' ? width : 0;
+        this._beside = Boolean(view?.vertical);
+        this._controls.style = room
+            ? `${this._style ?? ''} margin-${view.edge.toLowerCase()}: ${room / view.scale}px;` : this._style;
         this._controls.layout_manager._updateWorkAreaBox();
     }
 

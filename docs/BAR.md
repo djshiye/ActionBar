@@ -48,8 +48,8 @@ its own tests, has extra settings and functions; code that relies on one of them
 
 | Check | Screens | What it is about |
 |---|---|---|
-| `clicks`, `keys`, `numbers`, `dragging`, `pinning`, `titles`, `previews`, `previews-more`, `hiding`, `hiding-more`, `edges`, `looks`, `guests` | any | what a person does with the bar, and how it looks |
-| `screens`, `other-screen`, `memory-screens`, `two-screens` | `AB_SCREENS="1920x1080 1280x720"` | a bar on each screen, windows and menus on the right one, the main bar moved, GNOME's own bar kept, bars on different edges |
+| `clicks`, `keys`, `numbers`, `dragging`, `pinning`, `titles`, `previews`, `previews-more`, `hiding`, `hiding-more`, `edges`, `looks`, `guests`, `reported` | any | what a person does with the bar, and how it looks |
+| `screens`, `other-screen`, `memory-screens`, `two-screens`, `reported` | `AB_SCREENS="1920x1080 1280x720"` | a bar on each screen, windows and menus on the right one, the main bar moved, GNOME's own bar kept, bars on different edges |
 | `scale-125` | two, `AB_SCALE=1.25` | every edge, menus, previews, hiding and switching off at 125 % |
 | `neighbours` | any | settings that stay for the session, and word to other extensions when the bar comes or goes |
 | `memory`, `memory-states`, `memory-rules`, `extension-menu`, `tweaks-*` | any | the other three parts |
@@ -63,6 +63,7 @@ repository, break the line in the copy, and run the check from there.
 
 ## Not tested
 
-- Scrolling to change the volume: the container has no sound.
-- How hard the pointer has to push at the edge (`intellihide-use-pressure`): needs a real mouse.
+- How a push at the edge (`intellihide-use-pressure`) feels with a real mouse; `reported` checks that it works.
+- The volume with a real sound card: `reported` uses a stand-in. With `pipewire`, `wireplumber` and `pipewire-pulse`
+  started in the container and a `module-null-sink`, scrolling works there too.
 - Screens with different scaling side by side.

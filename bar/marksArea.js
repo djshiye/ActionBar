@@ -57,6 +57,20 @@ export const MarksArea = GObject.registerClass(class ActionBarMarks extends St.D
         this.queue_repaint();
     }
 
+    /** The icon is in the middle of a wide button, and the marks go there too. */
+    setCentered(centered) {
+        if (centered === Boolean(this._centered))
+            return;
+        this._centered = centered;
+        this.queue_repaint();
+    }
+
+    /** A progress bar is at the lower edge, where the marks usually are. */
+    makeWay(on) {
+        this._away = on;
+        this.queue_repaint();
+    }
+
     _colors() {
         const o = this._options;
         const n = Math.max(1, Math.min(4, this._windows));
@@ -93,10 +107,12 @@ export const MarksArea = GObject.registerClass(class ActionBarMarks extends St.D
         const [width, height] = this.get_surface_size();
         const s = St.ThemeContext.get_for_stage(global.stage).scale_factor;
         const edge = o.get('dot-position');
+        if (this._away && edge === 'BOTTOM')
+            return;
         const vertical = isVertical(edge);
         const size = o.get('dot-size') * s;
         // Under a title, small marks stay with the icon they belong to; a line runs along the whole button.
-        const short = !vertical && this.iconLength && this.iconLength < width ? this.iconLength : 0;
+        const short = !vertical && !this._centered && this.iconLength && this.iconLength < width ? this.iconLength : 0;
         const mirrored = short && this.get_text_direction() === Clutter.TextDirection.RTL;
         const focus = this._focus.value;
         const on = o.get('dot-style-focused'), off = o.get('dot-style-unfocused');

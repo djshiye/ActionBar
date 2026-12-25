@@ -41,10 +41,6 @@ export function previewsPage(ctx) {
     const title = onlyWithPreviews(group(result, 'Titles'));
     title.add(switchRow(ctx, 'window-preview-show-title', 'Show window titles'));
     const places = [['TOP', 'Above the preview'], ['BOTTOM', 'Below the preview']];
-    // The stored key also knows LEFT and RIGHT; offer them only to someone who has them.
-    const stored = settings.get_string('window-preview-title-position');
-    if (stored === 'LEFT' || stored === 'RIGHT')
-        places.push([stored, stored === 'LEFT' ? 'Left' : 'Right']);
     title.add(comboRow(ctx, 'window-preview-title-position', 'Title and close button', places));
     title.add(switchRow(ctx, 'window-preview-manual-styling', 'Your own title style'));
     const style = expanderRow('Title style');

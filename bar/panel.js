@@ -116,6 +116,9 @@ export class BarPanel {
         if (this._aboveBar)
             this.scope.connect(Main.layoutManager.panelBox, 'notify::height', this._fit);
         this._watchPointer();
+        const {_delegate: before} = this.panel;
+        this.panel._delegate = this.taskbar.emptyBar;
+        this.scope.add(() => (this.panel._delegate = before));
         this.configure();
         this.options.watch(this.scope, LAYOUT_KEYS, this.scope.beforeRedraw(() => this.configure()));
     }

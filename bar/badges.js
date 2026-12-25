@@ -179,9 +179,11 @@ export class Badges {
                 button._container.add_child(button._progress);
             }
             button._progress.set(progress);
+            button._marks.makeWay(true);
         } else if (button._progress) {
             button._progress.destroy();
             button._progress = null;
+            button._marks.makeWay(false);
         }
         const urgent = Boolean(entry?.urgent);
         if (urgent && !button._asked) {
