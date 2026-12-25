@@ -44,9 +44,10 @@ sudo pacman -Syu actionbar
 3. Open the settings with `gnome-extensions prefs actionbar@djshiye.github.io`, from the **Extensions** app, or
    by right-clicking an empty part of the bar and choosing **ActionBar Settings**.
 
-`actionbar-enable` also turns off Dash to Panel, App Icons Taskbar, Just Perfection, Deja Window and Extension List
-if they are on, because ActionBar does their jobs, and it remembers which. The first time ActionBar runs, it brings over the
-settings of Dash to Panel, Just Perfection, Deja Window and Extension List. It only reads them, so they stay as they were.
+`actionbar-enable` also turns off Dash to Panel, App Icons Taskbar, Dash to Dock, Ubuntu Dock, Just Perfection,
+Deja Window and Extension List if they are on, because ActionBar does their jobs, and it remembers which. The first
+time ActionBar runs, it brings over the settings of Dash to Panel, Just Perfection, Deja Window and Extension List. It
+only reads them, so they stay as they were.
 
 ## Update
 

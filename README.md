@@ -92,8 +92,8 @@ sudo pacman -Syu actionbar
 actionbar-enable
 ```
 
-It also turns off Dash to Panel, App Icons Taskbar, Just Perfection, Deja Window and Extension List if they are on,
-because ActionBar does their jobs, and it remembers which. More on updating, removing and installing by hand is in
+It also turns off Dash to Panel, App Icons Taskbar, Dash to Dock, Ubuntu Dock, Just Perfection, Deja Window and
+Extension List if they are on, because ActionBar does their jobs, and it remembers which. More on updating, removing and installing by hand is in
 [docs/INSTALL.md](docs/INSTALL.md).
 
 To remove it, run `actionbar-enable --remove` (it turns those extensions back on), then remove the `actionbar`

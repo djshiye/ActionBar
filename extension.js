@@ -130,11 +130,13 @@ export default class ActionBar extends Extension {
             this._settings.set_strv('parts-waiting', waiting);
     }
 
-    // Extensions that are on, that GNOME is about to turn on, or that are not quite off yet.
+    // Extensions that are on, that GNOME is about to turn on, or that are not quite off yet. The system can have
+    // some of its own that are on without being on the person's list (Ubuntu has its dock there).
     _activeExtensions() {
         const disabled = global.settings.get_strv('disabled-extensions');
         const enabled = global.settings.get_boolean('disable-user-extensions')
             ? [] : global.settings.get_strv('enabled-extensions');
+        enabled.push(...Main.sessionMode.enabledExtensions);
         const RUNNING = [ExtensionState.ACTIVE, ExtensionState.ACTIVATING, ExtensionState.DEACTIVATING];
         return Main.extensionManager.getUuids().filter(uuid =>
             RUNNING.includes(Main.extensionManager.lookup(uuid)?.state) ||

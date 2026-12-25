@@ -6,6 +6,8 @@ export const CONFLICTS = {
     'bar': {
         'dash-to-panel@jderose9.github.com': 'Dash to Panel',
         'aztaskbar@aztaskbar.gitlab.com': 'App Icons Taskbar',
+        'dash-to-dock@micxgx.gmail.com': 'Dash to Dock',
+        'ubuntu-dock@ubuntu.com': 'Ubuntu Dock',
     },
     'desktop-tweaks': {
         'just-perfection-desktop@just-perfection': 'Just Perfection',
