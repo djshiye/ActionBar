@@ -1,0 +1,4 @@
+#!/bin/bash
+# The terminal starts its shell through systemd, which the test desktop does not have: this just runs it.
+while [ $# -gt 0 ]; do case $1 in --) shift; break ;; --working-directory|--unit|-p|-u) shift 2 ;; -*) shift ;; *) break ;; esac; done
+exec "$@"
