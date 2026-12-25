@@ -1,0 +1,156 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * ActionBar's own look. The rules are weaker than a theme's `!important`, and nothing here is set again in code
+ * unless a person changed that setting. */
+
+/* The bar -------------------------------------------------------------- */
+
+#panel.actionbar {
+    background-color: rgba(24, 25, 29, 0.86);
+    background-gradient-direction: none;
+    border: 0 solid transparent;
+    box-shadow: none;
+    padding: 0;
+    transition-duration: 200ms;
+}
+#panel.actionbar-bottom { box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.07); }
+#panel.actionbar-top { box-shadow: inset 0 -1px 0 0 rgba(255, 255, 255, 0.07); }
+#panel.actionbar-left { box-shadow: inset -1px 0 0 0 rgba(255, 255, 255, 0.07); }
+#panel.actionbar-right { box-shadow: inset 1px 0 0 0 rgba(255, 255, 255, 0.07); }
+#panel.actionbar.on-light { background-color: rgba(250, 250, 251, 0.86); }
+#panel.actionbar:overview { background-color: rgba(24, 25, 29, 0.55); }
+#panel.actionbar.on-light:overview { background-color: rgba(250, 250, 251, 0.55); }
+#panel.actionbar-floating { box-shadow: none; }
+/* What a person set by hand is painted by #actionbar-background. */
+#panel.actionbar.actionbar-custom, #panel.actionbar.actionbar-custom:overview {
+    background-color: transparent;
+    box-shadow: none;
+}
+
+#panel.actionbar .panel-button { border-radius: 8px; border: 3px solid transparent; }
+/* GNOME draws the clock's button around .clock, which has the room of a button itself. */
+#panel.actionbar .panel-button.clock-display { -natural-hpadding: 0; -minimum-hpadding: 0; }
+#panel.actionbar .actionbar-vertical { spacing: 6px; }
+#panel.actionbar-left .panel-button, #panel.actionbar-right .panel-button {
+    -natural-hpadding: 4px;
+    -minimum-hpadding: 2px;
+    padding: 6px 0;
+}
+#panel.actionbar .actionbar-vertical-clock { text-align: center; padding: 0; }
+
+/* Corner roundness, in the settings' steps of 4 px. */
+#panel.actionbar-round-1, #panel.actionbar-round-1 .panel-button, #panel.actionbar-round-1 .actionbar-tile { border-radius: 4px; }
+#panel.actionbar-round-2, #panel.actionbar-round-2 .panel-button, #panel.actionbar-round-2 .actionbar-tile { border-radius: 8px; }
+#panel.actionbar-round-3, #panel.actionbar-round-3 .panel-button, #panel.actionbar-round-3 .actionbar-tile { border-radius: 12px; }
+#panel.actionbar-round-4, #panel.actionbar-round-4 .panel-button, #panel.actionbar-round-4 .actionbar-tile { border-radius: 16px; }
+#panel.actionbar-round-5, #panel.actionbar-round-5 .panel-button, #panel.actionbar-round-5 .actionbar-tile { border-radius: 20px; }
+
+/* Apps ----------------------------------------------------------------- */
+
+.actionbar-taskbar { spacing: 0; }
+.actionbar-scroll.overflows, .overflows .actionbar-scroll { -st-hfade-offset: 24px; -st-vfade-offset: 24px; }
+
+.actionbar-task { background-color: transparent; padding: 0; margin: 0; border: none; box-shadow: none; }
+.actionbar-icon { padding: 0; margin: 0; background-color: transparent; border: none; }
+.actionbar-tile { border-radius: 8px; background-color: transparent; transition-duration: 140ms; }
+
+.focus-on .actionbar-task.focused .actionbar-tile,
+.actionbar-show-apps.focused .actionbar-tile { background-color: rgba(255, 255, 255, 0.10); }
+.hover-on .actionbar-task:hover .actionbar-tile,
+.hover-on .actionbar-task:focus .actionbar-tile,
+.actionbar-show-apps:hover .actionbar-tile,
+.actionbar-show-apps:focus .actionbar-tile { background-color: rgba(255, 255, 255, 0.13); }
+.hover-on .actionbar-task:active .actionbar-tile,
+.actionbar-show-apps:active .actionbar-tile { background-color: rgba(255, 255, 255, 0.20); }
+.actionbar-task.urgent .actionbar-tile { background-color: rgba(255, 190, 90, 0.28); }
+
+.on-light .focus-on .actionbar-task.focused .actionbar-tile,
+.on-light .actionbar-show-apps.focused .actionbar-tile { background-color: rgba(0, 0, 0, 0.08); }
+.on-light .hover-on .actionbar-task:hover .actionbar-tile,
+.on-light .hover-on .actionbar-task:focus .actionbar-tile,
+.on-light .actionbar-show-apps:hover .actionbar-tile,
+.on-light .actionbar-show-apps:focus .actionbar-tile { background-color: rgba(0, 0, 0, 0.10); }
+.on-light .hover-on .actionbar-task:active .actionbar-tile,
+.on-light .actionbar-show-apps:active .actionbar-tile { background-color: rgba(0, 0, 0, 0.16); }
+
+/* Another extension (Everglass) draws the highlight under the pointer. */
+.actionbar-taskbar.glides .actionbar-task:hover .actionbar-tile { background-color: transparent; }
+
+.actionbar-marks { color: -st-accent-color; -actionbar-quiet-color: rgba(255, 255, 255, 0.55); }
+.on-light .actionbar-marks { -actionbar-quiet-color: rgba(0, 0, 0, 0.45); }
+
+.actionbar-title { padding-left: 8px; font-weight: normal; }
+.actionbar-title.minimized { color: rgba(255, 255, 255, 0.6); }
+.on-light .actionbar-title.minimized { color: rgba(0, 0, 0, 0.5); }
+.actionbar-gap { margin: 6px 2px; border-radius: 8px; background-color: rgba(255, 255, 255, 0.12); }
+
+.actionbar-badge {
+    background-color: -st-accent-color;
+    color: -st-accent-fg-color;
+    font-size: 10px;
+    font-weight: bold;
+    border-radius: 8px;
+    min-width: 10px;
+    height: 16px;
+    padding: 0 3px;
+    margin: 1px;
+    text-align: center;
+}
+.actionbar-progress {
+    height: 4px;
+    margin: 0 6px 5px 6px;
+    border-radius: 2px;
+    background-color: rgba(0, 0, 0, 0.55);
+}
+.actionbar-progress-fill { border-radius: 2px; background-color: -st-accent-color; }
+.actionbar-number {
+    background-color: rgba(0, 0, 0, 0.78);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: bold;
+    border-radius: 6px;
+    min-width: 16px;
+    height: 18px;
+    margin: 1px;
+    text-align: center;
+}
+
+/* Show Apps and Show Desktop ------------------------------------------- */
+
+.actionbar-desktop { background-color: transparent; transition-duration: 140ms; }
+.actionbar-desktop:hover, .actionbar-desktop:focus { background-color: rgba(255, 255, 255, 0.14); }
+.actionbar-desktop:active { background-color: rgba(255, 255, 255, 0.24); }
+.actionbar-desktop-line { background-color: rgba(255, 255, 255, 0.12); }
+.on-light .actionbar-desktop:hover, .on-light .actionbar-desktop:focus { background-color: rgba(0, 0, 0, 0.10); }
+.on-light .actionbar-desktop:active { background-color: rgba(0, 0, 0, 0.18); }
+.on-light .actionbar-desktop-line { background-color: rgba(0, 0, 0, 0.12); }
+
+/* Window previews ------------------------------------------------------ */
+
+.popup-menu-content.actionbar-preview-menu { padding: 6px; margin: 0; border-radius: 16px; }
+.actionbar-preview-list { spacing: 4px; }
+.actionbar-preview { border-radius: 11px; background-color: transparent; transition-duration: 120ms; }
+.actionbar-preview:hover, .actionbar-preview:focus { background-color: rgba(128, 128, 128, 0.24); }
+.actionbar-preview:active { background-color: rgba(128, 128, 128, 0.36); }
+.actionbar-preview-header { spacing: 7px; padding: 1px 0 7px 2px; }
+.actionbar-preview-title { font-size: 13px; font-weight: 500; }
+.actionbar-preview-close {
+    width: 22px;
+    height: 22px;
+    border-radius: 11px;
+    background-color: transparent;
+    color: transparent;
+    transition-duration: 100ms;
+}
+.actionbar-preview-close StIcon { icon-size: 14px; }
+.actionbar-preview-close:shown { color: inherit; background-color: rgba(128, 128, 128, 0.22); }
+.actionbar-preview-close:hover, .actionbar-preview-close:focus { background-color: #c0392b; color: #ffffff; }
+
+/* Desktop tweaks ------------------------------------------------------- */
+
+.actionbar-no-dash-separator #dash .dash-separator { width: 0; margin: 0; background-color: transparent; }
+.actionbar-no-dash-dots #dash .app-grid-running-dot { background-color: transparent; }
+.actionbar-accent-icons StIcon { color: -st-accent-color; }
+.actionbar-softer .switcher-list .item-box { border-radius: 10px; }
+.actionbar-softer .workspace-switcher-container { padding: 4px; }
+.actionbar-softer .osd-window { border-radius: 14px; padding: 12px 18px; }
+.actionbar-softer .tile-preview { border-radius: 8px; border-width: 1px; }

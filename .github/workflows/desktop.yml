@@ -1,0 +1,69 @@
+# ActionBar in a real GNOME, as Fedora ships it, with everything a person does with it (tests/desktop, docs/BAR.md).
+# The desktop is a container with no network. Its image is about 3.5 GB to fetch, so this runs before a release (the
+# Release workflow calls it), by hand, and for a pull request that changes the test desktop itself. For everyday work
+# run the same commands on your own computer.
+name: Desktop
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/desktop.yml"
+      - "tests/desktop/Dockerfile.fedora"
+      - "tests/desktop/container/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  fedora:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1 (first with SHA-256 repository support: v6.0.3)
+
+      - name: Room for the desktop, and what builds the extension
+        # The image needs about 15 GB while it is unpacked. These folders are big and nothing here uses them.
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          command -v glib-compile-schemas >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq libglib2.0-bin; }
+          df -h /
+
+      - name: Build the desktop
+        run: docker build -q -t actionbar-fedora -f tests/desktop/Dockerfile.fedora tests/desktop
+
+      - name: One screen
+        run: |
+          tests/desktop/desktop.sh start
+          tests/desktop/desktop.sh check clicks keys dragging previews hiding edges looks guests neighbours \
+              memory memory-states tweaks-behaviour tweaks-menus tweaks-overview tweaks-topbar restore-deep zz-cleanup
+          tests/desktop/desktop.sh import
+          tests/desktop/desktop.sh stop
+
+      - name: Two screens
+        env:
+          AB_SCREENS: 1920x1080 1280x720
+        run: |
+          tests/desktop/desktop.sh start
+          tests/desktop/desktop.sh check screens memory-screens two-screens features
+          tests/desktop/desktop.sh stop
+
+      - name: Two screens at 125 %
+        env:
+          AB_SCREENS: 1920x1080 1280x720
+          AB_SCALE: "1.25"
+        run: |
+          tests/desktop/desktop.sh start
+          tests/desktop/desktop.sh check scale-125
+          tests/desktop/desktop.sh stop
+
+      - name: What GNOME wrote, when a check failed
+        if: failure()
+        run: tests/desktop/desktop.sh log

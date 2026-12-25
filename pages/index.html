@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f2ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0a1b" media="(prefers-color-scheme: dark)">
+<title>ActionBar</title>
+<meta name="description" content="One bar for your apps, windows and system menus. For GNOME 51 on Fedora, Ubuntu, Debian and Arch Linux.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="sky" aria-hidden="true"></div>
+
+<a class="skip" href="#install">Skip to install</a>
+
+<header class="bar">
+  <nav class="glass bar-inner" aria-label="Main">
+    <a class="brand" href="#top"><img src="icon.svg" alt="" width="28" height="28"><span>ActionBar</span></a>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="#screenshots">Screenshots</a>
+      <a href="#install">Install</a>
+      <a class="gh" href="https://github.com/djshiye/ActionBar" aria-label="ActionBar on GitHub">
+        <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        <span>GitHub</span>
+      </a>
+    </div>
+  </nav>
+</header>
+
+<main id="top">
+
+<section class="hero wrap">
+  <img class="hero-icon" src="icon.svg" alt="" width="96" height="96">
+  <h1>One bar for your apps,<br><span class="shine">windows and system menus.</span></h1>
+  <p class="lede">ActionBar is a bar for GNOME with live window previews, desktop tweaks and windows that come back
+    where you left them.</p>
+  <div class="cta">
+    <a class="btn primary" href="#install">Install</a>
+    <a class="btn" href="https://github.com/djshiye/ActionBar">View on GitHub</a>
+  </div>
+  <ul class="chips" aria-label="Works on">
+    <li>Fedora</li>
+    <li>Ubuntu and Debian</li>
+    <li>Arch Linux</li>
+    <li>GNOME 51</li>
+  </ul>
+  <p class="meta">Version @VERSION@ · Free and open source (GPL-2.0-or-later)</p>
+</section>
+
+<section id="screenshots" class="wrap shots" aria-label="Video and screenshots">
+  <figure class="glass frame wide">
+    <video src="media/demo.mp4" poster="media/demo-poster.jpg" width="1920" height="1080"
+      autoplay muted loop playsinline preload="metadata" controls
+      aria-label="ActionBar in use: live window previews, moving an app along the bar, the bar on all four edges and as a floating bar, and a window coming back where it was"></video>
+  </figure>
+  <figure class="glass frame">
+    <img src="screenshots/light.webp" alt="The same desktop in the light style: the bar and the previews are light too" width="1920" height="1080" loading="lazy">
+    <figcaption>Light style</figcaption>
+  </figure>
+  <figure class="glass frame">
+    <img src="screenshots/settings.webp" alt="The settings window: a small picture of the screen, then screen edge, thickness and length" width="1720" height="1320" loading="lazy">
+    <figcaption>Settings</figcaption>
+  </figure>
+</section>
+
+<section id="features" class="wrap section">
+  <h2>Everything in one bar</h2>
+  <p class="sub">The bar, desktop tweaks and window memory each have their own switch. It sits well beside
+    <a href="https://github.com/djshiye/fedora-glass">Everglass</a>, <a href="https://github.com/djshiye/spawn">Spawn</a> and
+    <a href="https://github.com/djshiye/trayicons">Tray Icons</a>, and will be part of <a href="https://github.com/djshiye/Elite">Elite</a>.</p>
+  <div class="cards">
+    <article class="glass card">
+      <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18M7 17.5h.01M11 17.5h.01"/></svg></div>
+      <h3>Put it where you like</h3>
+      <p>Any screen edge, one screen or all of them, with its own size, length and order on each. It can hide when you don&#8217;t need it.</p>
+    </article>
+    <article class="glass card">
+      <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="9" height="8" rx="1.5"/><rect x="13" y="5" width="9" height="8" rx="1.5"/><path d="M4 18h16"/></svg></div>
+      <h3>See your windows</h3>
+      <p>Point at an app for live previews and peek at a window. Group by app or show titles, with badges and progress on the icons.</p>
+    </article>
+    <article class="glass card">
+      <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></div>
+      <h3>Tweak your desktop</h3>
+      <p>Show, hide or move parts of GNOME. Open apps with Super and a number key, or right-click for menus.</p>
+    </article>
+    <article class="glass card">
+      <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="12" rx="2"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.500V5a1.5 1.5 0 0 1 1.5-1.5H15A1.5 1.5 0 0 1 16.500 5"/><path d="M8 12h13"/></svg></div>
+      <h3>Windows stay put</h3>
+      <p>Window memory opens windows at the size and place you left them.</p>
+    </article>
+    <article class="glass card">
+      <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></div>
+      <h3>Easy to move in</h3>
+      <p>Takes over from Dash to Panel, Just Perfection and Deja Window, and brings their settings along the first time. It only reads them.</p>
+    </article>
+    <article class="glass card">
+      <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.500-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+      <h3>Private</h3>
+      <p>No network use. Window memory keeps app names and where their windows were, never window titles.</p>
+    </article>
+  </div>
+</section>
+
+<section id="install" class="wrap section">
+  <h2>Install</h2>
+  <p class="sub">Pick your Linux. ActionBar needs GNOME 51. Each one installs the same extension, and from then on your normal system update brings new versions.
+    The commands check the signing key's fingerprint and refuse any other key.</p>
+  <div class="install">
+    <article class="glass os">
+      <h3>Fedora</h3>
+      <p>Updates: <code>sudo dnf upgrade</code></p>
+<pre><code>k=$(mktemp) &amp;&amp; curl -fsSLo "$k" https://djshiye.github.io/ActionBar/RPM-GPG-KEY-actionbar &amp;&amp;
+{ [ "$(gpg --show-keys --with-colons "$k" | awk -F: '$1 == "pub" { getline; print $10 }')" = D49A308168257FDBF9D5AE14BD1AC1C6F56A7252 ] || { echo "Stopped: not the ActionBar key."; false; }; } &amp;&amp;
+sudo install -Dm644 "$k" /etc/pki/rpm-gpg/RPM-GPG-KEY-actionbar &amp;&amp; sudo rpm --import "$k" &amp;&amp;
+printf '[actionbar-setup]\nname=ActionBar\nbaseurl=https://djshiye.github.io/ActionBar/rpms/\nincludepkgs=actionbar\ngpgcheck=1\nrepo_gpgcheck=1\ngpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-actionbar\nmetadata_expire=1h\n' | sudo tee /etc/yum.repos.d/actionbar-setup.repo &gt;/dev/null &amp;&amp;
+sudo dnf install actionbar
+sudo rm -f /etc/yum.repos.d/actionbar-setup.repo</code></pre>
+    </article>
+    <article class="glass os">
+      <h3>Ubuntu and Debian</h3>
+      <p>Updates: <code>sudo apt update &amp;&amp; sudo apt upgrade</code></p>
+<pre><code>k=$(mktemp) &amp;&amp; wget -qO "$k" https://djshiye.github.io/ActionBar/RPM-GPG-KEY-actionbar &amp;&amp;
+{ [ "$(gpg --show-keys --with-colons "$k" | awk -F: '$1 == "pub" { getline; print $10 }')" = D49A308168257FDBF9D5AE14BD1AC1C6F56A7252 ] || { echo "Stopped: not the ActionBar key."; false; }; } &amp;&amp;
+sudo install -Dm644 "$k" /usr/share/keyrings/actionbar.asc &amp;&amp;
+printf 'Types: deb\nURIs: https://djshiye.github.io/ActionBar/apt/\nSuites: ./\nSigned-By: /usr/share/keyrings/actionbar.asc\n' | sudo tee /etc/apt/sources.list.d/actionbar-setup.sources &gt;/dev/null &amp;&amp;
+sudo apt update &amp;&amp; sudo apt install actionbar
+sudo rm -f /etc/apt/sources.list.d/actionbar-setup.sources</code></pre>
+    </article>
+    <article class="glass os">
+      <h3>Arch Linux</h3>
+      <p>Updates: <code>sudo pacman -Syu</code></p>
+<pre><code>k=$(mktemp) &amp;&amp; curl -fsSLo "$k" https://djshiye.github.io/ActionBar/RPM-GPG-KEY-actionbar &amp;&amp;
+{ [ "$(gpg --show-keys --with-colons "$k" | awk -F: '$1 == "pub" { getline; print $10 }')" = D49A308168257FDBF9D5AE14BD1AC1C6F56A7252 ] || { echo "Stopped: not the ActionBar key."; false; }; } &amp;&amp;
+sudo pacman-key --add "$k" &amp;&amp;
+sudo pacman-key --lsign-key D49A308168257FDBF9D5AE14BD1AC1C6F56A7252 &amp;&amp;
+{ grep -q '^\[actionbar\]' /etc/pacman.conf || printf '\n[actionbar]\nSigLevel = Required DatabaseRequired\nServer = https://djshiye.github.io/ActionBar/arch\n' | sudo tee -a /etc/pacman.conf &gt;/dev/null; } &amp;&amp;
+sudo pacman -Syu actionbar</code></pre>
+    </article>
+  </div>
+  <ol class="glass steps">
+    <li>Run <code>actionbar-enable</code> as yourself (not with <code>sudo</code>). It turns off Dash to Panel,
+      App Icons Taskbar, Just Perfection and Deja Window if they are on, and remembers which.</li>
+    <li>Log out and back in. The bar appears.</li>
+    <li>Right-click an empty part of the bar and choose <strong>ActionBar Settings</strong>, or run
+      <code>gnome-extensions prefs actionbar@djshiye.github.io</code>.</li>
+  </ol>
+  <p class="note">Every package and repository index is signed with the maintainer's own OpenPGP key,
+    fingerprint <code>D49A 3081 6825 7FDB F9D5 AE14 BD1A C1C6 F56A 7252</code>.
+    More on <a href="https://github.com/djshiye/ActionBar/blob/main/docs/INSTALL.md">installing, updating and removing</a>
+    and on <a href="https://github.com/djshiye/ActionBar/blob/main/docs/SIGNING.md">how the signing works</a>.</p>
+  <p class="note">ActionBar follows the behaviour of Dash to Panel, Just Perfection and Deja Window.
+    No code is copied from them.</p>
+</section>
+
+</main>
+
+<footer class="wrap">
+  <p>ActionBar @VERSION@ · <a href="https://github.com/djshiye/ActionBar">Source on GitHub</a> ·
+    <a href="https://github.com/djshiye/ActionBar/releases">Releases</a> ·
+    <a href="https://github.com/djshiye/ActionBar/blob/main/docs/INSTALL.md">Docs</a></p>
+</footer>
+
+</body>
+</html>

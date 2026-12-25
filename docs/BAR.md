@@ -1,0 +1,67 @@
+# ActionBar — Bar (`bar/`)
+
+This document explains what ActionBar's bar (`bar/`) does, how to test every part of it on GNOME Shell 51, and an honest list of confirmed bugs and testing gaps.
+
+## What the bar does
+
+`bar/` replaces Dash to Panel for GNOME Shell 51 under schema `org.gnome.shell.extensions.actionbar` (`/org/gnome/shell/extensions/actionbar/`). `extension.js` creates `new Bar(settings, host)` and calls `enable()` / `disable()`, catching errors so a failure in `bar/` does not bring down the rest of the extension.
+
+### Core architecture
+
+| Area | Files | Responsibility |
+|---|---|---|
+| Lifecycle & coordination | `bar/index.js`, `bar/options.js`, `shared/screens.js`, `bar/compat.js` | Builds one `BarPanel` per enabled monitor, watches settings/monitors/session-mode, wraps `PopupMenu.prototype.open` for arrow orientation and intellihide awareness, and publishes `global.actionBar` and `global.dashToPanel` compatibility handles. |
+| Panel & multi-monitor | `bar/panel.js`, `bar/layout.js`, `bar/mirror.js`, `bar/verticalClock.js`, `bar/tray.js` | Moves GNOME's `Main.panel` into the primary `BarPanel` (or creates an independent `SidePanel` when `stockgs-keep-top-panel` is on or for secondary monitors), places bars on `BOTTOM`/`TOP`/`LEFT`/`RIGHT` with struts, floating margins, and auto/custom lengths, shows `dateMenu`/`quickSettings`/`activities` on secondary monitors via `MirrorButton` (a live picture, or their texts and icons once more where one bar stands and the other lies), puts the clock's parts below each other on `LEFT`/`RIGHT`, and adjusts tray spacing/icon sizing. |
+| Taskbar & window buttons | `bar/taskbar.js`, `bar/task.js`, `bar/items.js`, `bar/apps.js`, `bar/hoverAnimation.js`, `bar/hoverShape.js` | Renders pinned favorites and running apps (grouped per app or ungrouped per window with titles), manages monitor/workspace isolation, drag-to-reorder and drag-to-pin, running indicator dots/bars (`marksArea.js`, `marks.js`), `icon_geometry` minimize targets, scroll overflow, and dock-style hover magnification. |
+| Window previews & peek | `bar/previews.js`, `bar/previewSize.js`, `bar/peek.js` | Shows live Clutter window thumbnails on hover/click with close/minimize/maximize buttons, drag-to-reorder windows within a group, scroll/middle-click actions, and live window peek (fading other windows out while hovering a preview). |
+| Auto-hide / intellihide | `bar/hiding.js`, `bar/windows.js` | Slides the bar out on window overlap (`ALL_WINDOWS`, `FOCUSED_WINDOWS`, `MAXIMIZED_WINDOWS`) or unconditionally, reveals via edge hover, pressure barrier, keyboard toggle, overview, or open menus, and supports `intellihide-only-secondary` and `intellihide-use-dynamic-start-position`. |
+| Clicks, scroll & menus | `bar/actions.js`, `bar/scroll.js`, `bar/menus.js`, `bar/desktopButton.js`, `bar/showApps.js` | Handles left/middle/shift/ctrl click actions (focus, cycle, minimize, launch, spread, quit, previews), scroll wheel on icons and empty bar space (window cycle, workspace switch, volume), right-click app and bar context menus (including custom `context-menu-entries`), Show Desktop button (click + hover peek), and Show Apps button (with Escape-to-desktop handling). |
+| Keyboard shortcuts | `bar/hotkeys.js` | Replaces GNOME's `switch-to-application-1..9` bindings with taskbar-ordered `Super+1..0` (and Shift/Ctrl/keypad variants), adds a number overlay flash shortcut (`shortcut`) and intellihide toggle (`intellihide-key-toggle`), and restores GNOME's bindings on disable. |
+| Overview & startup | `bar/overview.js` | Hides GNOME's built-in dash, adjusts overview search/workspace controls around the bar, provides click-empty-overview-to-exit (`overview-click-to-exit`) and single-app window spread, and starts on the desktop after login (`hide-overview-on-startup`, `shared/login.js`). |
+| Appearance & badges | `bar/style.js`, `bar/color.js`, `bar/iconColor.js`, `bar/badges.js`, `bar/launcherEntry.js` | Applies panel background color, fixed or dynamic transparency (opaque when a window approaches), dominant-color tinting, CSS classes per edge, and Unity `com.canonical.Unity.LauncherEntry` D-Bus badge counts and progress bars. |
+| Dash to Panel import | `bar/importSettings.js`, `bar/menuEntries.js`, `shared/oldSettings.js`, `schemas/org.gnome.shell.extensions.actionbar.old-dash-to-panel.gschema.xml` | One-time migration (`imported` in `extension.js`) reading user-changed keys from `/org/gnome/shell/extensions/dash-to-panel/` via a bundled read-only schema mirror, merging legacy `panel-context-menu-titles`/`commands` into `context-menu-entries`, without requiring Dash to Panel to be installed and without modifying original keys. |
+
+---
+
+## How to test it
+
+```bash
+node --test tests/*/*.test.js                       # rules and numbers, no GNOME needed
+docker build -t actionbar-fedora -f tests/desktop/Dockerfile.fedora tests/desktop
+tests/desktop/desktop.sh start                      # GNOME 51 as Fedora ships it, in a container
+tests/desktop/desktop.sh check                      # everything in tests/desktop/checks
+tests/desktop/desktop.sh check restore-deep         # one of those in tests/bar/checks
+tests/desktop/desktop.sh import                     # taking over Dash to Panel's settings
+tests/desktop/desktop.sh stop
+```
+
+To try the built Fedora package instead of the source, put it into the image. `actionbar-enable` turns it on there:
+
+```bash
+printf 'FROM actionbar-fedora\nCOPY *.rpm /tmp/\nRUN dnf install -y --disablerepo="*" /tmp/*.rpm\n' | docker build -t actionbar-packaged -f - FOLDER_WITH_THE_RPM
+AB_IMAGE=actionbar-packaged tests/desktop/desktop.sh start
+```
+
+The desktop has no network and settings of its own. **Test on Fedora's GNOME.** Ubuntu's, which fedora-glass uses for
+its own tests, has extra settings and functions; code that relies on one of them works there and nowhere else.
+
+| Check | Screens | What it is about |
+|---|---|---|
+| `clicks`, `keys`, `dragging`, `previews`, `hiding`, `edges`, `looks`, `guests` | any | what a person does with the bar, and how it looks |
+| `screens`, `memory-screens`, `two-screens` | `AB_SCREENS="1920x1080 1280x720"` | a bar on each screen, windows and menus on the right one, the main bar moved, GNOME's own bar kept, bars on different edges |
+| `scale-125` | two, `AB_SCALE=1.25` | every edge, menus, previews, hiding and switching off at 125 % |
+| `neighbours` | any | settings that stay for the session, and word to other extensions when the bar comes or goes |
+| `memory`, `memory-states`, `tweaks-*` | any | the other two parts |
+| `features` | two for all of it | Elite's Dash to Panel settings taken over and looked at on the screen, then ungrouped windows, the last button, badges, opacity, Super+Alt |
+| `restore-deep`, `zz-cleanup` | any | ten times on and off, locking, switching off in the middle of things: GNOME is as before, and no timer, handler or window is left changed |
+
+A check is worth having if it fails when the thing it is about is broken. Try that before relying on a new one: copy the
+repository, break the line in the copy, and run the check from there.
+
+`tests/desktop/stack.sh start` makes a desktop with Everglass, Spawn and Tray Icons beside ActionBar, for looking at.
+
+## Not tested
+
+- Scrolling to change the volume: the container has no sound.
+- How hard the pointer has to push at the edge (`intellihide-use-pressure`): needs a real mouse.
+- Screens with different scaling side by side.

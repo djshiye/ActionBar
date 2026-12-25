@@ -1,0 +1,15 @@
+Package: actionbar
+Version: @VERSION@
+Architecture: all
+Maintainer: Dino Klisura <115914552+djshiye@users.noreply.github.com>
+Installed-Size: @SIZE@
+Depends: gnome-shell (>= 51), libglib2.0-bin, gjs, gir1.2-gtk-4.0, gir1.2-adw-1
+Section: gnome
+Priority: optional
+Homepage: https://github.com/djshiye/ActionBar
+Description: One bar for your apps, windows and system menus on GNOME
+ Your apps, windows, clock and system menus on one bar, on any edge of every
+ screen, with window previews, badges and number keys. Also shows, hides and
+ moves parts of GNOME, and opens windows where you left them. Does the jobs of
+ Dash to Panel, Just Perfection and Deja Window, and brings their settings
+ over. Turn it on with the actionbar-enable command, then log out and back in.

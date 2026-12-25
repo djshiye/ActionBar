@@ -1,0 +1,9 @@
+# Only the actionbar package is ever taken from the ActionBar repository,
+# whatever else appears there.
+Package: *
+Pin: origin "djshiye.github.io"
+Pin-Priority: -1
+
+Package: actionbar
+Pin: origin "djshiye.github.io"
+Pin-Priority: 500
