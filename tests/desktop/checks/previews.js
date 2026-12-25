@@ -12,6 +12,16 @@ t.checks(async check => {
         return x >= m.x && y >= m.y && x + w <= m.x + m.width && y + h <= m.y + m.height;
     };
 
+    const colour = async (x, y) => {
+        const [{red, green, blue}] = await new imports.gi.Shell.Screenshot().pick_color(x, y);
+        return [red, green, blue];
+    };
+    // A place in window "a" that "c", which is looked at below, doesn't cover.
+    const [ax, ay, aw, ah] = t.rect('a'), [cx, cy, cw, ch] = t.rect('c');
+    const spot = [[ax + 20, ay + ah - 20], [ax + aw - 20, ay + ah - 20], [ax + 20, ay + 60], [ax + aw - 20, ay + 60]]
+        .find(([x, y]) => x < cx || x > cx + cw || y < cy || y > cy + ch);
+    const behind = await colour(...spot);
+
     await t.over(t.app('One'));
     check('not at once', popup.visible, false);
     check('opens after the delay', await t.until(() => popup.visible, 1500));
@@ -27,6 +37,9 @@ t.checks(async check => {
     await t.wait(900);
     check('stays open under the pointer', popup.visible);
     check('peek shows the window', previews.peek.window?.title, 'c');
+    // The middle of a window is solid and its edges aren't; GNOME paints the two differently.
+    const solid = await colour(...spot);
+    check('the other windows are faded through and through', solid.some((v, i) => Math.abs(v - behind[i]) > 20), true);
     await t.move(960, 300);
     check('closes when the pointer leaves', await t.until(() => !popup.visible, 2500));
     check('and the peek with it', previews.peek.window ?? null, null);

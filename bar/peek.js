@@ -3,10 +3,19 @@
 // The real windows are never touched: a sheet over them shows the wallpaper, a faint copy of the windows and the
 // one window. When the sheet goes, everything is as it was.
 import Clutter from 'gi://Clutter';
+import Meta from 'gi://Meta';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const FADE_MS = 180;
+
+/** One screen's wallpaper once more. Not a clone: GNOME leaves the wallpaper out behind the solid part of windows. */
+function wallpaper({backgroundActor: real, _monitorIndex: monitor}) {
+    const {x, y, width, height} = Main.layoutManager.monitors[monitor];
+    const actor = new Meta.BackgroundActor({meta_display: global.display, monitor, x, y, width, height});
+    actor.content.background = real.content.background;
+    return actor;
+}
 
 export class Peek {
     constructor(previews) {
@@ -49,7 +58,7 @@ export class Peek {
         if (!this._sheet) {
             const {width, height} = global.stage;
             this._sheet = new Clutter.Actor({name: 'actionbar-peek', reactive: false, opacity: 0, width, height});
-            this._sheet.add_child(new Clutter.Clone({source: Main.layoutManager._backgroundGroup}));
+            Main.layoutManager._bgManagers.forEach(manager => this._sheet.add_child(wallpaper(manager)));
             this._sheet.add_child(new Clutter.Clone({
                 source: global.window_group, opacity: this._previews.options.get('peek-mode-opacity'),
             }));
