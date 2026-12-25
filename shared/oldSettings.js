@@ -13,15 +13,29 @@ export function oldSettings(name) {
     return new Gio.Settings({settings_schema: schema});
 }
 
-/** Copies the keys with the same name that a person changed, if the value fits. Everything else keeps its default. */
+/** A text that has to hold a JSON list or object still does. */
+function reads(value, usual) {
+    if (value.get_type_string() !== 's' || !/^[[{]/.test(usual.unpack()))
+        return true;
+    try {
+        return Array.isArray(JSON.parse(value.unpack())) === usual.unpack().startsWith('[');
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Copies the keys with the same name that a person changed there, if the value fits. What they have already set
+ * here stays, and everything else keeps its default.
+ */
 export function copyChanged(old, settings) {
     const own = settings.settings_schema;
     for (const key of old.settings_schema.list_keys()) {
         const value = old.get_user_value(key);
-        if (value === null || !own.has_key(key) || !settings.is_writable(key))
+        if (value === null || !own.has_key(key) || !settings.is_writable(key) || settings.get_user_value(key) !== null)
             continue;
         const target = own.get_key(key);
-        if (target.get_value_type().equal(value.get_type()) && target.range_check(value))
+        if (target.get_value_type().equal(value.get_type()) && target.range_check(value) && reads(value, target.get_default_value()))
             settings.set_value(key, value);
     }
 }

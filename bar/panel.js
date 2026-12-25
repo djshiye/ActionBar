@@ -108,6 +108,8 @@ export class BarPanel {
                 this._fit();
         });
         this.scope.connect(this.panel, 'style-changed', () => this._setMargins());
+        if (this._aboveBar)
+            this.scope.connect(Main.layoutManager.panelBox, 'notify::height', this._fit);
         this._watchPointer();
         this.configure();
         this.options.watch(this.scope, LAYOUT_KEYS, this.scope.beforeRedraw(() => this.configure()));
@@ -179,6 +181,7 @@ export class BarPanel {
             anchor: this.anchor,
             along: options.get('panel-side-margins') * s,
             across: options.get('panel-top-bottom-margins') * s,
+            above: this._aboveBar,
         });
         const {strip, bar} = this.geometry;
         const same = JSON.stringify(this.geometry);
@@ -192,6 +195,12 @@ export class BarPanel {
         this.panel.set_size(bar.width, bar.height);
         this.style?.placed();
         this.bar.placed?.(this);
+    }
+
+    /** The height of GNOME's own bar, where it stays at the top of this screen. */
+    get _aboveBar() {
+        const keeps = this.options.get('stockgs-keep-top-panel') && this.screen.index === Main.layoutManager.primaryIndex;
+        return keeps ? Main.layoutManager.panelBox.get_preferred_height(-1)[1] : 0;
     }
 
     // GNOME resets an actor's margins when its style changes (for the overview, say), so they are set again then.
@@ -224,7 +233,7 @@ export class BarPanel {
             return this.desktopButton;
         if (element in BOXES)
             return this.panel[BOXES[element]];
-        return this.main ? this._take(ROLES[element]) : this.mirrors[element];
+        return this.main ? this._take(ROLES[element]) : this.mirrors[element]?.container;
     }
 
     _setItems() {
@@ -300,7 +309,7 @@ export class BarPanel {
             if (!source)
                 continue;
             const mirror = new MirrorButton(this, source, element);
-            this.mirrors[element] = mirror.container;
+            this.mirrors[element] = mirror;
             this.panel.add_child(mirror.container);
             // Under GNOME's own names, so whoever looks a clock up on this bar finds one.
             this.panel.statusArea[ROLES[element]] = mirror;

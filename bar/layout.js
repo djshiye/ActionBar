@@ -8,18 +8,21 @@ export const isVertical = edge => edge === 'LEFT' || edge === 'RIGHT';
  * The strip of the screen a bar owns, and the bar inside it.
  *
  * o: {edge, size, length (percent, or -1: as long as its content), content (natural length),
- *     anchor, along (margin at the bar's ends), across (margin at its long sides)}, all in stage pixels.
+ *     anchor, along (margin at the bar's ends), across (margin at its long sides),
+ *     above (what another bar takes at the top of the screen)}, all in stage pixels.
  * Returns {strip: {x, y, width, height}, bar: {x, y, width, height} (inside the strip)}.
  */
 export function placeBar(monitor, o) {
     const vertical = isVertical(o.edge);
     const full = vertical ? monitor.height : monitor.width;
-    const thick = Math.min(o.size + 2 * o.across, vertical ? monitor.width : monitor.height);
-    const room = Math.max(1, full - 2 * o.along);
+    const above = o.above ?? 0;
+    const over = o.edge === 'TOP' ? above : 0, before = vertical ? above : 0;
+    const thick = Math.min(o.size + 2 * o.across + over, vertical ? monitor.width : monitor.height);
+    const room = Math.max(1, full - 2 * o.along - before);
     const wanted = o.length === -1 ? Math.ceil(o.content ?? room) : Math.round(room * o.length / 100);
     const long = Math.max(1, Math.min(room, wanted));
     const free = room - long;
-    const start = o.along + (o.anchor === 'START' ? 0 : o.anchor === 'END' ? free : Math.floor(free / 2));
+    const start = before + o.along + (o.anchor === 'START' ? 0 : o.anchor === 'END' ? free : Math.floor(free / 2));
 
     const strip = {
         x: monitor.x + (o.edge === 'RIGHT' ? monitor.width - thick : 0),
@@ -27,10 +30,10 @@ export function placeBar(monitor, o) {
         width: vertical ? thick : full,
         height: vertical ? full : thick,
     };
-    const across = Math.max(1, thick - 2 * o.across);
+    const across = Math.max(1, thick - 2 * o.across - over);
     const bar = vertical
         ? {x: o.across, y: start, width: across, height: long}
-        : {x: start, y: o.across, width: long, height: across};
+        : {x: start, y: over + o.across, width: long, height: across};
     return {strip, bar};
 }
 

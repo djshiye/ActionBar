@@ -18,6 +18,21 @@ import {TaskMenu} from './menus.js';
 const GROW_MS = 200;
 export const SIDES = {TOP: St.Side.TOP, BOTTOM: St.Side.BOTTOM, LEFT: St.Side.LEFT, RIGHT: St.Side.RIGHT};
 
+// As wide as its text, up to the width a person chose.
+const Title = GObject.registerClass(class ActionBarTitle extends St.Label {
+    setWidth(width, fixed) {
+        this._most = width;
+        this._fixed = fixed;
+        this.queue_relayout();
+    }
+
+    vfunc_get_preferred_width(forHeight) {
+        const [, natural] = super.vfunc_get_preferred_width(forHeight);
+        const width = this._fixed ? this._most : Math.min(this._most, natural);
+        return [width, width];
+    }
+});
+
 export const TaskButton = GObject.registerClass(class ActionBarTask extends AppDisplay.AppIcon {
     /** entry: {key, app, window|null, launcher} */
     _init(taskbar, entry) {
@@ -121,18 +136,14 @@ export const TaskButton = GObject.registerClass(class ActionBarTask extends AppD
             return;
         }
         if (!this._title) {
-            this._title = new St.Label({style_class: 'actionbar-title', y_align: Clutter.ActorAlign.CENTER, x_expand: true});
+            this._title = new Title({style_class: 'actionbar-title', y_align: Clutter.ActorAlign.CENTER, x_expand: true});
             this._title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
             this._content.add_child(this._title);
             this.scope.connect(this.window, 'notify::title', () => this._updateTitle(),
                 'notify::minimized', () => this._updateTitle());
         }
         this._updateTitle();
-        const width = o.get('group-apps-label-max-width') * this.view.scale;
-        this._title.min_width_set = false;
-        this._title.width = -1;
-        const natural = this._title.get_preferred_width(-1)[1];
-        this._title.width = o.get('group-apps-use-fixed-width') ? width : Math.min(width, natural);
+        this._title.setWidth(o.get('group-apps-label-max-width') * this.view.scale, o.get('group-apps-use-fixed-width'));
     }
 
     _updateTitle() {

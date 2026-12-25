@@ -82,6 +82,9 @@ export class Bar {
                 menu._boxPointer.updateArrowSide(side);
         }
         this._sides = null;
+        // Minimised windows no longer fly to a bar that is gone.
+        for (const actor of global.get_window_actors())
+            actor.meta_window.set_icon_geometry(null);
         this.options?.destroy();
         forgetIconColors();
         Main.layoutManager._updateHotCorners();
@@ -115,7 +118,7 @@ export class Bar {
                 view.destroy();
             }
         }
-        this.overview.update();
+        this.placed();
         Main.layoutManager._updateHotCorners();
         this._published.set(this.views);
     }
@@ -139,6 +142,15 @@ export class Bar {
     /** A bar moved to another edge or changed its size. */
     placed() {
         this.overview?.update();
+        for (const view of this.views) {
+            for (const mirror of Object.values(view.mirrors ?? {}))
+                mirror.fit();
+        }
+    }
+
+    /** Whether GNOME's own bar stands at the side. */
+    get mainStands() {
+        return this.views?.find(v => v.main)?.vertical ?? false;
     }
 
     emitChanged() {
@@ -194,7 +206,7 @@ export class Bar {
                 if (box && box._userArrowSide !== SIDES[view.edge]) {
                     if (!bar._sides.has(this)) {
                         bar._sides.set(this, box._userArrowSide);
-                        this.connect('destroy', () => bar._sides?.delete(this));
+                        bar.scope.connect(this, 'destroy', () => bar._sides?.delete(this));
                     }
                     box.updateArrowSide(SIDES[view.edge]);
                 }

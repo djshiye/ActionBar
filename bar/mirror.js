@@ -3,9 +3,49 @@
 // picture of them; a click opens the one real menu, right there.
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
+import Pango from 'gi://Pango';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
+
+import {clockLines} from './verticalClock.js';
+
+const {VERTICAL, HORIZONTAL} = Clutter.Orientation, {CENTER} = Clutter.ActorAlign;
+
+// The real thing as it is drawn right now, as large as it is there.
+const Picture = GObject.registerClass(class ActionBarPicture extends Clutter.Clone {
+    _init(view, source) {
+        super._init({source, x_align: CENTER, y_align: CENTER});
+        source.connectObject('notify::size', view.scope.beforeRedraw(() => this.source && this.queue_relayout()), this);
+        this.connect('destroy', () => source.disconnectObject(this));
+    }
+
+    vfunc_get_preferred_width() {
+        return [0, this.source?.width ?? 0];
+    }
+
+    vfunc_get_preferred_height() {
+        return [0, this.source?.height ?? 0];
+    }
+});
+
+/** The same icons and texts once more, in a row or a column. */
+function copyOf(part, orientation) {
+    const [Kind, content] = [[St.Icon, 'gicon'], [St.Label, 'text'], [St.BoxLayout, null]].find(([K]) => part instanceof K) ?? [];
+    if (!Kind)
+        return null;
+    const copy = new Kind({style_class: part.style_class, x_align: CENTER, y_align: CENTER});
+    part.bind_property('visible', copy, 'visible', GObject.BindingFlags.SYNC_CREATE);
+    if (content) {
+        part.bind_property(content, copy, content, GObject.BindingFlags.SYNC_CREATE);
+        return copy;
+    }
+    copy.orientation = orientation;
+    copy[orientation === VERTICAL ? 'add_style_class_name' : 'remove_style_class_name']('actionbar-vertical');
+    for (const child of part.get_children().map(c => copyOf(c, orientation)).filter(Boolean))
+        copy.add_child(child);
+    return copy;
+}
 
 export const MirrorButton = GObject.registerClass(class ActionBarMirror extends PanelMenu.Button {
     _init(view, source, element) {
@@ -15,12 +55,8 @@ export const MirrorButton = GObject.registerClass(class ActionBarMirror extends 
         this.add_style_class_name('actionbar-mirror');
         if (element === 'dateMenu')
             this.add_style_class_name('clock-display');
-        // The picture is only drawn again when the real one changes.
-        this.add_child(new Clutter.Clone({
-            source: source.get_first_child(),
-            x_align: Clutter.ActorAlign.CENTER,
-            y_align: Clutter.ActorAlign.CENTER,
-        }));
+        this._element = element;
+        this.fit();
 
         const click = new Clutter.ClickGesture({recognize_on_press: element !== 'activitiesButton'});
         click.connect('recognize', () => this._activate());
@@ -47,6 +83,48 @@ export const MirrorButton = GObject.registerClass(class ActionBarMirror extends 
         });
     }
 
+    /** Called when a bar moves to another edge. */
+    fit() {
+        const {source, view} = this;
+        const same = view.vertical === view.bar.mainStands;
+        const look = `${same} ${view.vertical}`;
+        if (look === this._look)
+            return;
+        this._look = look;
+        this._shown?.destroy();
+        // A picture is only drawn again when the real one changes. But GNOME's clock and icons lie in a row while
+        // this bar stands at the side, or the other way round, a picture would not fit.
+        this._shown = same || this._element === 'activitiesButton' ? new Picture(view, source.get_first_child())
+            : this._element === 'dateMenu' ? this._clock() : this._icons();
+        this.add_child(this._shown);
+    }
+
+    _clock() {
+        const real = this.source._clockDisplay;
+        const standing = this.view.vertical;
+        const clock = new St.Label({style_class: 'clock', x_align: CENTER, y_align: CENTER, x_expand: true});
+        if (standing)
+            clock.add_style_class_name('actionbar-vertical-clock');
+        clock.clutter_text.set({line_alignment: Pango.Alignment.CENTER, ellipsize: Pango.EllipsizeMode.NONE});
+        const update = () => (clock.text = standing ? clockLines(real.text).join('\n') : real.text);
+        real.connectObject('notify::text', update, clock);
+        clock.connect('destroy', () => real.disconnectObject(clock));
+        update();
+        return clock;
+    }
+
+    _icons() {
+        const real = this.source._indicators;
+        const icons = copyOf(real, this.view.vertical ? VERTICAL : HORIZONTAL);
+        const again = () => {
+            this._look = null;
+            this.fit();
+        };
+        real.connectObject('child-added', again, 'child-removed', again, icons);
+        icons.connect('destroy', () => real.disconnectObject(icons));
+        return icons;
+    }
+
     _activate() {
         const {source} = this;
         if (!(source.menu && 'sourceActor' in source.menu) || source.menu.constructor.name === 'PopupDummyMenu') {
@@ -65,7 +143,7 @@ export const MirrorButton = GObject.registerClass(class ActionBarMirror extends 
     }
 
     vfunc_get_preferred_width(forHeight) {
-        return this.source?.container ? this.source.get_preferred_width(forHeight) : super.vfunc_get_preferred_width(forHeight);
+        return this._shown instanceof Picture ? this.source.get_preferred_width(forHeight) : super.vfunc_get_preferred_width(forHeight);
     }
 });
 

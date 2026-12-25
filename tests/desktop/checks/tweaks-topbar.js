@@ -87,12 +87,14 @@ t.checks(async check => {
     s.reset('clock-menu-position-offset');
     check('everything in its old order', order(), was);
 
-    // Start on the desktop: GNOME's own setting is only borrowed.
-    check('starts on the desktop', global.settings.get_boolean('start-in-overview'), false);
-    set('startup-status', 1);
-    await t.wait(150);
-    check('starts in the overview, GNOME’s setting is given back', global.settings.get_user_value('start-in-overview'), null);
-    s.reset('startup-status');
+    // Start on the desktop: Ubuntu's own setting, which Fedora doesn't have, is only borrowed.
+    if (global.settings.settings_schema.has_key('start-in-overview')) {
+        check('starts on the desktop', global.settings.get_boolean('start-in-overview'), false);
+        set('startup-status', 1);
+        await t.wait(150);
+        check('starts in the overview, the system’s setting is given back', global.settings.get_user_value('start-in-overview'), null);
+        s.reset('startup-status');
+    }
 
     // The bar comes back: what it takes care of itself is left alone.
     set('panel', false);

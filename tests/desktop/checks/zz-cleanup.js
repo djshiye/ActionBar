@@ -30,7 +30,7 @@ t.checks(async check => {
         patched: [own(panel, 'vfunc_allocate', '_updatePanel'), own(lm, '_updateBoxes', '_updatePanelBarrier'), own(Main.wm, 'addKeybinding')],
         functions: functions.map(([o, k]) => o[k] === originals.get(`${k}`)),
         keys: Main.wm._allowedKeybindings['switch-to-application-1'], extra: Object.keys(Main.wm._allowedKeybindings).filter(k => k.startsWith('app-')).length,
-        start: global.settings.get_user_value('start-in-overview')?.print(true) ?? null,
+        start: Object.fromEntries(global.settings.settings_schema.list_keys().filter(k => k.startsWith('start-')).map(k => [k, global.settings.get_user_value(k)?.print(true) ?? null])),
         globals: ['actionBar', 'dashToPanel'].filter(k => global[k]),
         actions: lm.overviewGroup.get_actions?.().length ?? null,
         overlay: global.window_group.get_children().filter(c => !(c.meta_window || c instanceof imports.gi.Meta.BackgroundGroup)).length,

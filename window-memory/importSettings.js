@@ -10,11 +10,13 @@ export function importSettings(settings) {
     const {options, rules, places, isOn} = convert({
         defaults: text('window-global-defaults'), apps: text('window-app-configs'), states: text('window-app-states'),
     });
-    for (const [key, value] of Object.entries(options))
+    // What a person has already set here stays.
+    const isNew = key => settings.get_user_value(key) === null;
+    for (const [key, value] of Object.entries(options).filter(([key]) => isNew(key)))
         settings.set_boolean(key, value);
-    if (rules)
+    if (rules && isNew('per-app-rules'))
         settings.set_string('per-app-rules', rules);
-    if (places)
+    if (places && isNew('saved-states'))
         settings.set_string('saved-states', places);
     return isOn && old.get_boolean('functionality-enabled');
 }

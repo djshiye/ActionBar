@@ -61,16 +61,33 @@ export class Hotkeys {
             this._setGnomeKeys(true);
             return;
         }
-        this._setGnomeKeys(false);
+        // With Super+Alt, Super+1...9 stay GNOME's.
+        const prefix = this.options.get('hotkey-prefix-text');
+        this._setGnomeKeys(prefix !== 'Super');
         const which = this.options.get('shortcut-num-keys');
         const rows = [...which !== 'NUM_KEYPAD' ? [''] : [], ...which !== 'NUM_ROW' ? ['kp-'] : []];
         for (const row of rows) {
             for (const [kind, modifiers] of [['app-hotkey-', 0], ['app-shift-hotkey-', SHIFT_MASK], ['app-ctrl-hotkey-', CONTROL_MASK]]) {
-                for (let i = 0; i < COUNT; i++)
-                    this._add(`${kind}${row}${i + 1}`, () => this._press(i, modifiers));
+                for (let i = 0; i < COUNT; i++) {
+                    const name = `${kind}${row}${i + 1}`;
+                    this._setPrefix(name, prefix);
+                    this._add(name, () => this._press(i, modifiers));
+                }
             }
         }
         this._updateOverlay();
+    }
+
+    // Every shortcut is a setting of its own. They follow the chosen prefix; one that a person changed stays.
+    _setPrefix(name, prefix) {
+        const {settings} = this.options;
+        const usual = settings.get_default_value(name).deepUnpack();
+        const withAlt = usual.map(keys => keys.replace('<Super>', '<Super><Alt>'));
+        const now = settings.get_strv(name).join();
+        if (prefix === 'SuperAlt' && now === usual.join())
+            settings.set_strv(name, withAlt);
+        else if (prefix === 'Super' && now === withAlt.join())
+            settings.reset(name);
     }
 
     _clear() {
