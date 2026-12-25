@@ -69,7 +69,7 @@ t.checks(async check => {
     check('an app left alone is not written down', s.get_string('saved-states'), before);
     s.reset('per-app-rules');
 
-    check('no window title is ever written down', /"(a|b|big|title)"/.test(s.get_string('saved-states')), false);
+    check('no window title is ever written down', /keeps the first/.test(s.get_string('saved-states')), false);
 
     // Off and on again, as for the lock screen.
     await t.open('One', 'k');

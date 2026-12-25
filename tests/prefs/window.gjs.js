@@ -2,7 +2,7 @@
 // Opens the settings pages outside GNOME's extension service, so a page can be looked at with
 // everything folded out, and so GTK's warnings end up in this terminal.
 //
-//   gjs -m tests/prefs/window.gjs.js BUILT_FOLDER [--page=bar] [--expand] [--open="Row title"]
+//   gjs -m tests/prefs/window.gjs.js BUILT_FOLDER [--page=bar] [--expand] [--open="Row title"] [--then="Row title"]
 //       [--load=settings.json] [--height=720] [--scroll=PIXELS]
 //
 // BUILT_FOLDER is what tools/build.sh made. Needs a running Wayland or X session.
@@ -56,12 +56,18 @@ app.connect('activate', () => {
     window.present();
 
     GLib.timeout_add(GLib.PRIORITY_DEFAULT, 600, () => {
-        if ('open' in options) {
-            walk(window, w => {
-                if (w instanceof Adw.ActionRow && w.title === options.open)
-                    w.emit('activated');
-                else if (w instanceof Gtk.Button && w.tooltip_text === options.open)
-                    w.emit('clicked');
+        const open = title => walk(window, w => {
+            if (w instanceof Adw.ActionRow && w.title === title)
+                w.emit('activated');
+            else if (w instanceof Gtk.Button && w.tooltip_text === title)
+                w.emit('clicked');
+        });
+        if ('open' in options)
+            open(options.open);
+        if ('then' in options) {
+            GLib.timeout_add(GLib.PRIORITY_DEFAULT, 800, () => {
+                open(options.then);
+                return GLib.SOURCE_REMOVE;
             });
         }
         if ('load' in options)

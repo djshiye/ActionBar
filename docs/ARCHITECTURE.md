@@ -44,7 +44,10 @@ top bar and the clock's place on it) are left alone while the bar is on. While t
 - Everything here is written for ActionBar. No code is copied from the extensions it stands in for. Just Perfection
   and Deja Window are GPL-3.0-only, which doesn't fit ActionBar's GPL-2.0-or-later, so their code can't be used at all.
 - No network, no telemetry, no programs started except the ones a person puts in a menu or an app they open.
-- Nothing about a person is written down that isn't needed: no window titles, no document names.
+- Nothing about a person is written down that isn't needed: no window titles, no document names. The one exception is a
+  title a person makes a window memory rule for; the rule, and the place that goes with it, are kept until they remove it.
+- Search patterns (window memory's rules) run with GLib's regular expressions, never JavaScript's: a web page can choose
+  a window's title, and GLib gives up on a pattern that takes too long where JavaScript would freeze the desktop.
 - The icons that say your screen is being recorded or shared can't be hidden, though Just Perfection offers it. They
   are there to protect people.
 - Every signal, timer and actor is let go of in `disable()`.

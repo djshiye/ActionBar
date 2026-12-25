@@ -52,6 +52,10 @@ t.checks(async check => {
     await t.wait(800);
     await screens(2);
     check('moved by hand meanwhile: it stays there', t.rect('b'), [50, 60, 600, 380]);
+    await t.closeAll();
+    await t.open('One', 'b');
+    await t.wait(1000);
+    check('opened again: its place with these screens', t.rect('b'), home);
 
     // Unplugged behind the lock screen, when ActionBar is off.
     t.window('b').move_resize_frame(true, ...home);

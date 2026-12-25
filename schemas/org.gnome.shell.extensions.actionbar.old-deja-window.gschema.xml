@@ -8,5 +8,8 @@
     <key name="window-global-defaults" type="s"><default>''</default></key>
     <key name="window-app-configs" type="s"><default>''</default></key>
     <key name="window-app-states" type="s"><default>''</default></key>
+    <key name="restore-all-shortcut" type="as"><default>[]</default></key>
+    <key name="show-window-menu" type="b"><default>true</default></key>
+    <key name="show-quick-settings" type="b"><default>false</default></key>
   </schema>
 </schemalist>
