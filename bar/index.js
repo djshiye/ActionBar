@@ -84,8 +84,6 @@ export class Bar {
         this._sides = null;
         this.options?.destroy();
         forgetIconColors();
-        // GNOME puts its bar back where it was.
-        Main.layoutManager._updateBoxes();
         Main.layoutManager._updateHotCorners();
         Main.layoutManager._queueUpdateRegions();
     }
@@ -127,6 +125,8 @@ export class Bar {
         for (const view of (this.views ?? []).reverse())
             view.destroy();
         this.views = [];
+        // GNOME puts its bar back where it was.
+        Main.layoutManager._updateBoxes();
     }
 
     _rebuild() {

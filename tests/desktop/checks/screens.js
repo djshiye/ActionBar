@@ -29,11 +29,15 @@ t.checks(async check => {
 
     const second = t.view(1);
     const area = second.monitor;
+    t.set('panel-element-positions', JSON.stringify({[second.screen.id]: [{element: 'activitiesButton', visible: true, position: 'stackedTL'}]}));
+    await t.wait(300);
     const {activities, ...menus} = second.panel.statusArea;
-    await t.click(activities.container ?? activities);
+    await t.click(activities);
     check('Activities opens the overview from the second screen', await t.until(() => Main.overview.visible, 1500));
     Main.overview.hide();
     await t.until(() => !Main.overview.visible);
+    t.reset('panel-element-positions');
+    await t.wait(300);
     for (const [name, button] of Object.entries(menus)) {
         await t.click(button.container ?? button);
         await t.wait(500);
@@ -61,6 +65,34 @@ t.checks(async check => {
     await t.wait(500);
     check('another edge on the second screen', [at(0)[1] > 0, at(1)[1]], [true, 0]);
     t.reset('panel-positions');
+    await t.wait(500);
+
+    // GNOME's own bar stays where it is, and ActionBar's bars take the clock and the menus as pictures of it.
+    const gnome = Main.layoutManager.panelBox;
+    t.set('stockgs-keep-top-panel', true);
+    await t.wait(700);
+    check('GNOME’s bar stays at the top', [gnome.visible, gnome.y - Main.layoutManager.primaryMonitor.y, t.view(0).panel !== Main.panel], [true, 0, true]);
+    check('with ActionBar’s below on both', [0, 1].map(i => at(i)[1] > 0), [true, true]);
+    check('both leave room for windows', Main.layoutManager.primaryMonitor.height -
+        Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.primaryIndex).height > 60);
+    t.reset('stockgs-keep-top-panel');
+    await t.wait(700);
+    check('GNOME’s bar is ActionBar’s again', t.view(0).panel === Main.panel || t.view(1).panel === Main.panel);
+
+    // The main bar, with the clock, on the other screen.
+    const wasOn = t.view(0).screen.id;
+    t.set('primary-monitor', t.view(1).screen.id);
+    await t.wait(700);
+    const main = global.actionBar.panels.map(p => p.view).find(v => v.isPrimary);
+    check('the main bar moves to the chosen screen', [main.screen.id !== wasOn, main.panel === Main.panel,
+        t.box(main.panelBox)[0] === main.monitor.x], [true, true, true]);
+    await t.click(Main.panel.statusArea.dateMenu.container);
+    await t.wait(500);
+    const opened = t.box(Main.panel.statusArea.dateMenu.menu.box);
+    check('and its menus with it', opened[0] >= main.monitor.x && opened[0] + opened[2] <= main.monitor.x + main.monitor.width);
+    await t.keys('Escape');
+    t.reset('primary-monitor');
+    await t.wait(700);
     for (const key of ['isolate-monitors', 'show-favorites-all-monitors'])
         t.reset(key);
     await t.closeAll();
