@@ -24,7 +24,7 @@
         get extension() {
             return Main.extensionManager.lookup('actionbar@djshiye.github.io').stateObj;
         },
-        /** The settings of another part: 'window-memory' or 'desktop-tweaks'. */
+        /** The settings of another part: 'window-memory', 'desktop-tweaks' or 'extension-menu'. */
         settingsOf: part => (settings[part] ??= t.extension.getSettings(`org.gnome.shell.extensions.actionbar.${part}`)),
         /** Runs a program in the session and waits for it. */
         run: (...args) => new Promise(r => imports.gi.Gio.Subprocess.new(args, 0).wait_async(null, r)),

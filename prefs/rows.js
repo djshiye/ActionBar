@@ -227,17 +227,14 @@ export function choiceRow({title, subtitle = ''}, onChange) {
     return {row, set};
 }
 
+const GETTERS = {i: 'int', u: 'uint'};
+
 /** A choice between values of a text or integer setting. */
 export function comboRow(ctx, key, title, choices, subtitle = '') {
     const {settings} = ctx;
-    const isInt = settings.settings_schema.get_key(key).get_value_type().dup_string() === 'i';
-    const {row, set} = choiceRow({title, subtitle}, value => {
-        if (isInt)
-            settings.set_int(key, value);
-        else
-            settings.set_string(key, value);
-    });
-    ctx.watch([key], () => set(isInt ? settings.get_int(key) : settings.get_string(key), choices));
+    const type = GETTERS[settings.settings_schema.get_key(key).get_value_type().dup_string()] ?? 'string';
+    const {row, set} = choiceRow({title, subtitle}, value => settings[`set_${type}`](key, value));
+    ctx.watch([key], () => set(settings[`get_${type}`](key), choices));
     bindReset(ctx, row, [key], title);
     return row;
 }

@@ -4,9 +4,9 @@
 #   packaging/install-tree.sh SOURCE_DIR DEST_DIR
 #
 # The extension goes to /usr/share/gnome-shell/extensions as tools/build.sh makes it, with its compiled settings
-# schemas. The three schemas people and other programs use also go to /usr/share/glib-2.0/schemas, so `gsettings`,
+# schemas. The schemas people and other programs use also go to /usr/share/glib-2.0/schemas, so `gsettings`,
 # Everglass and Elite find them (glib compiles that folder when a package is installed: an rpm file trigger, a dpkg
-# trigger, a pacman hook). The ones for reading Dash to Panel's, Just Perfection's and Deja Window's old settings
+# trigger, a pacman hook). The ones for reading the old settings of the extensions ActionBar takes over from
 # stay inside. actionbar-enable goes to /usr/bin.
 set -eu
 umask 022      # the folders made here get these rights, whatever the builder's own are

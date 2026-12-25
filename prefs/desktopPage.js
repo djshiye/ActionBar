@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The "Desktop" page: window memory and the desktop tweaks.
+// The "Desktop" page: window memory, the extension menu and the desktop tweaks.
 import GLib from 'gi://GLib';
 
+import {extensionsPage} from './extensionsPage.js';
 import {partSettings, partSwitch} from './partSettings.js';
 import {comboRow, expanderRow, group, page, sensitiveWhen, spinRow, subpageRow, switchRow, visibleWhen} from './rows.js';
 import {PARTS, waitingGroup} from './waiting.js';
@@ -136,7 +137,7 @@ function areas(ctx) {
 
 export function desktopPage(ctx) {
     const result = page('Desktop', 'user-desktop-symbolic', 'desktop');
-    result.add(waitingGroup(ctx, ['window-memory', 'desktop-tweaks']));
+    result.add(waitingGroup(ctx, ['window-memory', 'desktop-tweaks', 'extension-menu']));
 
     const memory = partSettings(ctx, 'window-memory');
     const windows = group(result, 'Windows');
@@ -159,6 +160,12 @@ export function desktopPage(ctx) {
             return GLib.SOURCE_REMOVE;
         });
     });
+
+    const menu = partSettings(ctx, 'extension-menu');
+    const extensions = group(result, 'Extensions');
+    extensions.add(partSwitch(ctx, part('extension-menu')));
+    extensions.add(sensitiveWhen(ctx, subpageRow(ctx, 'What is in the menu', 'Its buttons, and which extensions it lists',
+        () => extensionsPage(ctx.withSettings(menu))), ['parts-off'], isPartOn('extension-menu')));
 
     const tweaks = group(result, 'GNOME');
     tweaks.add(partSwitch(ctx, part('desktop-tweaks')));
