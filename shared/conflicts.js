@@ -13,6 +13,9 @@ export const CONFLICTS = {
     'window-memory': {
         'deja-window@mcast.gnomext.com': 'Deja Window',
     },
+    'extension-menu': {
+        'extension-list@tu.berry': 'Extension List',
+    },
 };
 
 /** The first of `uuids` that does the same job as `part`, or ''. */

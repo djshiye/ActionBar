@@ -24,8 +24,8 @@
   <a href="pages/media/demo.mp4"><img src="docs/media/demo.webp" alt="ActionBar in use: live window previews, moving an app along the bar, the bar on all four edges and as a floating bar, and a window coming back where it was" width="100%"></a>
 </p>
 
-ActionBar takes over from three extensions: Dash to Panel, Just Perfection and Deja Window. The first time it
-runs, it brings their settings over by itself. It only reads them, so they stay as they were.
+ActionBar takes over from four extensions: Dash to Panel, Just Perfection, Deja Window and Extension List. The
+first time it runs, it brings their settings over by itself. It only reads them, so they stay as they were.
 
 ## Why ActionBar
 
@@ -35,7 +35,8 @@ runs, it brings their settings over by itself. It only reads them, so they stay 
   <tr><td><strong>Quick to use</strong></td><td>Super and a number key (1 to 9) opens that app, and again picks one of its windows. Drag an app off the bar to unpin it. Drag a file over an app to bring its window up. The overview opens on the screen you clicked. Right-click an app or the bar for a menu.</td></tr>
   <tr><td><strong>Desktop tweaks</strong></td><td>Show, hide or move parts of GNOME.</td></tr>
   <tr><td><strong>Window memory</strong></td><td>Windows open at the size and place you left them, with places of their own for each set of screens. Make rules by app or window title, lock a layout, and put all windows back with one shortcut.</td></tr>
-  <tr><td><strong>Three parts, three switches</strong></td><td>The bar, the desktop tweaks and window memory each turn on and off under Settings > More. A fault in one doesn't take the others down. While another extension that does the same job is on, that part waits, and Settings offers to turn the other one off.</td></tr>
+  <tr><td><strong>Extension menu</strong></td><td>Turn your GNOME extensions on and off from the bar, open their settings, or remove one. Type to find it.</td></tr>
+  <tr><td><strong>Four parts, four switches</strong></td><td>The bar, the desktop tweaks, window memory and the extension menu each turn on and off under Settings > More. A fault in one doesn't take the others down. While another extension that does the same job is on, that part waits, and Settings offers to turn the other one off.</td></tr>
   <tr><td><strong>Good company</strong></td><td>Made to sit with <a href="https://github.com/djshiye/fedora-glass">Everglass</a> (the glass look), <a href="https://github.com/djshiye/spawn">Spawn</a> (the app menu) and <a href="https://github.com/djshiye/trayicons">Tray Icons</a>. It will be part of <a href="https://github.com/djshiye/Elite">Elite</a>.</td></tr>
   <tr><td><strong>Private</strong></td><td>ActionBar doesn't use the network. Window memory keeps app names and where their windows were. It never keeps a window's title, except one you make a rule for.</td></tr>
 </table>
@@ -91,8 +92,8 @@ sudo pacman -Syu actionbar
 actionbar-enable
 ```
 
-It also turns off Dash to Panel, App Icons Taskbar, Just Perfection and Deja Window if they are on, because
-ActionBar does their jobs, and it remembers which. More on updating, removing and installing by hand is in
+It also turns off Dash to Panel, App Icons Taskbar, Just Perfection, Deja Window and Extension List if they are on,
+because ActionBar does their jobs, and it remembers which. More on updating, removing and installing by hand is in
 [docs/INSTALL.md](docs/INSTALL.md).
 
 To remove it, run `actionbar-enable --remove` (it turns those extensions back on), then remove the `actionbar`
@@ -111,6 +112,7 @@ Right-click an empty part of the bar and choose **ActionBar Settings**, open the
 
 Written from scratch by Dino Klisura. It follows the behaviour of
 [Dash to Panel](https://github.com/home-sweet-gnome/dash-to-panel),
-[Just Perfection](https://gitlab.gnome.org/jrahmatzadeh/just-perfection) and
-[Deja Window](https://github.com/ihpled/deja-window); no code is copied from them. How it is put together:
+[Just Perfection](https://gitlab.gnome.org/jrahmatzadeh/just-perfection),
+[Deja Window](https://github.com/ihpled/deja-window) and
+[Extension List](https://github.com/tuberry/extension-list); no code is copied from them. How it is put together:
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Licensed under the [GNU GPL, version 2 or later](LICENSE).

@@ -1,6 +1,6 @@
 #!/bin/bash
 # ActionBar together with the rest of the Elite stack: Everglass, Spawn and Tray Icons, on two screens at 125 %, with
-# Elite's settings for the three extensions ActionBar takes over from. Needs Elite and fedora-glass next to this
+# Elite's settings for the four extensions ActionBar takes over from. Needs Elite and fedora-glass next to this
 # folder (or AB_ELITE, AB_GLASS, AB_SPAWN), and Dockerfile.fedora built.
 #
 #   tests/desktop/stack.sh start            two logins, and Everglass applied, as on a PC that just got it
@@ -21,7 +21,7 @@ case ${1:-} in
 start)
     mkdir -p "$AB_OUT"
     # Each file says in a comment which part of dconf it is for.
-    for name in dash-to-panel just-perfection deja-window; do
+    for name in dash-to-panel just-perfection deja-window extension-list; do
         sed -n 's|^# path: /\(.*\)/$|[\1]|p' "$ELITE/modules/$name/defaults.ini"
         grep -v '^#\|^\[/\]' "$ELITE/modules/$name/defaults.ini"
     done > "$AB_OUT/settings.ini"

@@ -71,7 +71,7 @@
 
 <section id="features" class="wrap section">
   <h2>Everything in one bar</h2>
-  <p class="sub">The bar, desktop tweaks and window memory each have their own switch. It sits well beside
+  <p class="sub">The bar, desktop tweaks, window memory and the extension menu each have their own switch. It sits well beside
     <a href="https://github.com/djshiye/fedora-glass">Everglass</a>, <a href="https://github.com/djshiye/spawn">Spawn</a> and
     <a href="https://github.com/djshiye/trayicons">Tray Icons</a>, and will be part of <a href="https://github.com/djshiye/Elite">Elite</a>.</p>
   <div class="cards">
@@ -96,14 +96,19 @@
       <p>Window memory opens windows at the size and place you left them.</p>
     </article>
     <article class="glass card">
+      <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 6a2 2 0 0 1 4 0h4v4a2 2 0 0 1 0 4v5h-5a2 2 0 0 0-4 0H5v-5a2 2 0 0 0 0-4V6z"/></svg></div>
+      <h3>Extensions at hand</h3>
+      <p>Turn GNOME extensions on and off from the bar, open their settings, or type to find one.</p>
+    </article>
+    <article class="glass card">
       <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></div>
       <h3>Easy to move in</h3>
-      <p>Takes over from Dash to Panel, Just Perfection and Deja Window, and brings their settings along the first time. It only reads them.</p>
+      <p>Takes over from Dash to Panel, Just Perfection, Deja Window and Extension List, and brings their settings along the first time. It only reads them.</p>
     </article>
     <article class="glass card">
       <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.500-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
       <h3>Private</h3>
-      <p>No network use. Window memory keeps app names and where their windows were, never window titles.</p>
+      <p>No network use. Window memory keeps app names and where their windows were. It never keeps a window&#8217;s title, except one you make a rule for.</p>
     </article>
   </div>
 </section>
@@ -146,7 +151,7 @@ sudo pacman -Syu actionbar</code></pre>
   </div>
   <ol class="glass steps">
     <li>Run <code>actionbar-enable</code> as yourself (not with <code>sudo</code>). It turns off Dash to Panel,
-      App Icons Taskbar, Just Perfection and Deja Window if they are on, and remembers which.</li>
+      App Icons Taskbar, Just Perfection, Deja Window and Extension List if they are on, and remembers which.</li>
     <li>Log out and back in. The bar appears.</li>
     <li>Right-click an empty part of the bar and choose <strong>ActionBar Settings</strong>, or run
       <code>gnome-extensions prefs actionbar@djshiye.github.io</code>.</li>
@@ -155,7 +160,7 @@ sudo pacman -Syu actionbar</code></pre>
     fingerprint <code>D49A 3081 6825 7FDB F9D5 AE14 BD1A C1C6 F56A 7252</code>.
     More on <a href="https://github.com/djshiye/ActionBar/blob/main/docs/INSTALL.md">installing, updating and removing</a>
     and on <a href="https://github.com/djshiye/ActionBar/blob/main/docs/SIGNING.md">how the signing works</a>.</p>
-  <p class="note">ActionBar follows the behaviour of Dash to Panel, Just Perfection and Deja Window.
+  <p class="note">ActionBar follows the behaviour of Dash to Panel, Just Perfection, Deja Window and Extension List.
     No code is copied from them.</p>
 </section>
 

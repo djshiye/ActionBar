@@ -13,6 +13,7 @@ export const PARTS = [
     {id: 'bar', title: 'Bar', subtitle: 'The bar itself, your apps and window previews', it: 'ActionBar’s bar'},
     {id: 'desktop-tweaks', title: 'Desktop tweaks', subtitle: 'Show, hide and move parts of GNOME', it: 'ActionBar’s desktop tweaks'},
     {id: 'window-memory', title: 'Window memory', subtitle: 'Windows open where you left them', it: 'ActionBar’s window memory'},
+    {id: 'extension-menu', title: 'Extension menu', subtitle: 'Turn extensions on and off from the bar', it: 'ActionBar’s extension menu'},
 ];
 
 function turnOff(ctx, uuid, name, button) {
