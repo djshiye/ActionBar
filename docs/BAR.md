@@ -33,6 +33,7 @@ tests/desktop/desktop.sh start                      # GNOME 51 as Fedora ships i
 tests/desktop/desktop.sh check                      # everything in tests/desktop/checks
 tests/desktop/desktop.sh check restore-deep         # one of those in tests/bar/checks
 tests/desktop/desktop.sh import                     # taking over Dash to Panel's settings
+tests/desktop/desktop.sh sh "gjs -m /src/tests/prefs/slider.gjs.js"   # a slider in Settings shows what is saved
 tests/desktop/desktop.sh stop
 ```
 

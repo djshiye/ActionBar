@@ -129,6 +129,14 @@ export class Hiding {
             view.taskbar.buttons.some(b => b._menu?.isOpen) || Boolean(view.taskbar._dragged);
     }
 
+    // Whether pushing at the edge can bring the bar out now. A window being dragged, a game that fills the screen, an
+    // open menu: no bar, and nothing in the way. Only a file that is being dragged may want to come to the bar.
+    _answersPush(state) {
+        return Main.actionMode === Shell.ActionMode.NORMAL &&
+            (!(state & Clutter.ModifierType.BUTTON1_MASK) || this.view.bar.fileDrag.active) &&
+            (!this.view.monitor.inFullscreen || this.options.get('intellihide-show-in-fullscreen'));
+    }
+
     get _wanted() {
         const o = this.options;
         if (this._waiting || this._holdStatus || this._menuOpen)
@@ -248,6 +256,9 @@ export class Hiding {
 
         run.connect(global.backend.get_cursor_tracker(), 'position-invalidated', () => {
             const [x, y, state] = global.get_pointer();
+            // The line must be gone before the pointer gets there, or it stops at a line that does nothing.
+            if (!this._shown && pressure && this._barrier && !this._answersPush(state))
+                this._setBarrier(false);
             // Something is being dragged to the edge: a window, a selection. Only a file may want to come to the bar.
             if (!this._shown && (state & Clutter.ModifierType.BUTTON1_MASK) && !view.bar.fileDrag.active) {
                 wait = run.cancel(wait);
@@ -260,7 +271,7 @@ export class Hiding {
                     this.check();
                 }
             } else if (pressure) {
-                if (!this._barrier && !(state & Clutter.ModifierType.BUTTON1_MASK) && !atLine(x, y))
+                if (!this._barrier && this._answersPush(state) && !atLine(x, y))
                     this._setBarrier(true);
             } else {
                 if (!onEdge(x, y))
@@ -279,6 +290,12 @@ export class Hiding {
         this._barrier = on ? this._pushed?.() ?? null : null;
     }
 
+    /** The bar has another place or size. */
+    placed() {
+        if (this._barrier && !this._letGo)
+            this._setBarrier(true);
+    }
+
     _makeBarrier(onEdge, ask) {
         const run = new Scope();
         const {view, options: o} = this;
@@ -288,20 +305,19 @@ export class Hiding {
         const {monitors} = Main.layoutManager;
         const lastX = monitors.some(n => n.x === right && n.y < bottom && n.y + n.height > m.y) ? right - 1 : right;
         const lastY = monitors.some(n => n.y === bottom && n.x < right && n.x + n.width > m.x) ? bottom - 1 : bottom;
+        // As long as the edge, or as the bar where only that part counts.
+        const {x, y, width, height} = o.get('intellihide-use-pointer-limit-size') ? view.rect : m;
         const [x1, y1, x2, y2, direction] = {
-            TOP: [m.x, m.y, right, m.y, 'POSITIVE_Y'], BOTTOM: [m.x, lastY, right, lastY, 'NEGATIVE_Y'],
-            LEFT: [m.x, m.y, m.x, bottom, 'POSITIVE_X'], RIGHT: [lastX, m.y, lastX, bottom, 'NEGATIVE_X'],
+            TOP: [x, m.y, x + width, m.y, 'POSITIVE_Y'], BOTTOM: [x, lastY, x + width, lastY, 'NEGATIVE_Y'],
+            LEFT: [m.x, y, m.x, y + height, 'POSITIVE_X'], RIGHT: [lastX, y, lastX, y + height, 'NEGATIVE_X'],
         }[view.edge];
         const barrier = new Meta.Barrier({backend: global.backend, x1, y1, x2, y2, directions: Meta.BarrierDirection[direction]});
         const pressure = new Layout.PressureBarrier(o.get('intellihide-pressure-threshold'),
             o.get('intellihide-pressure-time'), Shell.ActionMode.ALL);
         pressure.addBarrier(barrier);
         const id = pressure.connect('trigger', () => {
-            const [x, y, state] = global.get_pointer();
-            // A window being dragged, a game that fills the screen, an open menu: no bar, and nothing in the way.
-            const comes = Main.actionMode === Shell.ActionMode.NORMAL &&
-                (!(state & Clutter.ModifierType.BUTTON1_MASK) || view.bar.fileDrag.active) &&
-                (!m.inFullscreen || o.get('intellihide-show-in-fullscreen'));
+            const [px, py, state] = global.get_pointer();
+            const comes = this._answersPush(state);
             this._letGo = this._run.cancel(this._letGo);
             this._letGo = this._run.timeout(comes ? o.get('intellihide-reveal-delay') + PUSH_MS : 0, () => {
                 this._letGo = 0;
@@ -309,7 +325,7 @@ export class Hiding {
             });
             if (!comes)
                 return;
-            const at = {x: Math.max(m.x, Math.min(right - 1, x)), y: Math.max(m.y, Math.min(bottom - 1, y))};
+            const at = {x: Math.max(m.x, Math.min(right - 1, px)), y: Math.max(m.y, Math.min(bottom - 1, py))};
             if (onEdge(at.x, at.y))
                 ask();
         });

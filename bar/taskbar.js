@@ -340,12 +340,12 @@ export const Taskbar = GObject.registerClass(class ActionBarTaskbar extends St.W
 
     /**
      * What the bar itself does with something dragged over it: its empty part counts as the place next to it in the
-     * row. That is where an app ends up that is dragged past the last one.
+     * row. That is where an app ends up that is dragged past the last one, or in from Show Apps.
      */
     get emptyBar() {
         const own = source => {
             const [x, y] = global.get_pointer();
-            if (!(source instanceof TaskButton) || source.taskbar !== this || !this.view.isEmptyAt(x, y))
+            if (!(source instanceof AppDisplay.AppIcon) || !this.view.isEmptyAt(x, y))
                 return null;
             const [ok, ownX, ownY] = this.transform_stage_point(x, y);
             return ok ? [ownX, ownY] : null;
@@ -419,7 +419,7 @@ export const Taskbar = GObject.registerClass(class ActionBarTaskbar extends St.W
             const size = (this.view.size - 8) * this.view.scale;
             this._gap.set_size(this.view.vertical ? -1 : size, this.view.vertical ? size : -1);
             this._gapMonitor = {dragMotion: event => {
-                if (!this.contains(event.targetActor) && event.targetActor !== this)
+                if (!this.contains(event.targetActor) && !this.view.isEmptyAt(event.x, event.y))
                     this._hideGap();
                 return DND.DragMotionResult.CONTINUE;
             }};

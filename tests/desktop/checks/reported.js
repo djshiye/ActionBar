@@ -65,12 +65,44 @@ t.checks(async check => {
             await t.until(() => !view().hiding._shown, 4000);
             let out = null;
             await t.carry(from, [], async () => {
-                await t.push(...by, 30);
+                await t.push(...by, 8);
                 out = [beyond(), view().hiding._shown];
             });
             check('something dragged goes there without the bar', out, [true, false]);
         }
         await t.move(...away);
+        if (edge !== 'RIGHT' || !next)
+            continue;
+        // Wherever the bar can't come, the way to the next screen is free.
+        const goesOn = async (y = from[1]) => {
+            await t.until(() => !view().hiding._shown, 4000);
+            await t.move(from[0], y);
+            await t.push(...by, 8);
+            const is = [beyond(), view().hiding._shown];
+            await t.move(...away);
+            return is;
+        };
+        t.set('intellihide-use-pointer-limit-size', true);
+        t.set('panel-lengths', '{"0":50}');
+        await t.wait(700);
+        check('beside a short bar the pointer goes on', await goesOn(m.y + 80), [true, false]);
+        check('at the bar it does not', await goesOn(), [false, false]);
+        t.reset('panel-lengths');
+        t.reset('intellihide-use-pointer-limit-size');
+        await t.open('One', 'full');
+        t.window('full').make_fullscreen();
+        t.set('intellihide-show-in-fullscreen', false);
+        await t.until(() => m.inFullscreen || Main.layoutManager.primaryMonitor.inFullscreen);
+        await t.wait(500);
+        check('with a game on the screen it goes on', await goesOn(), [true, false]);
+        t.reset('intellihide-show-in-fullscreen');
+        await t.closeAll();
+        const {menu} = t.view(1).panel.statusArea.dateMenu.source;
+        t.view(1).panel.statusArea.dateMenu._activate();
+        await t.wait(500);
+        check('and with a menu open', [menu.isOpen, ...await goesOn()], [true, true, false]);
+        menu.close();
+        await t.wait(300);
     }
     for (const key of ['intellihide', 'intellihide-hide-from-windows', 'intellihide-use-pressure', 'panel-position'])
         t.reset(key);
@@ -103,6 +135,15 @@ t.checks(async check => {
     await t.carry(t.center(t.app('One')), [[last, y - 300], [last + 5, y - 300]]);
     check('dropped away from the bar it goes back', [pinned(), names()], [['Nautilus', 'One'], ['Nautilus', 'One', 'Three']]);
     check('nothing stays behind of the dragging', Main.uiGroup.get_children().filter(a => a.constructor.name === 'St_Icon').length, 0);
+    // From Show Apps onto the empty bar.
+    global.settings.set_strv('favorite-apps', ['org.gnome.Nautilus.desktop', 'org.test.One.desktop']);
+    await t.click(view().showApps);
+    await shown();
+    const inGrid = overview._overview._controls.appDisplay._items.get('org.test.Two.desktop');
+    await t.carry(t.center(inGrid.icon), [[last, y - 200], [last + 200, y], [last + 220, y]]);
+    check('an app from Show Apps dropped on the empty bar is pinned', pinned(), ['Nautilus', 'One', 'Two']);
+    check('and its place in the row is gone', view().taskbar._gap ?? null, null);
+    await hide();
     global.settings.reset('favorite-apps');
 
     // Titles from right to left, and a bar too full for them.
@@ -147,6 +188,9 @@ t.checks(async check => {
     t.set('window-preview-show-title', false);
     const [picture] = await popup();
     check('no title, no strip', [picture._header.visible, Math.round(t.box(picture)[3] - t.box(picture._picture)[3]) <= 20], [false, true]);
+    await t.over(picture._close);
+    await t.wait(300);
+    check('its close button turns red', picture._close.get_theme_node().get_background_color().to_string(), '#c0392bff');
     await t.click(picture._close);
     check('its close button works', await t.until(() => t.windows().length === 1));
     t.reset('window-preview-show-title');

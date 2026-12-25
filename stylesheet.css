@@ -41,6 +41,8 @@
     -minimum-hpadding: 2px;
     padding: 6px 0;
 }
+/* GNOME's buttons take no room above and below what is in them, so a lone icon brings its own. */
+#panel.actionbar-left .panel-button > .system-status-icon, #panel.actionbar-right .panel-button > .system-status-icon { padding: 8px 0; }
 #panel.actionbar .actionbar-vertical-clock { text-align: center; padding: 0; }
 
 /* The same shape as the button beside it, not GNOME's pill. */
@@ -181,7 +183,8 @@
 .actionbar-preview-close StIcon { icon-size: 14px; }
 .actionbar-preview-close.over:shown { color: #ffffff; background-color: rgba(0, 0, 0, 0.6); }
 .actionbar-preview-close:shown { color: inherit; background-color: rgba(128, 128, 128, 0.22); }
-.actionbar-preview-close:hover, .actionbar-preview-close:focus { background-color: #c0392b; color: #ffffff; }
+.actionbar-preview-close:hover, .actionbar-preview-close:focus,
+.actionbar-preview-close.over:hover, .actionbar-preview-close.over:focus { background-color: #c0392b; color: #ffffff; }
 
 /* Desktop tweaks ------------------------------------------------------- */
 

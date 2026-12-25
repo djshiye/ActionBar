@@ -34,13 +34,16 @@ const NOTHING = {text: '', kind: ''};
 
 /** What the menu needs to know of one of GNOME's extension objects. */
 function entryOf({uuid, state, type, enabled, canChange, hasPrefs, hasUpdate, metadata}) {
+    // GNOME would note such a one down as on, but never run it.
+    const isOutdated = state === ExtensionState.OUT_OF_DATE;
     return {
-        uuid, hasPrefs, hasUpdate, canChange, isOn: enabled,
+        uuid, hasPrefs, hasUpdate, isOutdated,
+        canChange: canChange && !isOutdated,
+        isOn: enabled && !isOutdated,
         name: metadata.name || uuid,
         url: webAddress(metadata.url),
         isSystem: type === ExtensionType.SYSTEM,
         hasFailed: state === ExtensionState.ERROR,
-        isOutdated: state === ExtensionState.OUT_OF_DATE,
     };
 }
 
@@ -99,6 +102,7 @@ export const MenuButton = GObject.registerClass(class ActionBarExtensionsButton 
             primary_icon: new St.Icon({icon_name: 'edit-find-symbolic', style_class: 'popup-menu-icon'}),
         });
         this._entry.clutter_text.connect('text-changed', () => {
+            this._tooltip.hide();
             this._refreshIfOpen();
             this._isNewSearch = true;
         });
@@ -197,6 +201,9 @@ export const MenuButton = GObject.registerClass(class ActionBarExtensionsButton 
         const shown = listed(all, {hidden, withHidden: this._withHidden || this._isChoosing, typed});
         const rowButton = this._settings.get_uint('button-icon');
 
+        // Before its row may go.
+        this._first?.remove_style_class_name('is-first');
+        this._first = null;
         const known = new Set(all.map(entry => entry.uuid));
         for (const [uuid, row] of this._rows) {
             if (!known.has(uuid)) {
@@ -221,7 +228,6 @@ export const MenuButton = GObject.registerClass(class ActionBarExtensionsButton 
             row.visible = uuids.has(uuid);
 
         // Enter switches the first one that fits, so it stands out.
-        this._first?.remove_style_class_name('is-first');
         this._first = typed.trim() && shown.length ? this._rows.get(shown[0].uuid) : null;
         this._first?.add_style_class_name('is-first');
         if (this._isNewSearch)
@@ -370,6 +376,24 @@ export const MenuButton = GObject.registerClass(class ActionBarExtensionsButton 
         }
     }
 
+    /** Tab and the arrow go from a row to the button in it, and back. */
+    _goSideways(key) {
+        const focus = global.stage.key_focus;
+        const row = [...this._rows.values()].find(r => r.contains(focus));
+        if (!row)
+            return false;
+        const isMirrored = row.get_text_direction() === Clutter.TextDirection.RTL;
+        const [forth, back] = isMirrored ? [Clutter.KEY_Left, Clutter.KEY_Right] : [Clutter.KEY_Right, Clutter.KEY_Left];
+        if (focus === row && row.button.can_focus && [forth, Clutter.KEY_Tab].includes(key))
+            row.button.grab_key_focus();
+        else if (focus === row.button && row.can_focus && [back, Clutter.KEY_ISO_Left_Tab].includes(key))
+            row.grab_key_focus();
+        else
+            // There is nothing further on, and GNOME would open the menu next to this one.
+            return focus === row.button && [forth, back].includes(key);
+        return true;
+    }
+
     _onKeyPress() {
         const [, key] = this._keys.get_key();
         this._tap = [Clutter.KEY_Shift_R, Clutter.KEY_Control_R, Clutter.KEY_Control_L].includes(key) ? key : 0;
@@ -391,9 +415,12 @@ export const MenuButton = GObject.registerClass(class ActionBarExtensionsButton 
         if (isTyping) {
             if (key !== Clutter.KEY_Down)
                 return Clutter.EVENT_PROPAGATE;
-            this._list.get_children().find(row => row.visible && row.can_focus)?.grab_key_focus();
+            this._list.get_children().filter(row => row.visible).flatMap(row => [row, row.button])
+                .find(actor => actor.can_focus)?.grab_key_focus();
             return Clutter.EVENT_STOP;
         }
+        if (this._goSideways(key))
+            return Clutter.EVENT_STOP;
         // Typing goes on in the search box from anywhere in the menu.
         const letter = String.fromCodePoint(Clutter.keysym_to_unicode(key));
         if (key === Clutter.KEY_Delete)
