@@ -8,6 +8,7 @@
 //   bar             bar/              Bar             the panel, taskbar and window previews
 //   desktop-tweaks  desktop-tweaks/   DesktopTweaks   shows, hides and moves parts of GNOME
 //   window-memory   window-memory/    WindowMemory    puts windows back where they were
+//   extension-menu  extension-menu/   ExtensionMenu   a menu on the bar that turns extensions on and off
 //
 // The contract: index.js exports the class. `new Part(settings, host)`, then enable() and
 // disable(), which must leave GNOME exactly as it was, and may be called again and again
@@ -27,6 +28,7 @@ const PARTS = [
     // Leaves GNOME's top bar alone while ActionBar's bar is there, so it starts again when that comes or goes.
     {id: 'desktop-tweaks', name: 'DesktopTweaks', schema: '.desktop-tweaks', after: 'bar'},
     {id: 'window-memory', name: 'WindowMemory', schema: '.window-memory'},
+    {id: 'extension-menu', name: 'ExtensionMenu', schema: '.extension-menu'},
 ];
 
 async function load(id, file, name) {

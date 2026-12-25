@@ -176,3 +176,29 @@
 .actionbar-softer .workspace-switcher-container { padding: 4px; }
 .actionbar-softer .osd-window { border-radius: 14px; padding: 12px 18px; }
 .actionbar-softer .tile-preview { border-radius: 8px; border-width: 1px; }
+
+/* Extension menu ------------------------------------------------------- */
+
+.actionbar-extensions .popup-menu-content { width: 25em; padding: 8px; }
+.actionbar-extensions-search { margin: 2px 2px 8px 2px; border-radius: 10px; }
+.actionbar-extensions-search StIcon { padding: 0 6px 0 2px; }
+.actionbar-extensions-message { padding: 4px 12px 10px 12px; font-size: 0.9em; }
+.actionbar-extensions-list { max-height: 31em; -st-vfade-offset: 24px; }
+.actionbar-extension { border-radius: 10px; padding: 5px 10px 5px 12px; spacing: 8px; }
+.actionbar-extension.is-first { background-color: rgba(128, 128, 128, 0.18); }
+.actionbar-extension-note {
+    font-size: 0.8em;
+    font-weight: bold;
+    border-radius: 7px;
+    padding: 1px 7px;
+    background-color: rgba(128, 128, 128, 0.25);
+}
+.actionbar-extension-note:update { background-color: -st-accent-color; color: -st-accent-fg-color; }
+.actionbar-extension-note:problem { background-color: #c0392b; color: #ffffff; }
+.actionbar-extension-button { border-radius: 99px; padding: 7px; background-color: transparent; transition-duration: 100ms; }
+.actionbar-extension-button:hover, .actionbar-extension-button:focus { background-color: rgba(128, 128, 128, 0.28); }
+.actionbar-extension-button:active { background-color: rgba(128, 128, 128, 0.42); }
+.actionbar-extension-button:checked { background-color: -st-accent-color; color: -st-accent-fg-color; }
+.modal-dialog .actionbar-remove { background-color: #c0392b; color: #ffffff; }
+.modal-dialog .actionbar-remove:hover, .modal-dialog .actionbar-remove:focus { background-color: #d44637; color: #ffffff; }
+.actionbar-extensions-tools { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(128, 128, 128, 0.25); }

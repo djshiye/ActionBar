@@ -43,9 +43,9 @@ Requires:       libadwaita
 
 %description
 ActionBar puts your apps, windows, clock and system menus on one bar, on any edge of every screen, with
-window previews, badges and number keys. It also shows, hides and moves parts of GNOME, and opens windows at
-the size and place you left them. It does the jobs of Dash to Panel, Just Perfection and Deja Window, and
-brings their settings over the first time.
+window previews, badges and number keys. It also shows, hides and moves parts of GNOME, opens windows at the
+size and place you left them, and turns extensions on and off. It does the jobs of Dash to Panel, Just
+Perfection, Deja Window and Extension List, and brings their settings over the first time.
 
 Enable it with the actionbar-enable command (a freshly installed system extension is unknown to the
 running shell, so `gnome-extensions enable` fails until the next login) and log out and back in.
