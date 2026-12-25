@@ -4,6 +4,7 @@
 // The bar slides out over its own edge, cut off there, so it never shows on a screen next to it. Whoever needs
 // the bar to stay takes a hold: revealAndHold(bit) and release(bit) (Spawn does, with bit 1).
 import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
@@ -20,6 +21,8 @@ const KEYS = [
     'intellihide-pressure-time', 'intellihide-only-secondary', 'intellihide-show-in-fullscreen',
 ];
 const NOTIFY_MS = 5000;
+// This file is loaded once, while GNOME Shell starts.
+const LOGIN_US = 15_000_000, loaded = GLib.get_monotonic_time();
 
 export class Hiding {
     constructor(view) {
@@ -46,7 +49,7 @@ export class Hiding {
     _enable() {
         const {view, options: o} = this;
         const run = this._run = new Scope();
-        const starting = this.enabled === false && !this._started;
+        const starting = !this._started && GLib.get_monotonic_time() - loaded < LOGIN_US;
         this._started = true;
         this.enabled = true;
         this._track(false);
@@ -72,7 +75,7 @@ export class Hiding {
         if (o.get('intellihide-persisted-state') === Hold.PERMANENT)
             this._holdStatus |= Hold.PERMANENT;
         // At login the bar stays a moment, so it is clear that there is one.
-        if (starting && Main.layoutManager._startingUp) {
+        if (starting) {
             this._waiting = true;
             run.timeout(o.get('intellihide-enable-start-delay'), () => {
                 this._waiting = false;

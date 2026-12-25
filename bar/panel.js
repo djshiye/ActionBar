@@ -72,7 +72,11 @@ export class BarPanel {
         this.scope = new Scope();
         this.monitor = Main.layoutManager.monitors[screen.index];
         this._taken = [];
+    }
 
+    /** Builds the bar. If this throws, destroy() still takes back whatever was there already. */
+    open() {
+        const {bar, main} = this;
         if (main) {
             this.panelBox = Main.layoutManager.panelBox;
             this.panel = Main.panel;
@@ -140,7 +144,8 @@ export class BarPanel {
         this._readPlace();
         for (const edge of Model.EDGES)
             this.panel.remove_style_class_name(`actionbar-${edge.toLowerCase()}`);
-        this.panel.add_style_class_name(`actionbar actionbar-${this.edge.toLowerCase()}`);
+        this.panel.add_style_class_name('actionbar');
+        this.panel.add_style_class_name(`actionbar-${this.edge.toLowerCase()}`);
         const orientation = this.vertical ? VERTICAL : HORIZONTAL;
         for (const box of Object.values(BOXES)) {
             this.panel[box].orientation = orientation;
@@ -417,16 +422,13 @@ export class BarPanel {
 
     destroy() {
         this.scope.dispose();
-        this.hiding.destroy();
-        this.tray.destroy();
-        this.style.destroy();
-        this._clock?.destroy();
+        for (const part of ['hiding', 'tray', 'style', '_clock', 'taskbar', 'showApps', 'desktopButton'])
+            this[part]?.destroy();
         this._clock = null;
-        this.taskbar.destroy();
-        this.showApps.destroy();
-        this.desktopButton.destroy();
+        if (!this.panelBox)
+            return;
         if (!this.main) {
-            for (const mirror of Object.values(this.panel.statusArea))
+            for (const mirror of Object.values(this.panel?.statusArea ?? {}))
                 mirror.destroy();
             Main.layoutManager.removeChrome(this.panelBox);
             this.panelBox.destroy();

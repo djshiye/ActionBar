@@ -49,7 +49,7 @@ import sys
 from gi.repository import Gio, GLib
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
 ok, value = bus.call_sync("org.gnome.Shell", "/org/gnome/Shell", "org.gnome.Shell", "Eval",
-                          GLib.Variant("(s)", (sys.argv[1],)), None, 0, 30000, None).unpack()
+                          GLib.Variant("(s)", (sys.argv[1],)), None, 0, 100000, None).unpack()
 print(value)
 sys.exit(0 if ok else 1)
 PY

@@ -11,6 +11,7 @@ import {Workspace} from 'resource:///org/gnome/shell/ui/workspace.js';
 import {Scope} from '../shared/scope.js';
 
 const START_KEY = 'start-in-overview';
+const CHANGED_KEY = 'changed-start-in-overview';   // ours: it was ActionBar that turned GNOME's key off
 let firstTime = true;     // since GNOME Shell started
 
 export class Overview {
@@ -71,15 +72,16 @@ export class Overview {
         const {options, scope} = this;
         const update = () => {
             const want = options.get('hide-overview-on-startup');
-            if (want)
+            if (!want)
+                this._giveBackStart();
+            else if (global.settings.get_boolean(START_KEY)) {
+                // Someone who had already chosen the desktop keeps that choice: then there is nothing to give back.
+                options.settings.set_boolean(CHANGED_KEY, true);
                 global.settings.set_boolean(START_KEY, false);
-            else if (this._desktopFirst)
-                global.settings.reset(START_KEY);
-            this._desktopFirst = want;
+            }
         };
-        this._desktopFirst = options.get('hide-overview-on-startup');
         // The first login with ActionBar on: GNOME has already opened the overview.
-        if (this._desktopFirst && firstTime && global.settings.get_boolean(START_KEY)) {
+        if (options.get('hide-overview-on-startup') && firstTime && global.settings.get_boolean(START_KEY)) {
             Main.layoutManager._startInOverview = false;
             if (Main.overview.visible)
                 Main.overview.hide();
@@ -87,6 +89,14 @@ export class Overview {
         firstTime = false;
         update();
         options.watch(scope, ['hide-overview-on-startup'], update);
+    }
+
+    _giveBackStart() {
+        const {settings} = this.options;
+        if (!settings.get_boolean(CHANGED_KEY))
+            return;
+        settings.reset(CHANGED_KEY);
+        global.settings.reset(START_KEY);
     }
 
     // ---- all windows of one app -------------------------------------------
@@ -199,8 +209,8 @@ export class Overview {
             Main.layoutManager.overviewGroup.remove_action(this._click);
         this.scope.dispose();
         // Turned off by the person, not by the lock screen: GNOME's own way of starting comes back.
-        if (this._desktopFirst && !Main.sessionMode.isLocked)
-            global.settings.reset(START_KEY);
+        if (!Main.sessionMode.isLocked)
+            this._giveBackStart();
         this._showDash(true);
         this._controls.style = this._style;
     }

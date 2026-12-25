@@ -108,10 +108,13 @@ export class Bar {
             const primary = screen === first;
             if (!primary && !options.get('multi-monitors'))
                 continue;
+            const view = new BarPanel(this, screen, {main: main && primary, primary});
             try {
-                this.views.push(new BarPanel(this, screen, {main: main && primary, primary}));
+                view.open();
+                this.views.push(view);
             } catch (e) {
                 console.error(`ActionBar: no bar on screen ${screen.index}: ${e}\n${e.stack}`);
+                view.destroy();
             }
         }
         this.overview.update();

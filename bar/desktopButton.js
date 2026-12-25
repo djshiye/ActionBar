@@ -60,15 +60,16 @@ export const DesktopButton = GObject.registerClass(class ActionBarDesktop extend
     }
 
     _peek() {
-        this._faded = global.get_window_actors().filter(a => a.visible && !a.meta_window.is_override_redirect());
-        for (const actor of this._faded)
+        this._faded = new Map(global.get_window_actors().filter(a => a.visible && !a.meta_window.is_override_redirect())
+            .map(a => [a, a.opacity]));
+        for (const actor of this._faded.keys())
             this._fade(actor, 0);
     }
 
     _endPeek() {
-        for (const actor of this._faded ?? []) {
-            if (!actor.is_destroyed?.() && actor.get_stage())
-                this._fade(actor, 255);
+        for (const [actor, opacity] of this._faded ?? []) {
+            if (actor.get_stage())
+                this._fade(actor, opacity);
         }
         this._faded = null;
     }

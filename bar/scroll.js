@@ -9,6 +9,9 @@ let smooth = 0, smoothTime = 0;
 
 /** -1 (up, left), 1 (down, right) or 0 while a touchpad hasn't moved far enough. */
 export function stepOf(event) {
+    // A wheel sends every notch twice: as a step, and as a smooth movement made up from it.
+    if (event.is_pointer_emulated())
+        return 0;
     switch (event.get_scroll_direction()) {
     case Clutter.ScrollDirection.UP:
     case Clutter.ScrollDirection.LEFT:
