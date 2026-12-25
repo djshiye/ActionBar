@@ -21,22 +21,21 @@ export class Tweak extends Scope {
 
     /**
      * Keeps `actor` hidden while isHidden() is true, and returns a function to call when that may have changed.
-     * GNOME goes on showing and hiding it, and how it wanted it last is how it gets it back. It only hears of a
-     * second hide() through `wanted`, a function that says if GNOME wants it now.
+     * GNOME goes on showing and hiding it, and how it wanted it last is how it gets it back.
      */
-    hide(actor, {isHidden = () => true, wanted = null} = {}) {
+    hide(actor, isHidden = () => true) {
         if (!actor)
             return () => {};
         let isWanted = actor.visible;
-        let isOurs = false;
+        let ours = isWanted;        // what it was last set to here
         let isGone = false;
         const sync = () => {
-            isOurs = true;
-            actor.visible = isWanted && !isHidden();
-            isOurs = false;
+            ours = isWanted && !isHidden();
+            actor.visible = ours;
         };
         this.connect(actor, 'notify::visible', () => {
-            if (isOurs)
+            // The news of our own change can come late, after the next one.
+            if (actor.visible === ours)
                 return;
             isWanted = actor.visible;
             sync();
@@ -45,7 +44,7 @@ export class Tweak extends Scope {
         });
         this.add(() => {
             if (!isGone)
-                actor.visible = wanted ? wanted() : isWanted;
+                actor.visible = isWanted;
         });
         sync();
         return sync;

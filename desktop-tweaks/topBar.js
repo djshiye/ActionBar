@@ -10,8 +10,7 @@ const shown = list => list.map(([key, find]) => ({keys: [key], apply: tweak => t
 
 /** Settings that show or hide one button of the bar. */
 const buttons = (list, more = {}) => list.map(([key, name]) => ({
-    keys: [key], ...more,
-    apply: tweak => tweak.isOn(key) || tweak.hide(area(name)?.container, {wanted: () => area(name).visible}),
+    keys: [key], ...more, apply: tweak => tweak.isOn(key) || tweak.hide(area(name)?.container),
 }));
 
 /** A setting where 0 means the theme's, and any other number picks a style class. */
@@ -32,7 +31,7 @@ function hidePanel(tweak) {
     if (onDesktop && inOverview)
         return;
     let isOverview = Main.overview.visible;
-    const sync = tweak.hide(panelBox, {isHidden: () => !(isOverview ? inOverview : onDesktop)});
+    const sync = tweak.hide(panelBox, () => !(isOverview ? inOverview : onDesktop));
     const follow = value => () => {
         isOverview = value;
         sync();
