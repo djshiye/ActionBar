@@ -1,0 +1,244 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Clean-room styles for ActionBar Desktop Tweaks. Scoped under .actionbar-dt-* classes
+ * toggled on Main.uiGroup and unloaded completely on disable(). */
+
+/* Minimal theme tweaks (enabled by default in Elite's defaults.ini) */
+.actionbar-dt-theme .switcher-list .item-box {
+    border-radius: 10px;
+}
+.actionbar-dt-theme .workspace-switcher-container {
+    padding: 4px;
+}
+.actionbar-dt-theme .osd-window {
+    border-radius: 14px;
+    padding: 12px 18px;
+}
+.actionbar-dt-theme .tile-preview {
+    border-radius: 8px;
+    border-width: 1px;
+}
+
+/* Accent color for symbolic icons */
+.actionbar-dt-accent-color-icon StIcon,
+.actionbar-dt-accent-color-icon #panelActivities .workspace-dot,
+.actionbar-dt-accent-color-icon .quick-toggle:checked StIcon,
+.actionbar-dt-accent-color-icon .quick-menu-toggle .quick-toggle-arrow:checked StIcon {
+    color: -st-accent-color;
+}
+
+/* Panel & overview toggles */
+.actionbar-dt-no-panel #panel {
+    height: 0px;
+    border-width: 0px;
+    padding: 0px;
+}
+.actionbar-dt-bottom-panel .popup-menu.panel-menu {
+    margin-bottom: 4px;
+}
+.actionbar-dt-no-search #overview .overview-controls {
+    margin-top: 8px;
+}
+.actionbar-dt-no-dash-app-running #dash .app-grid-running-dot {
+    opacity: 0;
+}
+.actionbar-dt-no-window-picker-icon .window-picker .window-icon {
+    opacity: 0;
+}
+
+/* Dash icon sizes */
+.actionbar-dt-dash-icon-size-16 #dash StIcon { width: 16px; height: 16px; }
+.actionbar-dt-dash-icon-size-22 #dash StIcon { width: 22px; height: 22px; }
+.actionbar-dt-dash-icon-size-24 #dash StIcon { width: 24px; height: 24px; }
+.actionbar-dt-dash-icon-size-32 #dash StIcon { width: 32px; height: 32px; }
+.actionbar-dt-dash-icon-size-40 #dash StIcon { width: 40px; height: 40px; }
+.actionbar-dt-dash-icon-size-48 #dash StIcon { width: 48px; height: 48px; }
+.actionbar-dt-dash-icon-size-56 #dash StIcon { width: 56px; height: 56px; }
+.actionbar-dt-dash-icon-size-64 #dash StIcon { width: 64px; height: 64px; }
+
+/* Panel icon sizes (1..60px) */
+.actionbar-dt-panel-icon-size-1 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-1 #panel .system-status-icon { icon-size: 1px; }
+.actionbar-dt-panel-icon-size-2 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-2 #panel .system-status-icon { icon-size: 2px; }
+.actionbar-dt-panel-icon-size-3 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-3 #panel .system-status-icon { icon-size: 3px; }
+.actionbar-dt-panel-icon-size-4 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-4 #panel .system-status-icon { icon-size: 4px; }
+.actionbar-dt-panel-icon-size-5 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-5 #panel .system-status-icon { icon-size: 5px; }
+.actionbar-dt-panel-icon-size-6 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-6 #panel .system-status-icon { icon-size: 6px; }
+.actionbar-dt-panel-icon-size-7 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-7 #panel .system-status-icon { icon-size: 7px; }
+.actionbar-dt-panel-icon-size-8 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-8 #panel .system-status-icon { icon-size: 8px; }
+.actionbar-dt-panel-icon-size-9 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-9 #panel .system-status-icon { icon-size: 9px; }
+.actionbar-dt-panel-icon-size-10 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-10 #panel .system-status-icon { icon-size: 10px; }
+.actionbar-dt-panel-icon-size-11 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-11 #panel .system-status-icon { icon-size: 11px; }
+.actionbar-dt-panel-icon-size-12 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-12 #panel .system-status-icon { icon-size: 12px; }
+.actionbar-dt-panel-icon-size-13 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-13 #panel .system-status-icon { icon-size: 13px; }
+.actionbar-dt-panel-icon-size-14 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-14 #panel .system-status-icon { icon-size: 14px; }
+.actionbar-dt-panel-icon-size-15 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-15 #panel .system-status-icon { icon-size: 15px; }
+.actionbar-dt-panel-icon-size-16 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-16 #panel .system-status-icon { icon-size: 16px; }
+.actionbar-dt-panel-icon-size-17 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-17 #panel .system-status-icon { icon-size: 17px; }
+.actionbar-dt-panel-icon-size-18 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-18 #panel .system-status-icon { icon-size: 18px; }
+.actionbar-dt-panel-icon-size-19 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-19 #panel .system-status-icon { icon-size: 19px; }
+.actionbar-dt-panel-icon-size-20 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-20 #panel .system-status-icon { icon-size: 20px; }
+.actionbar-dt-panel-icon-size-21 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-21 #panel .system-status-icon { icon-size: 21px; }
+.actionbar-dt-panel-icon-size-22 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-22 #panel .system-status-icon { icon-size: 22px; }
+.actionbar-dt-panel-icon-size-23 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-23 #panel .system-status-icon { icon-size: 23px; }
+.actionbar-dt-panel-icon-size-24 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-24 #panel .system-status-icon { icon-size: 24px; }
+.actionbar-dt-panel-icon-size-25 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-25 #panel .system-status-icon { icon-size: 25px; }
+.actionbar-dt-panel-icon-size-26 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-26 #panel .system-status-icon { icon-size: 26px; }
+.actionbar-dt-panel-icon-size-27 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-27 #panel .system-status-icon { icon-size: 27px; }
+.actionbar-dt-panel-icon-size-28 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-28 #panel .system-status-icon { icon-size: 28px; }
+.actionbar-dt-panel-icon-size-29 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-29 #panel .system-status-icon { icon-size: 29px; }
+.actionbar-dt-panel-icon-size-30 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-30 #panel .system-status-icon { icon-size: 30px; }
+.actionbar-dt-panel-icon-size-31 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-31 #panel .system-status-icon { icon-size: 31px; }
+.actionbar-dt-panel-icon-size-32 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-32 #panel .system-status-icon { icon-size: 32px; }
+.actionbar-dt-panel-icon-size-33 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-33 #panel .system-status-icon { icon-size: 33px; }
+.actionbar-dt-panel-icon-size-34 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-34 #panel .system-status-icon { icon-size: 34px; }
+.actionbar-dt-panel-icon-size-35 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-35 #panel .system-status-icon { icon-size: 35px; }
+.actionbar-dt-panel-icon-size-36 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-36 #panel .system-status-icon { icon-size: 36px; }
+.actionbar-dt-panel-icon-size-37 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-37 #panel .system-status-icon { icon-size: 37px; }
+.actionbar-dt-panel-icon-size-38 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-38 #panel .system-status-icon { icon-size: 38px; }
+.actionbar-dt-panel-icon-size-39 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-39 #panel .system-status-icon { icon-size: 39px; }
+.actionbar-dt-panel-icon-size-40 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-40 #panel .system-status-icon { icon-size: 40px; }
+.actionbar-dt-panel-icon-size-41 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-41 #panel .system-status-icon { icon-size: 41px; }
+.actionbar-dt-panel-icon-size-42 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-42 #panel .system-status-icon { icon-size: 42px; }
+.actionbar-dt-panel-icon-size-43 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-43 #panel .system-status-icon { icon-size: 43px; }
+.actionbar-dt-panel-icon-size-44 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-44 #panel .system-status-icon { icon-size: 44px; }
+.actionbar-dt-panel-icon-size-45 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-45 #panel .system-status-icon { icon-size: 45px; }
+.actionbar-dt-panel-icon-size-46 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-46 #panel .system-status-icon { icon-size: 46px; }
+.actionbar-dt-panel-icon-size-47 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-47 #panel .system-status-icon { icon-size: 47px; }
+.actionbar-dt-panel-icon-size-48 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-48 #panel .system-status-icon { icon-size: 48px; }
+.actionbar-dt-panel-icon-size-49 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-49 #panel .system-status-icon { icon-size: 49px; }
+.actionbar-dt-panel-icon-size-50 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-50 #panel .system-status-icon { icon-size: 50px; }
+.actionbar-dt-panel-icon-size-51 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-51 #panel .system-status-icon { icon-size: 51px; }
+.actionbar-dt-panel-icon-size-52 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-52 #panel .system-status-icon { icon-size: 52px; }
+.actionbar-dt-panel-icon-size-53 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-53 #panel .system-status-icon { icon-size: 53px; }
+.actionbar-dt-panel-icon-size-54 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-54 #panel .system-status-icon { icon-size: 54px; }
+.actionbar-dt-panel-icon-size-55 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-55 #panel .system-status-icon { icon-size: 55px; }
+.actionbar-dt-panel-icon-size-56 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-56 #panel .system-status-icon { icon-size: 56px; }
+.actionbar-dt-panel-icon-size-57 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-57 #panel .system-status-icon { icon-size: 57px; }
+.actionbar-dt-panel-icon-size-58 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-58 #panel .system-status-icon { icon-size: 58px; }
+.actionbar-dt-panel-icon-size-59 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-59 #panel .system-status-icon { icon-size: 59px; }
+.actionbar-dt-panel-icon-size-60 #panel .panel-button StIcon, .actionbar-dt-panel-icon-size-60 #panel .system-status-icon { icon-size: 60px; }
+
+/* Panel button horizontal padding (0..60px) */
+.actionbar-dt-panel-btn-pad-0 #panel .panel-button { -natural-hpadding: 0px; -minimum-hpadding: 0px; }
+.actionbar-dt-panel-btn-pad-1 #panel .panel-button { -natural-hpadding: 1px; -minimum-hpadding: 1px; }
+.actionbar-dt-panel-btn-pad-2 #panel .panel-button { -natural-hpadding: 2px; -minimum-hpadding: 2px; }
+.actionbar-dt-panel-btn-pad-3 #panel .panel-button { -natural-hpadding: 3px; -minimum-hpadding: 3px; }
+.actionbar-dt-panel-btn-pad-4 #panel .panel-button { -natural-hpadding: 4px; -minimum-hpadding: 4px; }
+.actionbar-dt-panel-btn-pad-5 #panel .panel-button { -natural-hpadding: 5px; -minimum-hpadding: 5px; }
+.actionbar-dt-panel-btn-pad-6 #panel .panel-button { -natural-hpadding: 6px; -minimum-hpadding: 6px; }
+.actionbar-dt-panel-btn-pad-7 #panel .panel-button { -natural-hpadding: 7px; -minimum-hpadding: 7px; }
+.actionbar-dt-panel-btn-pad-8 #panel .panel-button { -natural-hpadding: 8px; -minimum-hpadding: 8px; }
+.actionbar-dt-panel-btn-pad-9 #panel .panel-button { -natural-hpadding: 9px; -minimum-hpadding: 9px; }
+.actionbar-dt-panel-btn-pad-10 #panel .panel-button { -natural-hpadding: 10px; -minimum-hpadding: 10px; }
+.actionbar-dt-panel-btn-pad-11 #panel .panel-button { -natural-hpadding: 11px; -minimum-hpadding: 11px; }
+.actionbar-dt-panel-btn-pad-12 #panel .panel-button { -natural-hpadding: 12px; -minimum-hpadding: 12px; }
+.actionbar-dt-panel-btn-pad-13 #panel .panel-button { -natural-hpadding: 13px; -minimum-hpadding: 13px; }
+.actionbar-dt-panel-btn-pad-14 #panel .panel-button { -natural-hpadding: 14px; -minimum-hpadding: 14px; }
+.actionbar-dt-panel-btn-pad-15 #panel .panel-button { -natural-hpadding: 15px; -minimum-hpadding: 15px; }
+.actionbar-dt-panel-btn-pad-16 #panel .panel-button { -natural-hpadding: 16px; -minimum-hpadding: 16px; }
+.actionbar-dt-panel-btn-pad-17 #panel .panel-button { -natural-hpadding: 17px; -minimum-hpadding: 17px; }
+.actionbar-dt-panel-btn-pad-18 #panel .panel-button { -natural-hpadding: 18px; -minimum-hpadding: 18px; }
+.actionbar-dt-panel-btn-pad-19 #panel .panel-button { -natural-hpadding: 19px; -minimum-hpadding: 19px; }
+.actionbar-dt-panel-btn-pad-20 #panel .panel-button { -natural-hpadding: 20px; -minimum-hpadding: 20px; }
+.actionbar-dt-panel-btn-pad-21 #panel .panel-button { -natural-hpadding: 21px; -minimum-hpadding: 21px; }
+.actionbar-dt-panel-btn-pad-22 #panel .panel-button { -natural-hpadding: 22px; -minimum-hpadding: 22px; }
+.actionbar-dt-panel-btn-pad-23 #panel .panel-button { -natural-hpadding: 23px; -minimum-hpadding: 23px; }
+.actionbar-dt-panel-btn-pad-24 #panel .panel-button { -natural-hpadding: 24px; -minimum-hpadding: 24px; }
+.actionbar-dt-panel-btn-pad-25 #panel .panel-button { -natural-hpadding: 25px; -minimum-hpadding: 25px; }
+.actionbar-dt-panel-btn-pad-26 #panel .panel-button { -natural-hpadding: 26px; -minimum-hpadding: 26px; }
+.actionbar-dt-panel-btn-pad-27 #panel .panel-button { -natural-hpadding: 27px; -minimum-hpadding: 27px; }
+.actionbar-dt-panel-btn-pad-28 #panel .panel-button { -natural-hpadding: 28px; -minimum-hpadding: 28px; }
+.actionbar-dt-panel-btn-pad-29 #panel .panel-button { -natural-hpadding: 29px; -minimum-hpadding: 29px; }
+.actionbar-dt-panel-btn-pad-30 #panel .panel-button { -natural-hpadding: 30px; -minimum-hpadding: 30px; }
+.actionbar-dt-panel-btn-pad-31 #panel .panel-button { -natural-hpadding: 31px; -minimum-hpadding: 31px; }
+.actionbar-dt-panel-btn-pad-32 #panel .panel-button { -natural-hpadding: 32px; -minimum-hpadding: 32px; }
+.actionbar-dt-panel-btn-pad-33 #panel .panel-button { -natural-hpadding: 33px; -minimum-hpadding: 33px; }
+.actionbar-dt-panel-btn-pad-34 #panel .panel-button { -natural-hpadding: 34px; -minimum-hpadding: 34px; }
+.actionbar-dt-panel-btn-pad-35 #panel .panel-button { -natural-hpadding: 35px; -minimum-hpadding: 35px; }
+.actionbar-dt-panel-btn-pad-36 #panel .panel-button { -natural-hpadding: 36px; -minimum-hpadding: 36px; }
+.actionbar-dt-panel-btn-pad-37 #panel .panel-button { -natural-hpadding: 37px; -minimum-hpadding: 37px; }
+.actionbar-dt-panel-btn-pad-38 #panel .panel-button { -natural-hpadding: 38px; -minimum-hpadding: 38px; }
+.actionbar-dt-panel-btn-pad-39 #panel .panel-button { -natural-hpadding: 39px; -minimum-hpadding: 39px; }
+.actionbar-dt-panel-btn-pad-40 #panel .panel-button { -natural-hpadding: 40px; -minimum-hpadding: 40px; }
+.actionbar-dt-panel-btn-pad-41 #panel .panel-button { -natural-hpadding: 41px; -minimum-hpadding: 41px; }
+.actionbar-dt-panel-btn-pad-42 #panel .panel-button { -natural-hpadding: 42px; -minimum-hpadding: 42px; }
+.actionbar-dt-panel-btn-pad-43 #panel .panel-button { -natural-hpadding: 43px; -minimum-hpadding: 43px; }
+.actionbar-dt-panel-btn-pad-44 #panel .panel-button { -natural-hpadding: 44px; -minimum-hpadding: 44px; }
+.actionbar-dt-panel-btn-pad-45 #panel .panel-button { -natural-hpadding: 45px; -minimum-hpadding: 45px; }
+.actionbar-dt-panel-btn-pad-46 #panel .panel-button { -natural-hpadding: 46px; -minimum-hpadding: 46px; }
+.actionbar-dt-panel-btn-pad-47 #panel .panel-button { -natural-hpadding: 47px; -minimum-hpadding: 47px; }
+.actionbar-dt-panel-btn-pad-48 #panel .panel-button { -natural-hpadding: 48px; -minimum-hpadding: 48px; }
+.actionbar-dt-panel-btn-pad-49 #panel .panel-button { -natural-hpadding: 49px; -minimum-hpadding: 49px; }
+.actionbar-dt-panel-btn-pad-50 #panel .panel-button { -natural-hpadding: 50px; -minimum-hpadding: 50px; }
+.actionbar-dt-panel-btn-pad-51 #panel .panel-button { -natural-hpadding: 51px; -minimum-hpadding: 51px; }
+.actionbar-dt-panel-btn-pad-52 #panel .panel-button { -natural-hpadding: 52px; -minimum-hpadding: 52px; }
+.actionbar-dt-panel-btn-pad-53 #panel .panel-button { -natural-hpadding: 53px; -minimum-hpadding: 53px; }
+.actionbar-dt-panel-btn-pad-54 #panel .panel-button { -natural-hpadding: 54px; -minimum-hpadding: 54px; }
+.actionbar-dt-panel-btn-pad-55 #panel .panel-button { -natural-hpadding: 55px; -minimum-hpadding: 55px; }
+.actionbar-dt-panel-btn-pad-56 #panel .panel-button { -natural-hpadding: 56px; -minimum-hpadding: 56px; }
+.actionbar-dt-panel-btn-pad-57 #panel .panel-button { -natural-hpadding: 57px; -minimum-hpadding: 57px; }
+.actionbar-dt-panel-btn-pad-58 #panel .panel-button { -natural-hpadding: 58px; -minimum-hpadding: 58px; }
+.actionbar-dt-panel-btn-pad-59 #panel .panel-button { -natural-hpadding: 59px; -minimum-hpadding: 59px; }
+.actionbar-dt-panel-btn-pad-60 #panel .panel-button { -natural-hpadding: 60px; -minimum-hpadding: 60px; }
+
+/* Panel indicator horizontal padding (0..60px) */
+.actionbar-dt-panel-ind-pad-0 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-0 #panel .system-status-icon { padding: 0px 0px; }
+.actionbar-dt-panel-ind-pad-1 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-1 #panel .system-status-icon { padding: 0px 1px; }
+.actionbar-dt-panel-ind-pad-2 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-2 #panel .system-status-icon { padding: 0px 2px; }
+.actionbar-dt-panel-ind-pad-3 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-3 #panel .system-status-icon { padding: 0px 3px; }
+.actionbar-dt-panel-ind-pad-4 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-4 #panel .system-status-icon { padding: 0px 4px; }
+.actionbar-dt-panel-ind-pad-5 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-5 #panel .system-status-icon { padding: 0px 5px; }
+.actionbar-dt-panel-ind-pad-6 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-6 #panel .system-status-icon { padding: 0px 6px; }
+.actionbar-dt-panel-ind-pad-7 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-7 #panel .system-status-icon { padding: 0px 7px; }
+.actionbar-dt-panel-ind-pad-8 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-8 #panel .system-status-icon { padding: 0px 8px; }
+.actionbar-dt-panel-ind-pad-9 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-9 #panel .system-status-icon { padding: 0px 9px; }
+.actionbar-dt-panel-ind-pad-10 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-10 #panel .system-status-icon { padding: 0px 10px; }
+.actionbar-dt-panel-ind-pad-11 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-11 #panel .system-status-icon { padding: 0px 11px; }
+.actionbar-dt-panel-ind-pad-12 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-12 #panel .system-status-icon { padding: 0px 12px; }
+.actionbar-dt-panel-ind-pad-13 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-13 #panel .system-status-icon { padding: 0px 13px; }
+.actionbar-dt-panel-ind-pad-14 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-14 #panel .system-status-icon { padding: 0px 14px; }
+.actionbar-dt-panel-ind-pad-15 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-15 #panel .system-status-icon { padding: 0px 15px; }
+.actionbar-dt-panel-ind-pad-16 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-16 #panel .system-status-icon { padding: 0px 16px; }
+.actionbar-dt-panel-ind-pad-17 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-17 #panel .system-status-icon { padding: 0px 17px; }
+.actionbar-dt-panel-ind-pad-18 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-18 #panel .system-status-icon { padding: 0px 18px; }
+.actionbar-dt-panel-ind-pad-19 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-19 #panel .system-status-icon { padding: 0px 19px; }
+.actionbar-dt-panel-ind-pad-20 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-20 #panel .system-status-icon { padding: 0px 20px; }
+.actionbar-dt-panel-ind-pad-21 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-21 #panel .system-status-icon { padding: 0px 21px; }
+.actionbar-dt-panel-ind-pad-22 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-22 #panel .system-status-icon { padding: 0px 22px; }
+.actionbar-dt-panel-ind-pad-23 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-23 #panel .system-status-icon { padding: 0px 23px; }
+.actionbar-dt-panel-ind-pad-24 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-24 #panel .system-status-icon { padding: 0px 24px; }
+.actionbar-dt-panel-ind-pad-25 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-25 #panel .system-status-icon { padding: 0px 25px; }
+.actionbar-dt-panel-ind-pad-26 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-26 #panel .system-status-icon { padding: 0px 26px; }
+.actionbar-dt-panel-ind-pad-27 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-27 #panel .system-status-icon { padding: 0px 27px; }
+.actionbar-dt-panel-ind-pad-28 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-28 #panel .system-status-icon { padding: 0px 28px; }
+.actionbar-dt-panel-ind-pad-29 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-29 #panel .system-status-icon { padding: 0px 29px; }
+.actionbar-dt-panel-ind-pad-30 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-30 #panel .system-status-icon { padding: 0px 30px; }
+.actionbar-dt-panel-ind-pad-31 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-31 #panel .system-status-icon { padding: 0px 31px; }
+.actionbar-dt-panel-ind-pad-32 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-32 #panel .system-status-icon { padding: 0px 32px; }
+.actionbar-dt-panel-ind-pad-33 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-33 #panel .system-status-icon { padding: 0px 33px; }
+.actionbar-dt-panel-ind-pad-34 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-34 #panel .system-status-icon { padding: 0px 34px; }
+.actionbar-dt-panel-ind-pad-35 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-35 #panel .system-status-icon { padding: 0px 35px; }
+.actionbar-dt-panel-ind-pad-36 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-36 #panel .system-status-icon { padding: 0px 36px; }
+.actionbar-dt-panel-ind-pad-37 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-37 #panel .system-status-icon { padding: 0px 37px; }
+.actionbar-dt-panel-ind-pad-38 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-38 #panel .system-status-icon { padding: 0px 38px; }
+.actionbar-dt-panel-ind-pad-39 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-39 #panel .system-status-icon { padding: 0px 39px; }
+.actionbar-dt-panel-ind-pad-40 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-40 #panel .system-status-icon { padding: 0px 40px; }
+.actionbar-dt-panel-ind-pad-41 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-41 #panel .system-status-icon { padding: 0px 41px; }
+.actionbar-dt-panel-ind-pad-42 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-42 #panel .system-status-icon { padding: 0px 42px; }
+.actionbar-dt-panel-ind-pad-43 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-43 #panel .system-status-icon { padding: 0px 43px; }
+.actionbar-dt-panel-ind-pad-44 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-44 #panel .system-status-icon { padding: 0px 44px; }
+.actionbar-dt-panel-ind-pad-45 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-45 #panel .system-status-icon { padding: 0px 45px; }
+.actionbar-dt-panel-ind-pad-46 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-46 #panel .system-status-icon { padding: 0px 46px; }
+.actionbar-dt-panel-ind-pad-47 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-47 #panel .system-status-icon { padding: 0px 47px; }
+.actionbar-dt-panel-ind-pad-48 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-48 #panel .system-status-icon { padding: 0px 48px; }
+.actionbar-dt-panel-ind-pad-49 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-49 #panel .system-status-icon { padding: 0px 49px; }
+.actionbar-dt-panel-ind-pad-50 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-50 #panel .system-status-icon { padding: 0px 50px; }
+.actionbar-dt-panel-ind-pad-51 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-51 #panel .system-status-icon { padding: 0px 51px; }
+.actionbar-dt-panel-ind-pad-52 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-52 #panel .system-status-icon { padding: 0px 52px; }
+.actionbar-dt-panel-ind-pad-53 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-53 #panel .system-status-icon { padding: 0px 53px; }
+.actionbar-dt-panel-ind-pad-54 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-54 #panel .system-status-icon { padding: 0px 54px; }
+.actionbar-dt-panel-ind-pad-55 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-55 #panel .system-status-icon { padding: 0px 55px; }
+.actionbar-dt-panel-ind-pad-56 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-56 #panel .system-status-icon { padding: 0px 56px; }
+.actionbar-dt-panel-ind-pad-57 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-57 #panel .system-status-icon { padding: 0px 57px; }
+.actionbar-dt-panel-ind-pad-58 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-58 #panel .system-status-icon { padding: 0px 58px; }
+.actionbar-dt-panel-ind-pad-59 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-59 #panel .system-status-icon { padding: 0px 59px; }
+.actionbar-dt-panel-ind-pad-60 #panel .panel-status-indicators-box StIcon, .actionbar-dt-panel-ind-pad-60 #panel .system-status-icon { padding: 0px 60px; }
