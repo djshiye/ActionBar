@@ -65,7 +65,7 @@ case $what in everything|pictures)
 esac
 case $what in everything|record)
     start 1920x1080 1.5
-    for name in previews order edges dock memory; do record "$name"; done ;;
+    for name in previews order extensions edges dock memory; do record "$name"; done ;;
 esac
 case $what in everything|cut)
     mkdir -p "$ROOT/pages/media" "$ROOT/docs/media"

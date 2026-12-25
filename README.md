@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <a href="pages/media/demo.mp4"><img src="docs/media/demo.webp" alt="ActionBar in use: live window previews, moving an app along the bar, the bar on all four edges and as a floating bar, and a window coming back where it was" width="100%"></a>
+  <a href="pages/media/demo.mp4"><img src="docs/media/demo.webp" alt="ActionBar in use: live window previews, moving an app along the bar, turning an extension on and off, the bar on all four edges and as a floating bar, and a window coming back where it was" width="100%"></a>
 </p>
 
 ActionBar takes over from four extensions: Dash to Panel, Just Perfection, Deja Window and Extension List. The
