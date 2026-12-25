@@ -14,8 +14,8 @@
 #   tests/desktop/desktop.sh stop
 #
 # AB_SCREENS="1920x1080 1920x1080"  one size for each screen     AB_SCALE=1.25
-# AB_OUT=/tmp/everbar-desktop     pictures and logs            AB_NAME=everbar-desktop
-# AB_IMAGE=everbar-fedora         Fedora's GNOME, see Dockerfile.fedora. AB_IMAGE=lgqa-desktop-51 is Ubuntu's,
+# AB_OUT=/tmp/everbar-desktop       pictures and logs            AB_NAME=everbar-desktop
+# AB_IMAGE=everbar-fedora           Fedora's GNOME, see Dockerfile.fedora. AB_IMAGE=lgqa-desktop-51 is Ubuntu's,
 #     from fedora-glass: build it once with its qa/desktop/run.sh --gnome 51 --build-only
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)

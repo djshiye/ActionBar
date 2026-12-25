@@ -6,7 +6,7 @@ is never on GitHub, in GitHub Actions, or anywhere online.
 
 ```
 GitHub Actions           Dino's PC                      GitHub Actions          Your PC
-Release workflow    ->   everbar-sign         ->   DNF repository     ->   sudo dnf upgrade
+Release workflow    ->   everbar-sign           ->   DNF repository     ->   sudo dnf upgrade
 builds the packages      checks where they came         checks every            checks every
 (unsigned) as a DRAFT    from, signs them and the       signature, publishes    signature
 and signs a provenance   index, uploads, then

@@ -9,11 +9,11 @@ const all = ['Tray Icons', 'Clipperino', 'Everbar', 'Éclair'].map(name => ({uui
 const names = (options = {}) => listed(all, {hidden: new Set(), withHidden: false, typed: '', ...options}).map(e => e.name);
 
 test('by name, without the hidden ones unless they are asked for', () => {
-    assert.deepEqual(names(), ['Everbar', 'Clipperino', 'Éclair', 'Tray Icons']);
+    assert.deepEqual(names(), ['Clipperino', 'Éclair', 'Everbar', 'Tray Icons']);
     const hidden = new Set(['Everbar@x', 'gone@x']);
     assert.deepEqual(names({hidden}), ['Clipperino', 'Éclair', 'Tray Icons']);
     assert.equal(names({hidden, withHidden: true}).length, 4);
-    assert.deepEqual(names({hidden, typed: 'action'}), []);
+    assert.deepEqual(names({hidden, typed: 'ever'}), []);
 });
 
 test('the best fit comes first', () => {
