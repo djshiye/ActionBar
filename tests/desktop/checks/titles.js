@@ -2,7 +2,14 @@
 t.checks(async check => {
     await t.closeAll();
     await t.move(960, 300);
+    await t.open('One', 'Icon only', 'Icon too');
+    check('out of the box: just icons', t.view().taskbar.buttons.map(b => b._title ?? null).every(title => title === null));
     t.set('group-apps', false);
+    await t.wait(400);
+    check('also with an icon for each window', t.view().taskbar.buttons.filter(b => b.window).map(b => b._title ?? null), [null, null]);
+    t.reset('group-apps');
+    await t.closeAll();
+    t.set('show-window-titles', true);
     await t.open('One', 'Short', 'A title that is far too long to fit on any button of the bar');
     await t.wait(300);
     const buttons = () => t.view().taskbar.buttons.filter(b => b.window);
@@ -31,12 +38,12 @@ t.checks(async check => {
     const x = b => t.box(b._iconContainer)[0];
     check('icons in one column', new Set(taskbar.buttons.map(x)).size, 1);
     check('the clock takes two lines', t.view()._clock._own.text.split('\n').length, 2);
-    t.set('group-apps', true);
+    t.set('show-window-titles', false);
     await t.wait(600);
     check('grouped, it is narrow again', t.box(t.view().panelBox)[2], 48);
     check('with the time on one line', t.view()._clock._own.text.split('\n').at(-1).length, 5);
     t.reset('panel-position');
-    t.set('group-apps', false);
+    t.set('show-window-titles', true);
     await t.wait(600);
 
     const {Gio} = imports.gi;
@@ -60,7 +67,7 @@ t.checks(async check => {
     await t.click(buttons().find(b => b.window.title === parent));
     await t.wait(500);
     check('a click minimises the two', t.window(parent).minimized);
-    for (const key of ['click-action', 'show-window-previews', 'group-apps'])
+    for (const key of ['click-action', 'show-window-previews', 'show-window-titles'])
         t.reset(key);
     await t.closeAll();
 });

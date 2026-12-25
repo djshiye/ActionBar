@@ -60,7 +60,7 @@ t.checks(async check => {
 
     const set = (k, v) => settings.set_value(k, new imports.gi.GLib.Variant(settings.settings_schema.get_key(k).get_value_type().dup_string(), v));
     const tried = {'panel-position': 'LEFT', 'intellihide': true, 'panel-side-margins': 40, 'panel-top-bottom-margins': 8, 'trans-use-custom-bg': true,
-        'overview-click-to-exit': true, 'hotkeys-overlay-combo': 'ALWAYS', 'stockgs-keep-dash': false, 'tray-padding': 12, 'group-apps': false};
+        'overview-click-to-exit': true, 'hotkeys-overlay-combo': 'ALWAYS', 'stockgs-keep-dash': false, 'tray-padding': 12, 'show-window-titles': true};
     await turn(true);
     for (const [k, v] of Object.entries(tried))
         set(k, v);

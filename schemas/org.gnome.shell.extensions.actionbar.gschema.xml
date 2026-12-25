@@ -351,6 +351,10 @@
       <default>true</default>
       <summary>One icon for all windows of an app</summary>
     </key>
+    <key name="show-window-titles" type="b">
+      <default>false</default>
+      <summary>A button with its name for every window, instead of icons alone</summary>
+    </key>
     <key name="group-apps-use-launchers" type="b">
       <default>false</default>
       <summary>Without grouping: pinned icons stay, and only start apps</summary>

@@ -37,20 +37,25 @@ export function appsPage(ctx) {
     which.add(multi(when(switchRow(ctx, 'isolate-monitors-with-single-panel',
         'Also when only one screen has a bar'), 'isolate-monitors')));
 
-    const grouping = group(result, 'Grouping and titles');
-    grouping.add(switchRow(ctx, 'group-apps', 'One icon per app',
-        'Turn off to give every window its own button with a title'));
-    const titles = expanderRow('Window titles', 'Used when “One icon per app” is off');
-    titles.add_row(switchRow(ctx, 'group-apps-use-launchers', 'Keep pinned apps as starters',
-        'Pinned icons stay where they are and only open apps'));
-    titles.add_row(switchRow(ctx, 'group-apps-use-fixed-width', 'Same width for every title'));
-    titles.add_row(switchRow(ctx, 'group-apps-underline-unfocused', 'Mark windows in the background too'));
-    titles.add_row(spinRow(ctx, 'group-apps-label-max-width', 'Widest title', {subtitle: 'In pixels. 0 hides titles', step: 10}));
-    titles.add_row(spinRow(ctx, 'group-apps-label-font-size', 'Text size', {subtitle: 'In pixels'}));
-    titles.add_row(comboRow(ctx, 'group-apps-label-font-weight', 'Text weight', WEIGHTS));
-    titles.add_row(colorRow(ctx, 'group-apps-label-font-color', 'Text colour', {alpha: true}));
-    titles.add_row(colorRow(ctx, 'group-apps-label-font-color-minimized', 'Text colour when minimized', {alpha: true}));
-    grouping.add(when(titles, 'group-apps', false));
+    const grouping = group(result, 'Windows on the bar');
+    const names = s => s.get_boolean('show-window-titles');
+    grouping.add(switchRow(ctx, 'show-window-titles', 'Show window names',
+        'Every window gets its own button with its name. Off: just icons'));
+    const look = expanderRow('Size and colour of the names');
+    look.add_row(switchRow(ctx, 'group-apps-use-fixed-width', 'Same width for every name'));
+    look.add_row(spinRow(ctx, 'group-apps-label-max-width', 'Widest name', {subtitle: 'In pixels', step: 10}));
+    look.add_row(spinRow(ctx, 'group-apps-label-font-size', 'Text size', {subtitle: 'In pixels'}));
+    look.add_row(comboRow(ctx, 'group-apps-label-font-weight', 'Text weight', WEIGHTS));
+    look.add_row(colorRow(ctx, 'group-apps-label-font-color', 'Text colour', {alpha: true}));
+    look.add_row(colorRow(ctx, 'group-apps-label-font-color-minimized', 'Text colour when minimized', {alpha: true}));
+    grouping.add(visibleWhen(ctx, look, ['show-window-titles'], names));
+    grouping.add(visibleWhen(ctx, switchRow(ctx, 'group-apps', 'One icon per app', 'Off: an icon for every window'),
+        ['show-window-titles'], s => !names(s)));
+    const separate = widget => visibleWhen(ctx, widget, ['show-window-titles', 'group-apps'],
+        s => names(s) || !s.get_boolean('group-apps'));
+    grouping.add(separate(switchRow(ctx, 'group-apps-use-launchers', 'Keep pinned apps as starters',
+        'Pinned icons stay where they are and only open apps')));
+    grouping.add(separate(switchRow(ctx, 'group-apps-underline-unfocused', 'Mark windows in the background too')));
 
     const icons = group(result, 'Icons');
     icons.add(comboRow(ctx, 'appicon-style', 'Icon colours',

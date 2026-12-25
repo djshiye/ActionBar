@@ -19,11 +19,11 @@ import {TaskButton} from './task.js';
 const HORIZONTAL = Clutter.Orientation.HORIZONTAL, VERTICAL = Clutter.Orientation.VERTICAL;
 
 const LIST_KEYS = [
-    'show-favorites', 'show-favorites-all-monitors', 'show-running-apps', 'group-apps', 'group-apps-use-launchers',
+    'show-favorites', 'show-favorites-all-monitors', 'show-running-apps', 'group-apps', 'show-window-titles', 'group-apps-use-launchers',
     'isolate-workspaces', 'isolate-monitors', 'isolate-monitors-with-single-panel',
 ];
 const BUTTON_KEYS = [
-    'appicon-margin', 'appicon-padding', 'appicon-style', 'group-apps-use-fixed-width', 'group-apps-label-max-width',
+    'appicon-margin', 'appicon-padding', 'appicon-style', 'show-window-titles', 'group-apps-use-fixed-width', 'group-apps-label-max-width',
     'group-apps-label-font-size', 'group-apps-label-font-weight', 'group-apps-label-font-color',
     'group-apps-label-font-color-minimized', 'panel-top-bottom-padding',
     'dot-position', 'dot-style-focused', 'dot-style-unfocused', 'dot-size', 'dot-color-override', 'dot-color-dominant',
@@ -184,7 +184,7 @@ export const Taskbar = GObject.registerClass(class ActionBarTaskbar extends St.W
 
         const list = taskList(favorites.map(a => a.get_id()),
             running.map(r => ({id: r.app.get_id(), windows: r.windows.map(w => w.get_stable_sequence())})),
-            {showRunning: o.get('show-running-apps'), group: o.get('group-apps'), launchers: o.get('group-apps-use-launchers')},
+            {showRunning: o.get('show-running-apps'), group: o.grouped, launchers: o.get('group-apps-use-launchers')},
             apps.order);
 
         const have = new Map(this.buttons.map(b => [b.key, b]));

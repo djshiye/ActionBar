@@ -32,7 +32,7 @@ const ROLES = {activitiesButton: 'activities', dateMenu: 'dateMenu', systemMenu:
 export const LAYOUT_KEYS = [
     'panel-position', 'panel-positions', 'panel-size', 'panel-sizes', 'panel-lengths', 'panel-anchors',
     'panel-element-positions', 'panel-top-bottom-margins', 'panel-side-margins', 'panel-top-bottom-padding',
-    'panel-side-padding', 'group-apps', 'group-apps-label-max-width',
+    'panel-side-padding', 'show-window-titles', 'group-apps-label-max-width',
 ];
 
 /** The bar on a screen that isn't GNOME's main one: built like GNOME's, so extensions can add icons to it. */
@@ -136,7 +136,7 @@ export class BarPanel {
     /** How thick the bar is: at the side it makes room for the titles of windows. */
     get thickness() {
         const {options: o, _size: size} = this;
-        const title = this.vertical && !o.get('group-apps') ? o.get('group-apps-label-max-width') : 0;
+        const title = this.vertical ? o.titleWidth : 0;
         return title > 0 ? size + title + 8 : size;
     }
 

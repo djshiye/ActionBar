@@ -139,7 +139,7 @@ export const TaskButton = GObject.registerClass(class ActionBarTask extends AppD
     }
 
     get _wantsTitle() {
-        return Boolean(this.window) && this.options.get('group-apps-label-max-width') > 0;
+        return Boolean(this.window) && this.options.titleWidth > 0;
     }
 
     _setTitle() {
@@ -157,7 +157,7 @@ export const TaskButton = GObject.registerClass(class ActionBarTask extends AppD
                 'notify::minimized', () => this._updateTitle());
         }
         this._updateTitle();
-        this._title.setWidth(o.get('group-apps-label-max-width') * this.view.scale,
+        this._title.setWidth(o.titleWidth * this.view.scale,
             o.get('group-apps-use-fixed-width') || this.view.vertical);
     }
 

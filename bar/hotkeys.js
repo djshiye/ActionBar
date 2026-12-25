@@ -113,7 +113,7 @@ export class Hotkeys {
      */
     _numbered(view) {
         const {buttons} = view.taskbar;
-        if (this.options.get('group-apps') || this.options.get('group-apps-use-launchers'))
+        if (this.options.grouped || this.options.get('group-apps-use-launchers'))
             return buttons.map(b => ({key: b.key, buttons: [b]}));
         const byApp = new Map();
         for (const b of buttons)

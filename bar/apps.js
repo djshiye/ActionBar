@@ -42,7 +42,7 @@ export class Apps {
         });
         for (const actor of global.get_window_actors())
             this._follow(actor.meta_window);
-        options.watch(scope, ['show-favorites', 'show-favorites-all-monitors', 'show-running-apps', 'group-apps',
+        options.watch(scope, ['show-favorites', 'show-favorites-all-monitors', 'show-running-apps', 'group-apps', 'show-window-titles',
             'group-apps-use-launchers', 'isolate-workspaces', 'isolate-monitors',
             'isolate-monitors-with-single-panel', 'multi-monitors'], changed);
     }

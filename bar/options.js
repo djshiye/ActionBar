@@ -23,6 +23,17 @@ export class Options {
         return value;
     }
 
+    /** One button for all windows of an app. With names on the bar every window has its own. */
+    get grouped() {
+        return this.get('group-apps') && !this.get('show-window-titles');
+    }
+
+    /** How wide the name of a window gets, in the settings' px. 0: icons alone. */
+    get titleWidth() {
+        // A width of 0 is how Dash to Panel switched names off; here the switch decides.
+        return this.get('show-window-titles') ? this.get('group-apps-label-max-width') || 160 : 0;
+    }
+
     /** Several keys at once, as an object. */
     pick(...keys) {
         return Object.fromEntries(keys.map(k => [k, this.get(k)]));
