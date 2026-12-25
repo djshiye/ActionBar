@@ -132,10 +132,16 @@ export function sliderRow({title, subtitle = '', min, max, step = 1, unit = ''},
     const row = actionRow(title, subtitle);
     const adjustment = new Gtk.Adjustment({lower: min, upper: max, step_increment: step, page_increment: step * 5});
     const scale = new Gtk.Scale({
-        adjustment, digits: 0, draw_value: true, value_pos: Gtk.PositionType.RIGHT, width_request: 240,
-        valign: Gtk.Align.CENTER,
+        adjustment, digits: 0, draw_value: false, width_request: 180, valign: Gtk.Align.CENTER,
     });
-    scale.set_format_value_func((_s, value) => `${Math.round(value)}${unit}`);
+    // The slider's own number would touch its knob at the end.
+    const number = new Gtk.Label({
+        xalign: 1, width_chars: 6, margin_start: 6, css_classes: ['numeric', 'dimmed'],
+    });
+    const showNumber = () => {
+        number.label = `${Math.round(scale.get_value())}${unit}`;
+        scale.update_property([Gtk.AccessibleProperty.VALUE_TEXT], [number.label]);
+    };
     // Scrolling the page must not change a setting on the way.
     const controllers = scale.observe_controllers();
     for (let i = 0; i < controllers.get_n_items(); i++) {
@@ -145,6 +151,7 @@ export function sliderRow({title, subtitle = '', min, max, step = 1, unit = ''},
     }
     label(scale, title);
     row.add_suffix(scale);
+    row.add_suffix(number);
     let showing = false;
     // The slider itself moves in steps, so it is always where the setting is.
     scale.connect('change-value', (_s, _scroll, to) => {
@@ -152,6 +159,7 @@ export function sliderRow({title, subtitle = '', min, max, step = 1, unit = ''},
         return true;
     });
     scale.connect('value-changed', () => {
+        showNumber();
         if (!showing)
             onChange(Math.round(scale.get_value()));
     });
@@ -160,6 +168,7 @@ export function sliderRow({title, subtitle = '', min, max, step = 1, unit = ''},
         adjustment.lower = Math.min(min, value);
         adjustment.upper = Math.max(max, value);
         scale.set_value(value);
+        showNumber();
         showing = false;
     };
     return {row, set};
