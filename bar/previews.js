@@ -10,6 +10,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Scope} from '../shared/scope.js';
 import {closeWindows} from './actions.js';
 import * as Color from './color.js';
+import {allocateWithGuests} from './guests.js';
 import {contains, isVertical, placePopup} from './layout.js';
 import {Peek} from './peek.js';
 import {fitPreview} from './previewSize.js';
@@ -170,7 +171,7 @@ const Popup = GObject.registerClass(class ActionBarPreviews extends St.Widget {
 
     vfunc_allocate(box) {
         this.set_allocation(box);
-        this.menu.allocate(new Clutter.ActorBox({x1: 0, y1: 0, x2: box.x2 - box.x1, y2: box.y2 - box.y1}));
+        allocateWithGuests(this, this.menu, new Clutter.ActorBox({x1: 0, y1: 0, x2: box.x2 - box.x1, y2: box.y2 - box.y1}));
     }
 
     vfunc_get_preferred_width(forHeight) {
@@ -289,6 +290,7 @@ export class Previews {
         this._disconnectButton();
         this.button = button;
         this._goneId = button.connect('destroy', () => this.close(true));
+        this._barId = this.view.panel.connect('notify::allocation', () => this.relayout());
         this._fill();
         this.popup.show();
         this.popup.get_parent()?.set_child_below_sibling(this.popup, Main.layoutManager.panelBox);
@@ -408,9 +410,11 @@ export class Previews {
     }
 
     _disconnectButton() {
-        if (this._goneId)
+        if (this._goneId) {
             this.button.disconnect(this._goneId);
-        this._goneId = 0;
+            this.view.panel.disconnect(this._barId);
+        }
+        this._goneId = this._barId = 0;
     }
 
     /** The button goes away. */

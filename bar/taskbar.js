@@ -11,6 +11,7 @@ import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {Scope} from '../shared/scope.js';
+import {allocateWithGuests} from './guests.js';
 import {HoverAnimation} from './hoverAnimation.js';
 import {dropResult, taskList} from './items.js';
 import {TaskButton} from './task.js';
@@ -111,6 +112,11 @@ export const Taskbar = GObject.registerClass(class ActionBarTaskbar extends St.W
 
     _getAppIcons() {
         return this.buttons;
+    }
+
+    vfunc_allocate(box) {
+        this.set_allocation(box);
+        allocateWithGuests(this, this._scroll, this.get_theme_node().get_content_box(box));
     }
 
     // ---- setup ------------------------------------------------------------

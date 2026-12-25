@@ -27,6 +27,8 @@
 }
 
 #panel.actionbar .panel-button { border-radius: 8px; border: 3px solid transparent; }
+/* GNOME draws the clock's button around .clock, which has the room of a button itself. */
+#panel.actionbar .panel-button.clock-display { -natural-hpadding: 0; -minimum-hpadding: 0; }
 #panel.actionbar .actionbar-vertical { spacing: 6px; }
 #panel.actionbar-left .panel-button, #panel.actionbar-right .panel-button {
     -natural-hpadding: 4px;

@@ -40,7 +40,7 @@ its own tests, has extra settings and functions; code that relies on one of them
 
 | Check | Screens | What it is about |
 |---|---|---|
-| `clicks`, `keys`, `dragging`, `previews`, `hiding`, `edges`, `looks` | any | what a person does with the bar, and how it looks |
+| `clicks`, `keys`, `dragging`, `previews`, `hiding`, `edges`, `looks`, `guests` | any | what a person does with the bar, and how it looks |
 | `screens`, `memory-screens`, `two-screens` | `AB_SCREENS="1920x1080 1280x720"` | a bar on each screen, windows and menus on the right one, the main bar moved, GNOME's own bar kept, bars on different edges |
 | `scale-125` | two, `AB_SCALE=1.25` | every edge, menus, previews, hiding and switching off at 125 % |
 | `memory`, `memory-states`, `tweaks-*` | any | the other two parts |
@@ -49,6 +49,8 @@ its own tests, has extra settings and functions; code that relies on one of them
 
 A check is worth having if it fails when the thing it is about is broken. Try that before relying on a new one: copy the
 repository, break the line in the copy, and run the check from there.
+
+`tests/desktop/stack.sh start` makes a desktop with Everglass, Spawn and Tray Icons beside ActionBar, for looking at.
 
 ## Not tested
 
