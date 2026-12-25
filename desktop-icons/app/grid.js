@@ -61,12 +61,12 @@ export function nearestFree(taken, from, size) {
 }
 
 /**
- * A cell for every one of `ids`. `saved` has the remembered ones. Those keep their cell; one that is off the grid,
- * or taken, moves to the nearest free cell without forgetting where it was. `fresh` are the ids without a memory,
- * which the caller should write down.
+ * A cell for every one of `ids`. `saved` has the remembered ones. Those keep their cell. One that is off the grid
+ * moves in to the nearest free cell without forgetting where it was, for when the screen is that large again.
+ * `fresh` are the ids whose cell the caller should write down: new ones, and those whose cell another one has.
  */
 export function layout(ids, saved, size) {
-    const cells = new Map(), taken = new Set(), lost = [], fresh = [];
+    const cells = new Map(), taken = new Set(), lost = [], crowded = [], unknown = [];
     const put = (id, cell) => {
         cells.set(id, cell);
         taken.add(formatCell(cell));
@@ -74,17 +74,19 @@ export function layout(ids, saved, size) {
     for (const id of ids) {
         const cell = saved.get(id);
         if (!cell)
-            fresh.push(id);
-        else if (inside(cell, size) && !taken.has(formatCell(cell)))
-            put(id, cell);
-        else
+            unknown.push(id);
+        else if (!inside(cell, size))
             lost.push(id);
+        else if (taken.has(formatCell(cell)))
+            crowded.push(id);
+        else
+            put(id, cell);
     }
-    for (const id of lost)
+    for (const id of [...crowded, ...lost])
         put(id, nearestFree(taken, saved.get(id), size));
-    for (const id of fresh)
+    for (const id of unknown)
         put(id, firstFree(taken, size));
-    return {cells, fresh};
+    return {cells, fresh: [...crowded, ...unknown]};
 }
 
 /** In order, one cell after the other. */

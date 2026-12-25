@@ -63,6 +63,9 @@ export class DesktopIcons {
         try {
             this._client = Meta.WaylandClient.new_subprocess(global.context, launcher, argv);
             this._process = this._client.get_subprocess();
+            // The launcher holds the program's end of its connection. Kept, the window of a program that is gone
+            // would stay until the launcher happens to be cleaned up.
+            launcher.close();
         } catch (e) {
             console.error(`ActionBar: the desktop icons could not be started: ${e.message}`);
             this._ended(0);
@@ -121,17 +124,18 @@ export class DesktopIcons {
     }
 
     _created(window) {
-        if (!this._isOurs(window))
+        // Only the desktop itself: not the menus and popovers, which are windows too.
+        if (!this._isOurs(window) || window.get_window_type() !== Meta.WindowType.NORMAL || window.get_transient_for())
             return;
-        // Some of what says which window this is can come after it is made, but before it is shown.
-        if (!this._adopt(window))
-            this._scope.connect(window, 'notify::title', () => this._adopt(window));
+        // Its title can come after it is made, but before it is shown.
+        if (!this._adopt(window)) {
+            this._scope.connect(window, 'notify::title', () => this._adopt(window),
+                'unmanaged', () => this._scope?.release(window));
+        }
     }
 
-    // Only the desktop itself: not the menus and popovers, which are windows too.
     _adopt(window) {
-        if (window.get_window_type() !== Meta.WindowType.NORMAL || window.get_transient_for() ||
-            ![TITLE, BUSY_TITLE].includes(window.title))
+        if (![TITLE, BUSY_TITLE].includes(window.title))
             return false;
         this._scope.release(window);
         this._window = window;

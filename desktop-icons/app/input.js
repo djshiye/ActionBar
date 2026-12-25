@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // What a person does with pointer and keyboard: selecting, opening, dragging and dropping.
 import Gdk from 'gi://Gdk?version=4.0';
+import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk?version=4.0';
 
 import {isSameDrive} from './files.js';
@@ -131,7 +132,8 @@ function connectDrag(canvas, actions, settings, model) {
         const icon = canvas.iconOf(id);
         const rect = canvas.rectOf(id);
         source.set_icon(Gtk.WidgetPaintable.new(icon).get_current_image(), x - rect.x, y - rect.y);
-        return Gdk.ContentProvider.new_for_value(Gdk.FileList.new_from_array(files));
+        // There is no empty list of files: an empty text stands for them.
+        return Gdk.ContentProvider.new_for_value(files.length ? Gdk.FileList.new_from_array(files) : '');
     });
     const finished = () => {
         dragged = null;
@@ -144,7 +146,11 @@ function connectDrag(canvas, actions, settings, model) {
     });
     widget.add_controller(source);
 
-    const target = Gtk.DropTarget.new(Gdk.FileList.$gtype, BOTH);
+    const target = new Gtk.DropTarget({actions: BOTH});
+    target.set_gtypes([Gdk.FileList.$gtype, GObject.TYPE_STRING]);
+    // Text is only for Home and Trash on their way. From elsewhere, files are all that is taken.
+    target.connect('accept', (_t, drop) => drop.get_drag() !== null ||
+        drop.get_formats().union_deserialize_gtypes().contain_gtype(Gdk.FileList.$gtype));
     const folderAt = (x, y) => {
         const id = canvas.idAt(x, y);
         const item = id && canvas.items.get(id);
@@ -167,7 +173,9 @@ function connectDrag(canvas, actions, settings, model) {
         const wantsMove = drop.get_actions() === Gdk.DragAction.MOVE;
         const files = own ? own.ids.map(id => canvas.items.get(id)).filter(i => i && !i.special).map(i => i.file)
             : value.get_files();
-        if (folder?.special === 'trash') {
+        if (own && !files.length) {
+            place(own, cell);
+        } else if (folder?.special === 'trash') {
             actions.trashFiles(files);
         } else if (folder) {
             intoFolder(files, folder.file, wantsMove);

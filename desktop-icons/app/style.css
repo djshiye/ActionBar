@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-window.desktop-icons { background: transparent; box-shadow: none; border-radius: 0; outline: none; }
+/* Not quite clear: GTK draws nothing for a window that is, and then there is no window on an empty desktop. */
+window.desktop-icons { background: rgba(0, 0, 0, 0.004); box-shadow: none; border-radius: 0; outline: none; }
 .canvas { outline: none; }
 
 /* White with a shadow, so it can be read on any wallpaper. */
@@ -8,7 +9,7 @@ window.desktop-icons { background: transparent; box-shadow: none; border-radius:
     border-radius: 12px;
     border: 1px solid transparent;
     color: white;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 6px rgba(0, 0, 0, 0.7);
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.9), 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.6);
     transition: background-color 120ms ease-out;
 }
 .canvas .icon .picture { -gtk-icon-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); }

@@ -16,7 +16,7 @@ export function iconsPage(ctx) {
     const order = group(result, 'Order');
     order.add(switchRow(ctx, 'keep-arranged', 'Keep arranged', 'Always sorted. You can’t put icons where you like'));
     order.add(comboRow(ctx, 'sort-by', 'Sort by', [['name', 'Name'], ['type', 'Type'], ['modified', 'Date changed']],
-        'For keeping them arranged, and for new ones'));
+        'What “Keep arranged” goes by'));
     order.add(switchRow(ctx, 'folders-first', 'Folders first'));
     return subpage('Desktop icons', result);
 }

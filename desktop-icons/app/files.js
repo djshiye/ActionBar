@@ -38,12 +38,24 @@ export async function children(folder, attributes) {
 
 const infoOf = (file, attributes) => file.query_info_async(attributes, NOFOLLOW, PRIORITY, null);
 
+async function isThere(file) {
+    try {
+        await infoOf(file, 'standard::type');
+        return true;
+    } catch (e) {
+        if (isError(e, Gio.IOErrorEnum.NOT_FOUND))
+            return false;
+        throw e;
+    }
+}
+
 /** Runs `attempt(target, name)` with one name after the other until none is in the way. */
 async function freshName(folder, name, isFolder, attempt, onName) {
     for (let n = 1; ; n++) {
         const next = numbered(name, n, isFolder);
         const target = folder.get_child(next);
-        if (target.query_exists(null) || target.query_file_type(NOFOLLOW, null) !== Gio.FileType.UNKNOWN)
+        // Asked first, so that `onName` doesn't hear of a name that is taken.
+        if (await isThere(target))
             continue;
         onName?.(next);
         try {
@@ -148,11 +160,7 @@ export const rename = (file, name) => file.set_display_name_async(name, PRIORITY
 export const newFolder = (folder, name, onName) =>
     freshName(folder, name, true, target => target.make_directory_async(PRIORITY, null), onName);
 
-/** Writes `metadata::` values; a value of null takes one away. */
-export function remember(file, values) {
-    const info = new Gio.FileInfo();
-    for (const [key, value] of Object.entries(values))
-        info.set_attribute_string(`metadata::${key}`, value);
+function setAttributes(file, info) {
     return new Promise((resolve, reject) => {
         file.set_attributes_async(info, NOFOLLOW, PRIORITY, null, (_f, result) => {
             try {
@@ -163,4 +171,18 @@ export function remember(file, values) {
             }
         });
     });
+}
+
+/** Writes `metadata::` values. */
+export function remember(file, values) {
+    const info = new Gio.FileInfo();
+    for (const [key, value] of Object.entries(values))
+        info.set_attribute_string(`metadata::${key}`, value);
+    return setAttributes(file, info);
+}
+
+export function setMode(file, mode) {
+    const info = new Gio.FileInfo();
+    info.set_attribute_uint32('unix::mode', mode);
+    return setAttributes(file, info);
 }

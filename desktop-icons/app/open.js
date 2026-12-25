@@ -6,7 +6,7 @@ import Gio from 'gi://Gio';
 import GioUnix from 'gi://GioUnix';
 import GLib from 'gi://GLib';
 
-import {reason, remember} from './files.js';
+import {reason, remember, setMode} from './files.js';
 
 const context = () => Gdk.Display.get_default().get_app_launch_context();
 
@@ -40,9 +40,7 @@ export const openFolder = folder => openUri(folder.get_uri());
 
 /** “Allow Launching”: executable and trusted. */
 export async function allowLaunching(item) {
-    const info = new Gio.FileInfo();
-    info.set_attribute_uint32('unix::mode', item.mode | 0o100);
-    item.file.set_attributes_from_info(info, Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null);
+    await setMode(item.file, item.mode | 0o100);
     await remember(item.file, {trusted: 'true'});
 }
 
