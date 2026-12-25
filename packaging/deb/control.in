@@ -12,4 +12,5 @@ Description: One bar for your apps, windows and system menus on GNOME
  screen, with window previews, badges and number keys. Also shows, hides and
  moves parts of GNOME, opens windows where you left them, and turns extensions
  on and off. Does the jobs of Dash to Panel, Just Perfection, Deja Window and
- Extension List, and brings their settings over. Turn it on with the actionbar-enable command, then log out and back in.
+ Extension List, and brings their settings over. Turn it on with the
+ actionbar-enable command, then log out and back in.
