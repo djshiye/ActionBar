@@ -8,8 +8,10 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {Scope} from '../shared/scope.js';
 import {gnomeSettings} from '../shared/settings.js';
+import {cycle} from './items.js';
 
 const COUNT = 10;
+const LET_GO_MS = 30;
 const MODES = Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW;
 const GNOME_KEYS = 'org.gnome.shell.keybindings';
 const {SHIFT_MASK, CONTROL_MASK} = Clutter.ModifierType;
@@ -105,33 +107,72 @@ export class Hotkeys {
         return here && apps.ownScreenOnly(views.length) ? here : primary;
     }
 
+    /**
+     * What the numbers count on a taskbar, in order: [{key, buttons}]. With a button for each window and no separate
+     * launchers, an app's windows share one number.
+     */
+    _numbered(view) {
+        const {buttons} = view.taskbar;
+        if (this.options.get('group-apps') || this.options.get('group-apps-use-launchers'))
+            return buttons.map(b => ({key: b.key, buttons: [b]}));
+        const byApp = new Map();
+        for (const b of buttons)
+            byApp.set(b.app, [...byApp.get(b.app) ?? [], b]);
+        return [...byApp].map(([app, list]) => ({key: app.get_id(), buttons: list}));
+    }
+
     _press(index, modifiers) {
         const view = this._view;
-        const button = view?.taskbar.buttons[index];
+        const buttons = view ? this._numbered(view)[index]?.buttons : null;
+        const button = buttons?.[0];
         if (this.options.get('hotkeys-overlay-combo') === 'TEMPORARILY')
             this._flash(this.options.get('overlay-timeout'));
         if (!button)
             return;
-        const {taskbar, bar} = {taskbar: view.taskbar, bar: this.bar};
-        const windows = button.windows.length;
-        if (this.options.get('shortcut-previews') && windows > 1 && !modifiers) {
-            // The windows come up, and pressing again goes through them.
-            bar.previews.openFor(button);
-            this._closeLater = this.scope.cancel(this._closeLater);
-            this._closeLater = this.scope.timeout(this.options.get('shortcut-timeout'), () => {
-                this._closeLater = 0;
-                if (!bar.previews.popup.hover)
-                    bar.previews.close();
-            });
-            bar.actions.run({...taskbar.taskOf(button), closePreview: null, openPreview: null}, 'CYCLE');
+        const {taskbar} = view, {bar} = this;
+        if (this.options.get('shortcut-previews') && button.windows.length > 1 && !modifiers) {
+            this._choose(button);
             return;
         }
         const task = taskbar.taskOf(button);
+        if (buttons.length > 1 && !modifiers) {
+            bar.actions.run({...task, window: null}, 'CYCLE');
+            return;
+        }
         const action = this.options.get(modifiers & SHIFT_MASK ? 'shift-click-action' : 'click-action');
         if (modifiers & CONTROL_MASK)
             bar.actions.launch(task, {newWindow: true});
         else
             bar.actions.run(task, action, {forced: (modifiers & SHIFT_MASK) !== 0});
+    }
+
+    // The windows come up; pressing the number again goes to the next, and letting go of the keys opens it.
+    _choose(button) {
+        const {previews, apps} = this.bar;
+        const again = this._choosing === button && previews.button === button;
+        previews.openFor(button);
+        const {windows} = button;
+        const at = again ? this._chosen : windows.includes(apps.focusWindow) ? apps.focusWindow : null;
+        this._chosen = at ? cycle(windows, at) : apps.recentWindowsOf(button.app, button.taskbar.monitorFilter)[0];
+        this._choosing = button;
+        previews.highlight(this._chosen);
+        if (this._letGo)
+            return;
+        // GNOME tells nobody when Super goes up during a shortcut; its Alt+Tab asks for it like this as well.
+        this._letGo = this.scope.timeout(LET_GO_MS, () => {
+            const open = previews.button === this._choosing;
+            if (open && (global.get_pointer()[2] & Clutter.ModifierType.MOD4_MASK))
+                return true;
+            this._letGo = 0;
+            const window = this._choosing.windows.includes(this._chosen) ? this._chosen : null;
+            this._choosing = this._chosen = null;
+            if (open) {
+                previews.close();
+                if (window)
+                    Main.activateWindow(window);
+            }
+            return false;
+        });
     }
 
     // ---- the numbers on the icons -----------------------------------------
@@ -165,8 +206,16 @@ export class Hotkeys {
 
     _showNumbers() {
         this._hideNumbers();
+        const acting = this._view;
+        const own = this.bar.apps.ownScreenOnly(this.bar.views.length);
         for (const view of this._shownOn()) {
-            view.taskbar.buttons.slice(0, COUNT).forEach((button, i) => {
+            // The numbers are those of the bar the keys work on: the same app has the same number everywhere.
+            const mine = this._numbered(view);
+            const numbers = own || view === acting ? mine : this._numbered(acting);
+            for (const [i, {key}] of numbers.slice(0, COUNT).entries()) {
+                const button = mine.find(n => n.key === key)?.buttons[0];
+                if (!button)
+                    continue;
                 const label = new St.Label({
                     style_class: 'actionbar-number', text: String((i + 1) % 10), x_expand: true, y_expand: true,
                     x_align: Clutter.ActorAlign.START, y_align: Clutter.ActorAlign.START,
@@ -174,7 +223,7 @@ export class Hotkeys {
                 button._container.add_child(label);
                 label.connect('destroy', () => (this._labels = this._labels.filter(l => l !== label)));
                 this._labels.push(label);
-            });
+            }
         }
     }
 

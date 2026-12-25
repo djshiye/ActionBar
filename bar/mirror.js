@@ -8,7 +8,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
-import {clockLines} from './verticalClock.js';
+import {writeClock} from './verticalClock.js';
 
 const {VERTICAL, HORIZONTAL} = Clutter.Orientation, {CENTER} = Clutter.ActorAlign;
 
@@ -88,9 +88,12 @@ export const MirrorButton = GObject.registerClass(class ActionBarMirror extends 
         const {source, view} = this;
         const same = view.vertical === view.bar.mainStands;
         const look = `${same} ${view.vertical}`;
-        if (look === this._look)
+        if (look === this._look) {
+            this._writeClock?.();
             return;
+        }
         this._look = look;
+        this._writeClock = null;
         this._shown?.destroy();
         // A picture is only drawn again when the real one changes. But GNOME's clock and icons lie in a row while
         // this bar stands at the side, or the other way round, a picture would not fit.
@@ -106,8 +109,18 @@ export const MirrorButton = GObject.registerClass(class ActionBarMirror extends 
         if (standing)
             clock.add_style_class_name('actionbar-vertical-clock');
         clock.clutter_text.set({line_alignment: Pango.Alignment.CENTER, ellipsize: Pango.EllipsizeMode.NONE});
-        const update = () => (clock.text = standing ? clockLines(real.text).join('\n') : real.text);
+        const update = () => {
+            if (standing)
+                writeClock(clock, real.text, this.view.clockRoom);
+            else
+                clock.text = real.text;
+        };
         real.connectObject('notify::text', update, clock);
+        clock.connect('style-changed', () => {
+            clock._written = null;
+            update();
+        });
+        this._writeClock = update;
         clock.connect('destroy', () => real.disconnectObject(clock));
         update();
         return clock;
@@ -128,6 +141,7 @@ export const MirrorButton = GObject.registerClass(class ActionBarMirror extends 
     _activate() {
         const {source} = this;
         if (!(source.menu && 'sourceActor' in source.menu) || source.menu.constructor.name === 'PopupDummyMenu') {
+            this.view.bar.overview.showOn(this.view);
             Main.overview.toggle();
             return;
         }

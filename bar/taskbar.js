@@ -63,6 +63,9 @@ export const Taskbar = GObject.registerClass(class ActionBarTaskbar extends St.W
         this.options.watch(this.scope, BUTTON_KEYS, this.scope.beforeRedraw(() => this.configure()));
         this.options.watch(this.scope, ['taskbar-locked'], () => this._rebuild());
 
+        this.scope.connect(Main.overview,
+            'item-drag-begin', () => this._setDragging(true),
+            'item-drag-end', () => this._setDragging(false), 'item-drag-cancelled', () => this._setDragging(false));
         this.scope.connect(this,
             'child-added', (_a, child) => this._setGlides(child, true),
             'child-removed', (_a, child) => this._setGlides(child, false));
@@ -206,6 +209,7 @@ export const Taskbar = GObject.registerClass(class ActionBarTaskbar extends St.W
                     button.appear();
             }
             button.pinned = item.pinned;
+            button[item.pinned ? 'add_style_class_name' : 'remove_style_class_name']('pinned');
             want.push([button, item]);
         }
         for (const gone of have.values()) {
@@ -313,7 +317,7 @@ export const Taskbar = GObject.registerClass(class ActionBarTaskbar extends St.W
     /** What actions.js needs to know about a button. */
     taskOf(button) {
         return {
-            app: button.app, window: button.window, launcher: button.launcher, monitor: this.monitorFilter,
+            app: button.app, window: button.window, launcher: button.launcher, view: this.view, monitor: this.monitorFilter,
             openPreview: () => this.view.bar.previews.toggleFor(button),
             closePreview: () => this.view.bar.previews.clicked(button),
             animateLaunch: () => button.animateLaunch(),
@@ -325,6 +329,29 @@ export const Taskbar = GObject.registerClass(class ActionBarTaskbar extends St.W
     }
 
     // ---- drag and drop ----------------------------------------------------
+
+    // While an app is dragged, the pinned ones stand out: that is where a drop pins it.
+    _setDragging(on) {
+        const show = on && !this.options.get('taskbar-locked');
+        this[show ? 'add_style_class_name' : 'remove_style_class_name']('dragging');
+        if (!on)
+            this._hideGap();
+    }
+
+    /** What dropping `source` before the button at `index` would do. */
+    _dropAt(source, index) {
+        const {apps} = this.view.bar;
+        const own = source instanceof TaskButton;
+        const id = source.app.get_id();
+        const pins = this.options.get('show-favorites') && (this.view.isPrimary || this.options.get('show-favorites-all-monitors'));
+        const canPin = pins && apps.canPin(source.app);
+        const others = this.buttons.filter(b => b !== source && b.app !== source.app);
+        const before = this.buttons.filter(b => b !== source).slice(0, index).filter(b => b.app !== source.app).length;
+        const pinned = others.filter(b => b.pinned).length;
+        const result = dropResult(id, own && source.pinned, others.map(b => b.app.get_id()), pinned, before, canPin);
+        // From the app grid a drop always means "keep it here".
+        return own || !canPin || 'pin' in result ? result : {pin: pinned};
+    }
 
     _dropIndex(x, y) {
         const {vertical} = this.view;
@@ -393,21 +420,18 @@ export const Taskbar = GObject.registerClass(class ActionBarTaskbar extends St.W
     acceptDrop(source, _actor, x, y) {
         if (!source.app || this.options.get('taskbar-locked'))
             return false;
-        const index = this._dropIndex(x, y);
+        const result = this._dropAt(source, this._dropIndex(x, y));
         this._hideGap();
-        const others = this.buttons.filter(b => b !== source && b.app !== source.app);
         const {apps} = this.view.bar;
         const id = source.app.get_id();
-        const pins = this.options.get('show-favorites') && (this.view.isPrimary || this.options.get('show-favorites-all-monitors'));
-        const before = this.buttons.filter(b => b !== source).slice(0, index).filter(b => b.app !== source.app).length;
-        const result = dropResult(id, pins && apps.isFavorite(id), others.map(b => b.app.get_id()),
-            others.filter(b => b.pinned).length, before);
         this._dragged = null;
-        // From the app grid a drop always means "keep it here".
-        if ('pin' in result || !(source instanceof TaskButton))
-            apps.pinAt(id, result.pin ?? others.filter(b => b.pinned).length);
-        else
+        if ('pin' in result) {
+            apps.pinAt(id, result.pin);
+        } else {
             apps.reorder(result.order);
+            if (result.unpin)
+                apps.unpin(id);
+        }
         this._sync();
         return true;
     }

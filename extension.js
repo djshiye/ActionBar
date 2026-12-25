@@ -12,7 +12,7 @@
 // The contract: index.js exports the class. `new Part(settings, host)`, then enable() and
 // disable(), which must leave GNOME exactly as it was, and may be called again and again
 // (GNOME turns extensions off for the lock screen). host.runs(id) says if another part is on,
-// host.openPreferences() opens the settings window. importSettings.js exports
+// host.uuid is this extension; host.openPreferences() opens the settings window. importSettings.js exports
 // importSettings(settings), which brings over the settings of the extension the part replaces,
 // and returns false if a person had that extension switched off in its own settings.
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -49,6 +49,7 @@ export default class ActionBar extends Extension {
         this._running = new Map();
         this._host = {
             runs: id => this._running?.has(id) ?? false,
+            uuid: this.uuid,
             openPreferences: () => this.openPreferences(),
         };
         for (const part of PARTS)

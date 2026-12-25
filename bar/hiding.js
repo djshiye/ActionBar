@@ -12,6 +12,7 @@ import * as Layout from 'resource:///org/gnome/shell/ui/layout.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {Scope} from '../shared/scope.js';
+import {gnomeSettings} from '../shared/settings.js';
 import {contains, isVertical} from './layout.js';
 
 export const Hold = {NONE: 0, TEMPORARY: 1, PERMANENT: 2, NOTIFY: 4};
@@ -44,6 +45,7 @@ export class Hiding {
             this._disable();
         if (want)
             this._enable();
+        this.view.bar.placed();
     }
 
     _enable() {
@@ -56,8 +58,14 @@ export class Hiding {
         this._slide = new St.Adjustment({actor: view.panelBox, lower: 0, upper: 1, value: 0});
         run.connect(this._slide, 'notify::value', () => this._place(this._slide.value));
         run.connect(Main.overview, 'showing', () => this.check(), 'hiding', () => this.check());
-        run.connect(global.display, 'in-fullscreen-changed', () => this.check());
-        run.connect(Main.messageTray, 'source-added', () => this.notified());
+        run.connect(global.display, 'in-fullscreen-changed', () => {
+            this._setRedirect(this._shown);
+            this.check();
+        });
+        const follow = source => run.connect(source, 'notification-added', (_s, n) => this._onNotification(n));
+        run.connect(Main.messageTray, 'source-added', (_t, source) => follow(source),
+            'source-removed', (_t, source) => run.release(source));
+        Main.messageTray.getSources().forEach(follow);
 
         if (o.get('intellihide-hide-from-windows') || o.get('intellihide-hide-from-monitor-windows')) {
             const watch = view.bar.windows.watch({
@@ -95,6 +103,7 @@ export class Hiding {
         this._slide.remove_transition('value');
         this._slide = null;
         this._place(0);
+        this._setRedirect(false);
         this._track(true);
     }
 
@@ -150,6 +159,8 @@ export class Hiding {
 
     _show(shown, immediate = false) {
         this._shown = shown;
+        if (shown)
+            this._setRedirect(true);
         const target = shown ? 0 : 1;
         this._slide.remove_transition('value');
         const duration = this.options.get('intellihide-animation-time');
@@ -164,6 +175,11 @@ export class Hiding {
         const box = view.panelBox;
         const {strip} = view.geometry;
         const far = Math.round((isVertical(view.edge) ? strip.width : strip.height) * hidden);
+        if (hidden === 1)
+            this._setRedirect(false);
+        // GNOME's notifications come down below a bar that is out, not over it.
+        if (view.screen.index === Main.layoutManager.primaryIndex)
+            Main.messageTray.translation_y = view.edge === 'TOP' && this.enabled ? strip.height - far : 0;
         const [dx, dy] = {TOP: [0, -1], BOTTOM: [0, 1], LEFT: [-1, 0], RIGHT: [1, 0]}[view.edge];
         box.translation_x = dx * far;
         box.translation_y = dy * far;
@@ -172,6 +188,18 @@ export class Hiding {
             return;
         }
         box.set_clip(dx < 0 ? far : 0, dy < 0 ? far : 0, strip.width - Math.abs(dx) * far, strip.height - Math.abs(dy) * far);
+    }
+
+    // A game or film that fills the screen is shown without GNOME in between; a bar over it needs GNOME back.
+    _setRedirect(on) {
+        const want = on && this.enabled && this.view.monitor.inFullscreen;
+        if (want === Boolean(this._redirected))
+            return;
+        this._redirected = want;
+        if (want)
+            global.compositor.disable_unredirect();
+        else
+            global.compositor.enable_unredirect();
     }
 
     // ---- the pointer ------------------------------------------------------
@@ -210,7 +238,12 @@ export class Hiding {
             this._addBarrier(run, onEdge, ask);
 
         run.connect(global.backend.get_cursor_tracker(), 'position-invalidated', () => {
-            const [x, y] = global.get_pointer();
+            const [x, y, state] = global.get_pointer();
+            // Something is being dragged to the edge: a window, a selection. Only a file may want to come to the bar.
+            if (!this._shown && (state & Clutter.ModifierType.BUTTON1_MASK) && !view.bar.fileDrag.active) {
+                wait = run.cancel(wait);
+                return;
+            }
             if (this._shown) {
                 const on = onBar(x, y);
                 if (on !== this._pointer) {
@@ -239,7 +272,9 @@ export class Hiding {
             o.get('intellihide-pressure-time'), Shell.ActionMode.NORMAL);
         pressure.addBarrier(barrier);
         const id = pressure.connect('trigger', () => {
-            const [x, y] = global.get_pointer();
+            const [x, y, state] = global.get_pointer();
+            if ((state & Clutter.ModifierType.BUTTON1_MASK) && !view.bar.fileDrag.active)
+                return;
             const at = {x: Math.max(m.x, Math.min(right - 1, x)), y: Math.max(m.y, Math.min(bottom - 1, y))};
             if (onEdge(at.x, at.y))
                 ask();
@@ -277,6 +312,12 @@ export class Hiding {
         const {settings} = this.options;
         if (settings.get_int('intellihide-persisted-state') > -1)
             settings.set_int('intellihide-persisted-state', this._holdStatus & Hold.PERMANENT);
+    }
+
+    _onNotification(notification) {
+        // "Do not disturb" is meant for the bar too, and "Copied" or "Unpinned" is no news.
+        if (!notification.forFeedback && gnomeSettings('org.gnome.desktop.notifications')?.get_boolean('show-banners'))
+            this.notified();
     }
 
     /** Something wants attention: the bar shows itself for a moment, if the person likes that. */

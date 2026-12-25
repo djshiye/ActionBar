@@ -73,6 +73,14 @@ export class Apps {
         return this._tracker.focus_app;
     }
 
+    /** The window in front as the taskbar knows it: a dialog counts as the window it belongs to. */
+    get focusWindow() {
+        let window = global.display.focus_window;
+        while (window?.skip_taskbar && window.get_transient_for())
+            window = window.get_transient_for();
+        return window;
+    }
+
     appOf(window) {
         return this._tracker.get_window_app(window);
     }
@@ -110,6 +118,15 @@ export class Apps {
 
     isFavorite(id) {
         return this._favorites.isFavorite(id);
+    }
+
+    /** Apps GNOME only knows by their window can't be started again, so they can't be pinned. */
+    canPin(app) {
+        return !app.is_window_backed() && global.settings.is_writable('favorite-apps');
+    }
+
+    unpin(id) {
+        this._favorites.removeFavorite(id);
     }
 
     pinAt(id, position) {

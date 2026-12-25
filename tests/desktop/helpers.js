@@ -64,6 +64,30 @@
             pointer.notify_button(now(), 1, Clutter.ButtonState.RELEASED);
             await wait(400);
         },
+        /** Presses the main button on `from`, goes to each of `stops` ([x, y, wait]), and runs `there` before letting go. */
+        async carry(from, stops, there = null) {
+            await t.move(...from);
+            pointer.notify_button(now(), 1, Clutter.ButtonState.PRESSED);
+            await wait(260);
+            for (const [x, y, ms = 150] of stops) {
+                await t.move(x, y);
+                await wait(ms);
+            }
+            await there?.();
+            pointer.notify_button(now(), 1, Clutter.ButtonState.RELEASED);
+            await wait(400);
+        },
+        /** Holds keys down while `body` runs. */
+        async hold(names, body) {
+            const vals = names.map(n => Clutter[`KEY_${n}`]);
+            for (const k of vals)
+                keyboard.notify_keyval(now(), k, Clutter.KeyState.PRESSED);
+            await wait(40);
+            await body();
+            for (const k of vals.reverse())
+                keyboard.notify_keyval(now(), k, Clutter.KeyState.RELEASED);
+            await wait(80);
+        },
         async scroll(step) {
             pointer.notify_discrete_scroll(now(), step < 0 ? Clutter.ScrollDirection.UP : Clutter.ScrollDirection.DOWN,
                 Clutter.ScrollSource.WHEEL);

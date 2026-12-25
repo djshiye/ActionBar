@@ -106,6 +106,12 @@ export function near(a, b, distance = 0) {
         a.y < b.y + b.height + distance && b.y < a.y + a.height + distance;
 }
 
+/** Where an actor is on the stage, in whole pixels. */
+export function rectOf(actor) {
+    const [x, y] = actor.get_transformed_position(), [width, height] = actor.get_transformed_size();
+    return {x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height)};
+}
+
 export const contains = (r, x, y) => x >= r.x && y >= r.y && x < r.x + r.width && y < r.y + r.height;
 
 /**

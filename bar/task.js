@@ -14,11 +14,15 @@ import * as Color from './color.js';
 import {iconColor} from './iconColor.js';
 import {MarksArea} from './marksArea.js';
 import {TaskMenu} from './menus.js';
+import {fontSize, oneLine} from './text.js';
 
 const GROW_MS = 200;
 export const SIDES = {TOP: St.Side.TOP, BOTTOM: St.Side.BOTTOM, LEFT: St.Side.LEFT, RIGHT: St.Side.RIGHT};
 
-// As wide as its text, up to the width a person chose.
+// As wide as its text, up to the width a person chose, and less when the bar is full: then every title gives way
+// a little, down to the icon alone.
+const LEAST_TITLE = 26;
+
 const Title = GObject.registerClass(class ActionBarTitle extends St.Label {
     setWidth(width, fixed) {
         this._most = width;
@@ -28,8 +32,14 @@ const Title = GObject.registerClass(class ActionBarTitle extends St.Label {
 
     vfunc_get_preferred_width(forHeight) {
         const [, natural] = super.vfunc_get_preferred_width(forHeight);
-        const width = this._fixed ? this._most : Math.min(this._most, natural);
-        return [width, width];
+        return [0, this._fixed ? this._most : Math.min(this._most, natural)];
+    }
+
+    vfunc_allocate(box) {
+        super.vfunc_allocate(box);
+        // One letter and three dots say nothing.
+        const s = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        this.clutter_text.opacity = box.x2 - box.x1 < LEAST_TITLE * s ? 0 : 255;
     }
 });
 
@@ -69,7 +79,7 @@ export const TaskButton = GObject.registerClass(class ActionBarTask extends AppD
         this._container = new St.Widget({
             style_class: 'actionbar-tile', layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true,
         });
-        this._content = new St.BoxLayout({x_expand: true, y_expand: true, x_align: Clutter.ActorAlign.CENTER});
+        this._content = new St.BoxLayout({x_expand: true, y_expand: true});
         this._iconContainer.set({x_expand: false, y_expand: true, y_align: Clutter.ActorAlign.CENTER});
         this.icon.y_align = Clutter.ActorAlign.CENTER;
         this._content.add_child(this._iconContainer);
@@ -97,7 +107,11 @@ export const TaskButton = GObject.registerClass(class ActionBarTask extends AppD
         const gap = inset + o.get('appicon-margin') / 2;
         this._margin = vertical ? `margin: ${gap}px ${inset}px` : `margin: ${inset}px ${gap}px`;
         this._pad = Math.max(0, (tile - this.iconSize) / 2);
-        this._content.style = vertical ? `padding: ${this._pad}px 0;` : `padding: 0 ${this._pad}px;`;
+        // On a wide bar at the side the icons stand in one column, with the titles beside them.
+        const wide = vertical && view.thickness > view.size;
+        this._content.x_align = wide ? Clutter.ActorAlign.FILL : Clutter.ActorAlign.CENTER;
+        this._content.style = vertical ? `padding: ${this._pad}px ${wide ? this._pad : 0}px;` : `padding: 0 ${this._pad}px;`;
+        this._marks.iconLength = tile * view.scale;
         this.icon.setIconSize(this.iconSize);
         this._styleIcon();
         this._popupMenuSide = SIDES[view.edge];
@@ -125,7 +139,7 @@ export const TaskButton = GObject.registerClass(class ActionBarTask extends AppD
     }
 
     get _wantsTitle() {
-        return Boolean(this.window) && this.options.get('group-apps-label-max-width') > 0 && !this.view.vertical;
+        return Boolean(this.window) && this.options.get('group-apps-label-max-width') > 0;
     }
 
     _setTitle() {
@@ -143,18 +157,19 @@ export const TaskButton = GObject.registerClass(class ActionBarTask extends AppD
                 'notify::minimized', () => this._updateTitle());
         }
         this._updateTitle();
-        this._title.setWidth(o.get('group-apps-label-max-width') * this.view.scale, o.get('group-apps-use-fixed-width'));
+        this._title.setWidth(o.get('group-apps-label-max-width') * this.view.scale,
+            o.get('group-apps-use-fixed-width') || this.view.vertical);
     }
 
     _updateTitle() {
         if (!this._title)
             return;
         const o = this.options;
-        this._title.text = this.window.title || this.app.get_name();
+        this._title.text = oneLine(this.window.title) || this.app.get_name();
         const color = this.window.minimized && o.get('group-apps-label-font-color-minimized') || o.get('group-apps-label-font-color');
         const weight = o.get('group-apps-label-font-weight');
         this._title.style = [
-            `font-size: ${o.get('group-apps-label-font-size')}px`,
+            fontSize(o.get('group-apps-label-font-size')),
             weight === 'inherit' ? '' : `font-weight: ${weight}`,
             Color.safe(color) && `color: ${Color.safe(color)}`,
         ].filter(Boolean).join('; ');
@@ -210,9 +225,11 @@ export const TaskButton = GObject.registerClass(class ActionBarTask extends AppD
     setWindows(windows) {
         this.windows = windows;
         this._setClass('running', windows.length > 0);
-        const urgent = windows.some(w => (w.demands_attention || w.urgent) && w !== global.display.focus_window);
-        if (urgent && !this.urgent)
-            this.taskbar.view.hiding?.notified?.();
+        const urgent = windows.some(w => (w.demands_attention || w.urgent) && w !== this.view.bar.apps.focusWindow);
+        if (urgent && !this.urgent) {
+            this.view.hiding?.notified();
+            this.wiggle();
+        }
         this.urgent = urgent;
         this._setClass('urgent', urgent);
         this.updateFocus();
@@ -220,7 +237,7 @@ export const TaskButton = GObject.registerClass(class ActionBarTask extends AppD
     }
 
     updateFocus() {
-        const focus = global.display.focus_window;
+        const focus = this.view.bar.apps.focusWindow;
         const focused = !this.launcher && (this.window
             ? this.windows.includes(focus)
             : this.windows.length > 0 && this.view.bar.apps.focusedApp === this.app &&
@@ -320,6 +337,19 @@ export const TaskButton = GObject.registerClass(class ActionBarTask extends AppD
                 translation_x: 0, translation_y: 0, duration: 420, mode: Clutter.AnimationMode.EASE_OUT_BOUNCE,
             }),
         });
+    }
+
+    /** The icon shakes its head: something in this app wants attention. */
+    wiggle() {
+        if (!this.mapped || !St.Settings.get().enable_animations)
+            return;
+        const target = this._iconContainer;
+        target.set_pivot_point(0.5, 0.5);
+        const turn = ([angle, ...rest]) => target.ease({
+            rotation_angle_z: angle, duration: 90, mode: Clutter.AnimationMode.EASE_IN_OUT_QUAD,
+            onComplete: () => rest.length && turn(rest),
+        });
+        turn([12, -12, 10, -10, 6, -6, 0]);
     }
 
     // ---- dragging ---------------------------------------------------------

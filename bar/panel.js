@@ -4,7 +4,9 @@
 // screens are ours.
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
+import Meta from 'gi://Meta';
 import St from 'gi://St';
+import * as CtrlAltTab from 'resource:///org/gnome/shell/ui/ctrlAltTab.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
@@ -30,7 +32,7 @@ const ROLES = {activitiesButton: 'activities', dateMenu: 'dateMenu', systemMenu:
 export const LAYOUT_KEYS = [
     'panel-position', 'panel-positions', 'panel-size', 'panel-sizes', 'panel-lengths', 'panel-anchors',
     'panel-element-positions', 'panel-top-bottom-margins', 'panel-side-margins', 'panel-top-bottom-padding',
-    'panel-side-padding',
+    'panel-side-padding', 'group-apps', 'group-apps-label-max-width',
 ];
 
 /** The bar on a screen that isn't GNOME's main one: built like GNOME's, so extensions can add icons to it. */
@@ -88,6 +90,9 @@ export class BarPanel {
             this._readPlace();
             this._place();
             Main.layoutManager.addChrome(this.panelBox, {affectsStruts: true, trackFullscreen: true});
+            // Ctrl+Alt+Tab reaches this bar too.
+            Main.ctrlAltTabManager.addGroup(this.panel, `${_('Top Bar')} ${this.screen.index + 1}`, 'shell-focus-top-bar-symbolic',
+                {sortGroup: CtrlAltTab.SortGroup.TOP});
         }
 
         this.taskbar = new Taskbar(this);
@@ -123,9 +128,16 @@ export class BarPanel {
         return St.ThemeContext.get_for_stage(global.stage).scale_factor;
     }
 
-    /** The thickness of the bar in the settings' px. */
+    /** The size of the bar in the settings' px: its icons are made for it. */
     get size() {
         return this._size;
+    }
+
+    /** How thick the bar is: at the side it makes room for the titles of windows. */
+    get thickness() {
+        const {options: o, _size: size} = this;
+        const title = this.vertical && !o.get('group-apps') ? o.get('group-apps-label-max-width') : 0;
+        return title > 0 ? size + title + 8 : size;
     }
 
     // ---- place and size ---------------------------------------------------
@@ -175,7 +187,7 @@ export class BarPanel {
         const s = this.scale, {options} = this;
         this.geometry = placeBar(monitor, {
             edge: this.edge,
-            size: this._size * s,
+            size: this.thickness * s,
             length: this.length,
             content: this.length === -1 && this.taskbar ? this._contentLength() : undefined,
             anchor: this.anchor,
@@ -194,6 +206,7 @@ export class BarPanel {
         this._setMargins();
         this.panel.set_size(bar.width, bar.height);
         this.style?.placed();
+        this._clock?.update();
         this.bar.placed?.(this);
     }
 
@@ -319,12 +332,17 @@ export class BarPanel {
     _setVerticalClock() {
         const want = this.main && this.vertical;
         if (want && !this._clock)
-            this._clock = new VerticalClock(Main.panel.statusArea);
+            this._clock = new VerticalClock(Main.panel.statusArea, this);
         else if (!want && this._clock)
             this._clock = this._clock.destroy();
     }
 
     // ---- layout -----------------------------------------------------------
+
+    /** How wide the text of a clock can be on a bar at the side. */
+    get clockRoom() {
+        return this.thickness * this.scale - 2 * this._padding.across - 2 * this.scale;
+    }
 
     get _padding() {
         const s = this.scale;
@@ -341,7 +359,7 @@ export class BarPanel {
     }
 
     _contentLength() {
-        const across = Math.max(1, this._size * this.scale - 2 * this._padding.across);
+        const across = Math.max(1, this.thickness * this.scale - 2 * this._padding.across);
         return this.items.reduce((sum, i) => sum + this._natural(i.actor, across), 2 * this._padding.along);
     }
 
@@ -391,34 +409,42 @@ export class BarPanel {
         const click = new Clutter.ClickGesture({required_button: Clutter.BUTTON_SECONDARY, recognize_on_press: true});
         click.connect('recognize', () => {
             const {x, y} = click.get_coords_abs();
-            if (this._isEmptyAt(x, y))
+            if (this.isEmptyAt(x, y))
                 barMenu(this).openAt(x, y);
         });
         panel.add_action(click);
         scope.add(() => panel.remove_action(click));
         scope.connect(panel, 'scroll-event', (_a, event) => scrollBar(this, event));
 
-        if (!this.main)
+        // Pulling at the empty bar takes the maximised window beside it along, on every edge and every screen.
+        // GNOME's own way of doing that only knows a bar at the top, and does it with any button.
+        const drag = new Clutter.ClickGesture({required_button: Clutter.BUTTON_PRIMARY, recognize_on_press: true});
+        drag.connect('recognize', () => this._dragWindow(drag));
+        panel.add_action_full('actionbar-window-drag', Clutter.EventPhase.TARGET, drag);
+        scope.add(() => panel.remove_action(drag));
+        const gnomes = this.main ? panel._clickGesture : null;
+        gnomes?.set_enabled(false);
+        scope.add(() => gnomes?.set_enabled(true));
+    }
+
+    _dragWindow(gesture) {
+        const {vertical} = this;
+        const at = gesture.get_coords_abs();
+        const beside = ({x, y, width, height}) => (vertical ? at.y > y && at.y < y + height : at.x > x && at.x < x + width);
+        const windows = global.display.sort_windows_by_stacking(
+            global.workspace_manager.get_active_workspace().list_windows()).reverse();
+        const window = windows.find(w => w.get_monitor() === this.screen.index && w.showing_on_its_workspace() &&
+            w.get_window_type() !== Meta.WindowType.DESKTOP &&
+            (vertical ? w.maximized_horizontally : w.maximized_vertically) && beside(w.get_frame_rect()));
+        if (!window || Main.overview.visible)
             return;
-        // GNOME starts to drag the maximised window under its top bar on any press. That only makes sense at
-        // the top, and only for the main button.
-        const drag = panel._clickGesture;
-        if (drag) {
-            const update = () => {
-                drag.set_enabled(this.edge === 'TOP');
-                drag.set_required_button(Clutter.BUTTON_PRIMARY);
-            };
-            update();
-            this.options.watch(scope, ['panel-position', 'panel-positions'], update);
-            scope.add(() => {
-                drag.set_enabled(true);
-                drag.set_required_button(0);
-            });
-        }
+        const event = gesture.get_point_event(0);
+        const sprite = global.stage.get_context().get_backend().get_sprite(global.stage, event);
+        window.begin_grab_op(Meta.GrabOp.MOVING, sprite, event.get_time(), at);
     }
 
     /** Nothing that takes clicks itself is under this point of the bar. */
-    _isEmptyAt(x, y) {
+    isEmptyAt(x, y) {
         const actor = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, x, y);
         return actor === this.panel || actor === this.taskbar || Object.values(BOXES).some(b => this.panel[b] === actor);
     }
