@@ -173,7 +173,9 @@ export class Actions {
     _cycle(task, windows, front, minimize) {
         const now = GLib.get_monotonic_time() / 1000;
         const id = `${task.app.get_id()}/${task.monitor}/${minimize}`;
+        // It is over once a person went to another window in between.
         const same = this._round?.id === id && now - this._round.time < CYCLE_MEMORY_MS &&
+            (this._round.at === MINIMIZE || this._round.focus === global.display.focus_window) &&
             this._round.windows.length === windows.length && windows.every(w => this._round.windows.includes(w));
         if (!same)
             this._round = front ? {id, windows, at: windows[0]} : {id, windows, at: null};
@@ -184,6 +186,7 @@ export class Actions {
             this._minimize(windows, true);
         else
             activate(round.at);
+        round.focus = global.display.focus_window;
     }
 
     /** Scrolling over an app: its next or previous window comes to the front. */

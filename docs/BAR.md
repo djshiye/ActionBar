@@ -43,7 +43,7 @@ its own tests, has extra settings and functions; code that relies on one of them
 | `clicks`, `keys`, `dragging`, `previews`, `hiding`, `edges`, `looks` | any | what a person does with the bar, and how it looks |
 | `screens`, `memory-screens`, `two-screens` | `AB_SCREENS="1920x1080 1280x720"` | a bar on each screen, windows and menus on the right one, the main bar moved, GNOME's own bar kept, bars on different edges |
 | `scale-125` | two, `AB_SCALE=1.25` | every edge, menus, previews, hiding and switching off at 125 % |
-| `memory`, `tweaks-*` | any | the other two parts |
+| `memory`, `memory-states`, `tweaks-*` | any | the other two parts |
 | `features` | two for all of it | Elite's Dash to Panel settings taken over and looked at on the screen, then ungrouped windows, the last button, badges, opacity, Super+Alt |
 | `restore-deep`, `zz-cleanup` | any | ten times on and off, locking, switching off in the middle of things: GNOME is as before, and no timer, handler or window is left changed |
 

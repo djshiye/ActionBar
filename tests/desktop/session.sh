@@ -3,7 +3,7 @@
 # without a screen. desktop.sh starts it; see there.
 set -u
 export HOME=/home/dino USER=dino XDG_RUNTIME_DIR=/run/user/1000 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME
-export LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=1 DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
+export GSK_RENDERER=cairo GDK_DISABLE=vulkan LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=1 DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
 UUID=actionbar@djshiye.github.io
 EXT=$HOME/.local/share/gnome-shell/extensions
 mkdir -p "$EXT" "$HOME"/{Desktop,Documents,Downloads,Music,Pictures,Videos}

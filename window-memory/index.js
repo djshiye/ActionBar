@@ -16,6 +16,7 @@ import {MAX_WINDOWS, OPTIONS, appName, keepPlace, optionsFor, parsePlaces, parse
 const READ_DELAY = 400;         // after the last change of a window
 const SETTLE_DELAY = 80;        // some apps ask for a size of their own right after they open
 const OPENING_TIME = 600;       // until then, changes are the app's own
+const UNSEEN_TIME = 300;        // the longest that a window stays unseen while it takes the size it had
 const HOME_DELAY = 300;         // after the screens changed, before windows are sent home
 const SCREENS_DELAY = 1500;     // GNOME moves windows around for a while after the screens changed
 
@@ -61,6 +62,7 @@ export class WindowMemory {
 
     disable() {
         for (const known of this._windows.values()) {
+            this._show(known);
             if (known.reading)
                 this._read(known);
             const {app, slot, place, isAway} = known;
@@ -99,12 +101,13 @@ export class WindowMemory {
             isAway: false,
             reading: 0,
             timers: [],
+            isUnseen: false,        // what it draws is see-through for now
         };
         this._windows.set(window, known);
         this._name(known);
         const changed = () => this._changed(known);
         this._scope.connect(window,
-            'position-changed', changed, 'size-changed', changed, 'workspace-changed', changed,
+            'position-changed', changed, 'size-changed', () => this._resized(known), 'workspace-changed', changed,
             'notify::maximized-horizontally', changed, 'notify::maximized-vertically', changed,
             'notify::minimized', changed, 'notify::above', changed, 'notify::on-all-workspaces', changed,
             'notify::wm-class', () => this._renamed(known),
@@ -157,6 +160,7 @@ export class WindowMemory {
     }
 
     _forgetTimers(known) {
+        this._show(known);
         known.timers.forEach(id => this._scope.cancel(id));
         known.timers = [];
         known.reading = this._scope.cancel(known.reading);
@@ -234,15 +238,42 @@ export class WindowMemory {
             window.unmaximize();
         known.target = targetRect(place, rectOf(window), this._areaOf(screen), options, this._othersOn(screen, known));
         const keepsScreen = !options['restore-position'];
+        const wasMaximized = window.is_maximized();
         this._put(window, known.target, screen, keepsScreen);
         this._setState(window, place, options);
+        if (window.is_maximized() ? !wasMaximized : !isSame(rectOf(window), known.target))
+            this._hide(known);
         known.timers.push(this._scope.timeout(SETTLE_DELAY, () => {
             if (isFloating(window) && !isSame(rectOf(window), known.target))
                 this._put(window, known.target, screen, keepsScreen);
         }));
     }
 
+    // An app draws its window at the new size a moment after it was asked to. Until then the window would be seen at
+    // the wrong place. The window itself is left alone, because GNOME and others animate it while it opens.
+    _hide(known) {
+        known.isUnseen = true;
+        this._setParts(known, 0);
+        known.timers.push(this._scope.timeout(UNSEEN_TIME, () => this._show(known)));
+    }
+
+    _show(known) {
+        if (known.isUnseen)
+            this._setParts(known, 255);
+        known.isUnseen = false;
+    }
+
+    _setParts({window}, opacity) {
+        window.get_compositor_private()?.get_children().forEach(part => (part.opacity = opacity));
+    }
+
+    _resized(known) {
+        this._show(known);
+        this._changed(known);
+    }
+
     _isOpen(known) {
+        this._show(known);
         known.timers.forEach(id => this._scope.cancel(id));
         known.timers = [];
         known.target = null;

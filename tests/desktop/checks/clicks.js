@@ -32,6 +32,14 @@ t.checks(async check => {
     check('cycle-min: each window in turn', [...seen].sort().join(''), 'abc');
     await click(one());
     check('cycle-min: then all minimised', shown(), 'd');
+    await restore();
+    await click(two());
+    await click(two());
+    const only = t.window('d');
+    t.window('a').activate(global.get_current_time());
+    await t.wait(150);
+    await click(two());
+    check('cycle-min: comes forward again after another window was used', [t.focus(), only.minimized], ['d', false]);
 
     t.set('click-action', 'CYCLE');
     await restore();

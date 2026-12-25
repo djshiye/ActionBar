@@ -20,7 +20,9 @@
             settings.set_value(key, new GLib.Variant(type, value));
         },
         reset: key => t.bar.options.settings.reset(key),
-        extension: Main.extensionManager.lookup('actionbar@djshiye.github.io').stateObj,
+        get extension() {
+            return Main.extensionManager.lookup('actionbar@djshiye.github.io').stateObj;
+        },
         /** The settings of another part: 'window-memory' or 'desktop-tweaks'. */
         settingsOf: part => t.extension.getSettings(`org.gnome.shell.extensions.actionbar.${part}`),
         /** Runs a program in the session and waits for it. */
