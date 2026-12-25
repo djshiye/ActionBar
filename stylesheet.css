@@ -41,6 +41,8 @@
     -minimum-hpadding: 2px;
     padding: 6px 0;
 }
+/* GNOME's buttons take no room above and below what is in them, so a lone icon brings its own. */
+#panel.actionbar-left .panel-button > .system-status-icon, #panel.actionbar-right .panel-button > .system-status-icon { padding: 8px 0; }
 #panel.actionbar .actionbar-vertical-clock { text-align: center; padding: 0; }
 
 /* The same shape as the button beside it, not GNOME's pill. */

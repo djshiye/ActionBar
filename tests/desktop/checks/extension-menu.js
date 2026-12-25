@@ -192,6 +192,7 @@ t.checks(async check => {
     await open();
     const [x, y, w, h] = t.box(menu().actor);
     check('it fits beside a bar at the side', x >= 0 && y >= 0 && x + w <= global.screen_width && y + h <= global.screen_height);
+    check('its button there is as high as on GNOME’s own bar', t.box(button())[3] >= 32);
     menu().close();
     main.reset('panel-positions');
     await settle();
