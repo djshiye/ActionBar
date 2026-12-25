@@ -17,7 +17,7 @@ export const STYLE_KEYS = [
     'trans-gradient-bottom-color', 'trans-gradient-bottom-opacity', 'trans-use-border', 'trans-border-width',
     'trans-border-use-custom-color', 'trans-border-custom-color',
 ];
-const RADIUS = 4;   // px for each step of the "round corners" setting
+const RADIUS = 4, ROUNDEST = 5;   // px for each step of the "round corners" setting
 const INNER = {TOP: 'bottom', BOTTOM: 'top', LEFT: 'right', RIGHT: 'left'};
 const DEFAULT = {r: 24, g: 25, b: 29, a: 0.86}, DEFAULT_LIGHT = {r: 250, g: 250, b: 251, a: 0.86};
 
@@ -57,7 +57,9 @@ export class BarStyle {
     update() {
         const {view} = this;
         const o = view.options;
-        const radius = o.get('global-border-radius') * RADIUS;
+        const radius = o.get('global-border-radius');
+        for (let step = 1; step <= ROUNDEST; step++)
+            view.panel[step === radius ? 'add_style_class_name' : 'remove_style_class_name'](`actionbar-round-${step}`);
         view.panel[this._custom ? 'add_style_class_name' : 'remove_style_class_name']('actionbar-custom');
         view.panel[radius || view.length !== 100 || o.get('panel-side-margins') || o.get('panel-top-bottom-margins')
             ? 'add_style_class_name' : 'remove_style_class_name']('actionbar-floating');
@@ -185,7 +187,8 @@ export class BarStyle {
         this.scope.dispose();
         this._sheet?.destroy();
         this._sheet = null;
-        for (const name of ['on-light', 'actionbar-custom', 'actionbar-floating'])
+        for (const name of ['on-light', 'actionbar-custom', 'actionbar-floating',
+            ...Array.from({length: ROUNDEST}, (_x, i) => `actionbar-round-${i + 1}`)])
             this.view.panel.remove_style_class_name(name);
     }
 }

@@ -19,24 +19,24 @@ t.checks(async check => {
         const {panelBox, panel} = t.view();
         check(`${edge}: the bar`, t.box(panelBox), bar);
         check(`${edge}: room for windows`, area(), left);
-        const items = panel.get_children().filter(c => c.visible && c.width > 1 && c.name !== 'actionbar-background').map(t.box);
+        const items = panel.get_children().filter(c => c.visible && c.width > 1 && c.height > 1 && c.name !== 'actionbar-background').map(t.box);
         check(`${edge}: everything is on the bar`, items.filter(b => apart(b, bar) || !inside(b)), []);
         const clock = panel.statusArea.dateMenu, system = panel.statusArea.quickSettings;
         check(`${edge}: the clock isn't on the system icons`, apart(t.box(clock.container), t.box(system.container)));
         for (const [name, button] of [['clock', clock], ['system', system]]) {
             button.menu.open();
             await t.wait(400);
-            const box = t.box(button.menu.actor);
+            const box = t.box(button.menu.box);
             check(`${edge}: the ${name} menu`, [inside(box), apart(box, bar)], [true, true]);
             button.menu.close();
-            await t.wait(250);
+            await t.until(() => !Main.modalCount);
         }
         await t.click(t.app('One'), 3);
         await t.wait(400);
         const menu = t.box(t.app('One')._menu.actor);
         check(`${edge}: the app menu`, [inside(menu), apart(menu, bar)], [true, true]);
         await t.keys('Escape');
-        await t.wait(250);
+        await t.until(() => !Main.modalCount);
         await t.move(960, 500);
         await t.over(t.app('One'));
         await t.until(() => t.bar.previews.popup.visible, 1500);

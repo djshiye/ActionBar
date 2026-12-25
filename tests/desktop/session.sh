@@ -32,10 +32,11 @@ start_shell() {
     gnome-shell --headless "${screens[@]}" --unsafe-mode --wayland > /out/shell.log 2>&1 &
     SHELL_PID=$!
     export WAYLAND_DISPLAY=wayland-0
-    for _ in $(seq 60); do
+    for n in $(seq 60); do
         gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell -m org.gnome.Shell.Eval \
             'Main.layoutManager._startingUp ? 0 : 1' 2>/dev/null | grep -q "'1'" && break
         sleep 0.5
+        [ "$n" != 60 ] || echo "STUCK: GNOME Shell never finished starting" >> /out/shell.log
     done
     [ "${AB_SCALE:-1}" = 1 ] || python3 /opt/scale.py "$AB_SCALE" > /out/scale.txt 2>&1
 }

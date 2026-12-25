@@ -80,15 +80,30 @@ export class Overview {
                 global.settings.set_boolean(START_KEY, false);
             }
         };
-        // The first login with ActionBar on: GNOME has already opened the overview.
-        if (options.get('hide-overview-on-startup') && firstTime && global.settings.get_boolean(START_KEY)) {
-            Main.layoutManager._startInOverview = false;
-            if (Main.overview.visible)
-                Main.overview.hide();
-        }
+        // The first login with ActionBar on: GNOME opens the overview, or has already done so.
+        if (options.get('hide-overview-on-startup') && firstTime && global.settings.get_boolean(START_KEY))
+            this._leaveStart();
         firstTime = false;
         update();
         options.watch(scope, ['hide-overview-on-startup'], update);
+    }
+
+    // GNOME waits for its overview to be drawn before the login is over, with everything under a cover until then.
+    // Closing it earlier would leave the cover there for good.
+    _leaveStart() {
+        const {overview, layoutManager} = Main;
+        const hide = () => overview.visible && overview.hide();
+        if (!layoutManager._startingUp) {
+            hide();
+            return;
+        }
+        if (!overview.visible)
+            overview.runStartupAnimation = async () => {};
+        const done = () => delete overview.runStartupAnimation;
+        this.scope.add(done).connect(layoutManager, 'startup-complete', () => {
+            done();
+            hide();
+        });
     }
 
     _giveBackStart() {

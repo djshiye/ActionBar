@@ -33,7 +33,14 @@
     -minimum-hpadding: 2px;
     padding: 6px 0;
 }
-.actionbar-vertical-clock { text-align: center; }
+#panel.actionbar .actionbar-vertical-clock { text-align: center; padding: 0; }
+
+/* Corner roundness, in the settings' steps of 4 px. */
+#panel.actionbar-round-1, #panel.actionbar-round-1 .panel-button, #panel.actionbar-round-1 .actionbar-tile { border-radius: 4px; }
+#panel.actionbar-round-2, #panel.actionbar-round-2 .panel-button, #panel.actionbar-round-2 .actionbar-tile { border-radius: 8px; }
+#panel.actionbar-round-3, #panel.actionbar-round-3 .panel-button, #panel.actionbar-round-3 .actionbar-tile { border-radius: 12px; }
+#panel.actionbar-round-4, #panel.actionbar-round-4 .panel-button, #panel.actionbar-round-4 .actionbar-tile { border-radius: 16px; }
+#panel.actionbar-round-5, #panel.actionbar-round-5 .panel-button, #panel.actionbar-round-5 .actionbar-tile { border-radius: 20px; }
 
 /* Apps ----------------------------------------------------------------- */
 
