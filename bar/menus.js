@@ -29,8 +29,8 @@ class AppItemsMenu extends AppMenu {
     }
 
     _allWindows() {
-        const {taskbar} = this._button;
-        return taskbar.view.bar.apps.windowsOf(this._button.app, taskbar.monitorFilter);
+        // On every screen and workspace, also where the bar shows only the windows that are here.
+        return this._button.app.get_windows().filter(w => !w.skip_taskbar);
     }
 
     _updateQuitItem() {
@@ -40,7 +40,7 @@ class AppItemsMenu extends AppMenu {
         const text = n => (n > 1 ? ngettext('Quit %d Window', 'Quit %d Windows', n).format(n) : _('Quit'));
         this._closeItem.visible = mine > 0;
         this._closeItem.label.text = text(mine);
-        this._closeAllItem.visible = Boolean(this._button.window) && all > 1;
+        this._closeAllItem.visible = all > Math.max(1, mine);
         this._closeAllItem.label.text = text(all);
     }
 

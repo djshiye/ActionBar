@@ -39,7 +39,11 @@ const Title = GObject.registerClass(class ActionBarTitle extends St.Label {
         super.vfunc_allocate(box);
         // One letter and three dots say nothing.
         const s = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-        this.clutter_text.opacity = box.x2 - box.x1 < LEAST_TITLE * s ? 0 : 255;
+        const width = box.x2 - box.x1;
+        const isShort = width < LEAST_TITLE * s;
+        this.clutter_text.opacity = isShort ? 0 : 255;
+        const mirrored = this.get_text_direction() === Clutter.TextDirection.RTL;
+        this.onEmpty(isShort ? (mirrored ? -1 : 1) * width / 2 : 0);
     }
 });
 
@@ -147,10 +151,12 @@ export const TaskButton = GObject.registerClass(class ActionBarTask extends AppD
         if (!this._wantsTitle) {
             this._title?.destroy();
             this._title = null;
+            this._center(0);
             return;
         }
         if (!this._title) {
             this._title = new Title({style_class: 'actionbar-title', y_align: Clutter.ActorAlign.CENTER, x_expand: true});
+            this._title.onEmpty = by => this._center(by);
             this._title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
             this._content.add_child(this._title);
             this.scope.connect(this.window, 'notify::title', () => this._updateTitle(),
@@ -159,6 +165,12 @@ export const TaskButton = GObject.registerClass(class ActionBarTask extends AppD
         this._updateTitle();
         this._title.setWidth(o.titleWidth * this.view.scale,
             o.get('group-apps-use-fixed-width') || this.view.vertical);
+    }
+
+    // On a bar too full for titles the icon goes to the middle, its marks with it.
+    _center(by) {
+        this._content.translation_x = by;
+        this._marks.setCentered(by !== 0);
     }
 
     _updateTitle() {

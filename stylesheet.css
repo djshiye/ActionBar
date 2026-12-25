@@ -17,6 +17,10 @@
 #panel.actionbar-left { box-shadow: inset -1px 0 0 0 rgba(255, 255, 255, 0.07); }
 #panel.actionbar-right { box-shadow: inset 1px 0 0 0 rgba(255, 255, 255, 0.07); }
 #panel.actionbar.on-light { background-color: rgba(250, 250, 251, 0.86); }
+#panel.actionbar-bottom.on-light { box-shadow: inset 0 1px 0 0 rgba(0, 0, 0, 0.12); }
+#panel.actionbar-top.on-light { box-shadow: inset 0 -1px 0 0 rgba(0, 0, 0, 0.12); }
+#panel.actionbar-left.on-light { box-shadow: inset -1px 0 0 0 rgba(0, 0, 0, 0.12); }
+#panel.actionbar-right.on-light { box-shadow: inset 1px 0 0 0 rgba(0, 0, 0, 0.12); }
 #panel.actionbar:overview { background-color: rgba(24, 25, 29, 0.55); }
 #panel.actionbar.on-light:overview { background-color: rgba(250, 250, 251, 0.55); }
 #panel.actionbar-floating { box-shadow: none; }
@@ -36,6 +40,9 @@
     padding: 6px 0;
 }
 #panel.actionbar .actionbar-vertical-clock { text-align: center; padding: 0; }
+
+/* The same shape as the button beside it, not GNOME's pill. */
+#panel.actionbar .clock-display .clock { border-radius: 8px; }
 
 /* Corner roundness, in the settings' steps of 4 px. */
 #panel.actionbar-round-1, #panel.actionbar-round-1 .panel-button, #panel.actionbar-round-1 .actionbar-tile { border-radius: 4px; }
@@ -58,19 +65,20 @@
 .hover-on .actionbar-task:hover .actionbar-tile,
 .hover-on .actionbar-task:focus .actionbar-tile,
 .actionbar-show-apps:hover .actionbar-tile,
-.actionbar-show-apps:focus .actionbar-tile { background-color: rgba(255, 255, 255, 0.13); }
+.actionbar-show-apps:focus .actionbar-tile { background-color: rgba(255, 255, 255, 0.17); }
 .hover-on .actionbar-task:active .actionbar-tile,
-.actionbar-show-apps:active .actionbar-tile { background-color: rgba(255, 255, 255, 0.20); }
-.actionbar-task.urgent .actionbar-tile { background-color: rgba(255, 190, 90, 0.28); }
+.actionbar-show-apps:active .actionbar-tile { background-color: rgba(255, 255, 255, 0.24); }
+.actionbar-task.urgent .actionbar-tile { background-color: rgba(246, 179, 64, 0.22); box-shadow: inset 0 0 0 1px rgba(246, 179, 64, 0.55); }
+.on-light .actionbar-task.urgent .actionbar-tile { background-color: rgba(236, 150, 20, 0.22); box-shadow: inset 0 0 0 1px rgba(200, 120, 0, 0.55); }
 
 .on-light .focus-on .actionbar-task.focused .actionbar-tile,
 .on-light .actionbar-show-apps.focused .actionbar-tile { background-color: rgba(0, 0, 0, 0.08); }
 .on-light .hover-on .actionbar-task:hover .actionbar-tile,
 .on-light .hover-on .actionbar-task:focus .actionbar-tile,
 .on-light .actionbar-show-apps:hover .actionbar-tile,
-.on-light .actionbar-show-apps:focus .actionbar-tile { background-color: rgba(0, 0, 0, 0.10); }
+.on-light .actionbar-show-apps:focus .actionbar-tile { background-color: rgba(0, 0, 0, 0.13); }
 .on-light .hover-on .actionbar-task:active .actionbar-tile,
-.on-light .actionbar-show-apps:active .actionbar-tile { background-color: rgba(0, 0, 0, 0.16); }
+.on-light .actionbar-show-apps:active .actionbar-tile { background-color: rgba(0, 0, 0, 0.19); }
 
 /* Another extension (Everglass) draws the highlight under the pointer. */
 .actionbar-taskbar.glides .actionbar-task:hover .actionbar-tile { background-color: transparent; }
@@ -79,6 +87,7 @@
 .on-light .actionbar-marks { -actionbar-quiet-color: rgba(0, 0, 0, 0.45); }
 
 .actionbar-title { padding-left: 8px; font-weight: normal; }
+.actionbar-title:rtl { padding-left: 0; padding-right: 8px; }
 .actionbar-title.minimized { color: rgba(255, 255, 255, 0.6); }
 .on-light .actionbar-title.minimized { color: rgba(0, 0, 0, 0.5); }
 .actionbar-gap { margin: 6px 2px; border-radius: 8px; background-color: rgba(255, 255, 255, 0.12); }
@@ -94,13 +103,16 @@
     padding: 0 3px;
     margin: 1px;
     text-align: center;
+    box-shadow: 0 0 0 1px rgba(24, 25, 29, 0.85);
 }
+.on-light .actionbar-badge { box-shadow: 0 0 0 1px rgba(250, 250, 251, 0.95); }
 .actionbar-progress {
     height: 4px;
-    margin: 0 6px 5px 6px;
+    margin: 0 5px 1px 5px;
     border-radius: 2px;
-    background-color: rgba(0, 0, 0, 0.55);
+    background-color: rgba(255, 255, 255, 0.28);
 }
+.on-light .actionbar-progress { background-color: rgba(0, 0, 0, 0.22); }
 .actionbar-progress-fill { border-radius: 2px; background-color: -st-accent-color; }
 .actionbar-number {
     background-color: rgba(0, 0, 0, 0.78);
@@ -154,6 +166,7 @@
     text-align: center;
 }
 .actionbar-preview-header { spacing: 7px; padding: 1px 0 7px 2px; }
+.actionbar-preview-header.below { padding: 7px 0 1px 2px; }
 .actionbar-preview-title { font-size: 13px; font-weight: 500; }
 .actionbar-preview-close {
     width: 22px;
@@ -164,6 +177,7 @@
     transition-duration: 100ms;
 }
 .actionbar-preview-close StIcon { icon-size: 14px; }
+.actionbar-preview-close.over:shown { color: #ffffff; background-color: rgba(0, 0, 0, 0.6); }
 .actionbar-preview-close:shown { color: inherit; background-color: rgba(128, 128, 128, 0.22); }
 .actionbar-preview-close:hover, .actionbar-preview-close:focus { background-color: #c0392b; color: #ffffff; }
 

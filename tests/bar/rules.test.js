@@ -39,8 +39,8 @@ test('the preview size is the height, and the width with the bar at the side', (
 
 test('the clock at the side takes as few lines as fit', () => {
     assert.deepEqual(clockLayouts('Fri Dec 25\u2002 14:05'),
-        [['Fri Dec 25', '14:05'], ['Fri', 'Dec', '25', '14:05'], ['Fri', 'Dec', '25', '14', '05']]);
-    assert.deepEqual(clockLayouts('Dec 25 2∶05 PM')[0], ['Dec 25', '2∶05 PM']);
+        [['Fri Dec 25 14:05'], ['Fri Dec 25', '14:05'], ['Fri', 'Dec', '25', '14:05'], ['Fri', 'Dec', '25', '14', '05']]);
+    assert.deepEqual(clockLayouts('Dec 25 2∶05 PM')[1], ['Dec 25', '2∶05 PM']);
     assert.deepEqual(clockLayouts('14:05').at(-1), ['14', '05']);
     assert.deepEqual(clockLayouts('Friday')[0], ['Friday']);
 });

@@ -9,8 +9,8 @@ import {hidingPage} from './hidingPage.js';
 import {createPreview} from './preview.js';
 import {screenName} from './screens.js';
 import {
-    actionRow, addReset, choiceRow, comboRow, expanderRow, group, label, numberRow, page, resetButton,
-    sensitiveWhen, spinRow, subpageRow, switchRow,
+    actionRow, addReset, choiceRow, comboRow, expanderRow, group, label, page, resetButton,
+    sensitiveWhen, sliderRow, spinRow, subpageRow, switchRow,
 } from './rows.js';
 import {waitingGroup} from './waiting.js';
 
@@ -96,7 +96,7 @@ function placeGroup(ctx, barPage) {
 
     where.add(edgeRow(ctx));
 
-    const size = numberRow({title: 'Thickness', subtitle: 'In pixels', min: 16, max: 128, step: 2},
+    const size = sliderRow({title: 'Thickness', min: 16, max: 128, step: 2, unit: ' px'},
         value => writeValue(ctx, 'size', value));
     where.add(size.row);
     const sizeReset = screenReset(ctx, size.row, 'Thickness', ['size']);
@@ -109,7 +109,7 @@ function placeGroup(ctx, barPage) {
     const fit = new Adw.SwitchRow({title: 'Fit what’s in it', subtitle: 'The bar is only as long as it needs to be'});
     where.add(fit);
     const fitReset = screenReset(ctx, fit, 'Fit what’s in it', ['length']);
-    const length = numberRow({title: 'Length', subtitle: 'Percent of the screen edge', min: 20, max: 100, step: 5},
+    const length = sliderRow({title: 'Length', subtitle: 'Of the screen edge', min: 20, max: 100, step: 5, unit: ' %'},
         value => writeValue(ctx, 'length', value));
     where.add(length.row);
     let showing = false;
@@ -176,6 +176,14 @@ export function barPage(ctx) {
     result.add(preview);
 
     placeGroup(ctx, result);
+
+    const hiding = group(result, 'Hiding');
+    hiding.add(switchRow(ctx, 'intellihide', 'Hide the bar when it isn’t needed',
+        'It comes back when you move the pointer to the edge'));
+    hiding.add(sensitiveWhen(ctx,
+        subpageRow(ctx, 'When and how it hides', 'Windows, the pointer, shortcut and timing', () => hidingPage(ctx)),
+        ['intellihide'], s => s.get_boolean('intellihide')));
+
     screensGroup(ctx, result);
 
     const space = group(result);
@@ -185,13 +193,6 @@ export function barPage(ctx) {
     margins.add_row(spinRow(ctx, 'panel-top-bottom-padding', 'Padding above and below'));
     margins.add_row(spinRow(ctx, 'panel-side-padding', 'Padding at both ends'));
     space.add(margins);
-
-    const hiding = group(result, 'Hiding');
-    hiding.add(switchRow(ctx, 'intellihide', 'Hide the bar when it isn’t needed',
-        'It comes back when you move the pointer to the edge'));
-    hiding.add(sensitiveWhen(ctx,
-        subpageRow(ctx, 'When and how it hides', 'Windows, the pointer, shortcut and timing', () => hidingPage(ctx)),
-        ['intellihide'], s => s.get_boolean('intellihide')));
 
     elementsGroups(ctx, result);
     return result;

@@ -2,8 +2,8 @@
 // GNOME's clock text on the lines of a narrow bar. No GNOME imports.
 
 /**
- * 'Fri 25 Dec  14:05' -> the ways to write it, the widest first, each an array of lines: date and time below each
- * other, then a word on each line, then the hours and minutes apart too.
+ * 'Fri 25 Dec  14:05' -> the ways to write it, the widest first, each an array of lines: all on one, date and
+ * time below each other, then a word on each line, then the hours and minutes apart too.
  */
 export function clockLayouts(text) {
     const words = part => part.split(/[\s\u2002-\u200a]+/u).filter(Boolean);
@@ -17,6 +17,7 @@ export function clockLayouts(text) {
     const date = all.slice(0, at), time = all.slice(at, end), rest = all.slice(end);
     const join = list => (list.length ? [list.join(' ')] : []);
     return [
+        [all.join(' ')],
         [...join(date), ...join(time), ...join(rest)],
         [...date, ...time, ...rest],
         all.flatMap(w => w.split(/[:∶]+/u)).filter(Boolean),

@@ -58,15 +58,14 @@ export const ShowApps = GObject.registerClass(class ActionBarShowApps extends St
 
     _toggle() {
         this.view.bar.previews.close(true);
-        if (this._open)
+        if (this._open && this.view.bar.overview.screen === this.view.screen.index)
             Main.overview.hide();
         else
             this._showGrid();
     }
 
     _showGrid() {
-        this.view.bar.overview.showOn(this.view);
-        Main.overview.showApps();
+        this.view.bar.overview.showApps(this.view);
     }
 
     get iconRect() {

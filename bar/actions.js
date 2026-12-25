@@ -9,6 +9,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as Volume from 'resource:///org/gnome/shell/ui/status/volume.js';
 import * as WorkspaceSwitcherPopup from 'resource:///org/gnome/shell/ui/workspaceSwitcherPopup.js';
 
+import {gnomeSettings} from '../shared/settings.js';
 import {cycle} from './items.js';
 
 const DOUBLE_CLICK_MS = 450;
@@ -223,15 +224,20 @@ export class Actions {
         if (!sink)
             return;
         const full = control.get_vol_max_norm();
-        const volume = Math.max(0, Math.min(full, sink.volume + step * full * 0.05));
+        // As much as the volume keys, and over 100 % for someone who allowed that in GNOME's settings.
+        const most = gnomeSettings('org.gnome.desktop.sound')?.get_boolean('allow-volume-above-100-percent')
+            ? control.get_vol_max_amplified() : full;
+        const percent = gnomeSettings('org.gnome.settings-daemon.plugins.media-keys')?.get_int('volume-step') ?? 6;
+        const wanted = sink.volume + step * full * percent / 100;
+        const volume = Math.max(0, step > 0 ? Math.max(sink.volume, Math.min(most, wanted)) : wanted);
         sink.volume = volume;
         sink.push_volume();
-        if (volume > 0 && sink.is_muted)
-            sink.change_is_muted(false);
+        if (sink.is_muted !== (volume === 0))
+            sink.change_is_muted(volume === 0);
         const level = volume / full;
-        const name = level === 0 ? 'muted' : level < 0.34 ? 'low' : level < 0.67 ? 'medium' : 'high';
+        const name = level === 0 ? 'muted' : level < 0.34 ? 'low' : level < 0.67 ? 'medium' : level <= 1 ? 'high' : 'overamplified';
         const icon = new Gio.ThemedIcon({name: `audio-volume-${name}-symbolic`});
-        Main.osdWindowManager.showOne(monitor, icon, null, level, 1);
+        Main.osdWindowManager.showOne(monitor, icon, null, level, most / full);
     }
 
     /** Minimises every window on the workspace, or brings back the ones it minimised. */

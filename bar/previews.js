@@ -49,10 +49,12 @@ const Preview = GObject.registerClass(class ActionBarPreview extends St.Button {
         this._picture.add_child(this._edge);
         this._box.add_child(this._picture);
         this._header = this._makeHeader(o);
-        if (o.get('window-preview-title-position') === 'BOTTOM')
+        if (o.get('window-preview-title-position') === 'BOTTOM') {
             this._box.add_child(this._header);
-        else
+            this._header.add_style_class_name('below');
+        } else {
             this._box.insert_child_at_index(this._header, 0);
+        }
 
         this.connect('notify::hover', () => this._onHover());
         this.connect('clicked', (_b, button) => {
@@ -109,13 +111,20 @@ const Preview = GObject.registerClass(class ActionBarPreview extends St.Button {
         });
         const title = o.get('window-preview-show-title');
         icon.visible = title;
-        this._title.opacity = title ? 255 : 0;
+        this._title.visible = title;
+        header.visible = title;
         header.add_child(icon);
         header.add_child(this._workspace);
         header.add_child(this._title);
         // On the side where windows have theirs.
         const [start] = (gnomeSettings('org.gnome.desktop.wm.preferences')?.get_string('button-layout') ?? '').split(':');
-        header.insert_child_at_index(this._close, start.split(',').includes('close') ? 0 : -1);
+        this._closeAtStart = start.split(',').includes('close');
+        if (title) {
+            header.insert_child_at_index(this._close, this._closeAtStart ? 0 : -1);
+        } else {
+            this._close.add_style_class_name('over');
+            this._picture.add_child(this._close);
+        }
         return header;
     }
 
@@ -125,6 +134,7 @@ const Preview = GObject.registerClass(class ActionBarPreview extends St.Button {
         this._workspace.visible = Boolean(workspace);
         if (workspace)
             this._workspace.text = String(workspace.index() + 1);
+        this._header.visible = this._title.visible || this._workspace.visible;
     }
 
     /** The window is closed: the picture folds up, then `done`. */
@@ -179,6 +189,10 @@ const Preview = GObject.registerClass(class ActionBarPreview extends St.Button {
         this._clone?.set_position((buffer.x - frame.x) * fit.scale, (buffer.y - frame.y) * fit.scale);
         this._clone?.set_size(buffer.width * fit.scale, buffer.height * fit.scale);
         this._header.width = fit.width;
+        if (this._close.get_parent() === this._picture && this._close.get_stage()) {
+            const [, size] = this._close.get_preferred_width(-1);
+            this._close.set_position(this._closeAtStart ? fit.x + 4 * s : fit.x + fit.pictureWidth - size - 4 * s, fit.y + 4 * s);
+        }
         this._box.style = `padding: ${o.get('window-preview-padding')}px;`;
     }
 
@@ -466,6 +480,11 @@ export class Previews {
             return;
         for (const p of this._previews)
             p.resize();
+        // Some scripts are taller than others; the pictures still start on one line.
+        const headers = this._previews.map(p => p._header).filter(h => h.visible);
+        headers.forEach(h => (h.height = -1));
+        const tallest = Math.max(0, ...headers.map(h => h.get_preferred_height(-1)[1]));
+        headers.forEach(h => (h.height = tallest));
         const s = view.scale;
         const vertical = isVertical(view.edge);
         const area = Main.layoutManager.getWorkAreaForMonitor(view.screen.index);

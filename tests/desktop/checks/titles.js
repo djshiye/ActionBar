@@ -37,7 +37,7 @@ t.checks(async check => {
     check('and shows them', buttons().map(b => b._title?.text), ['Alpha', 'Beta']);
     const x = b => t.box(b._iconContainer)[0];
     check('icons in one column', new Set(taskbar.buttons.map(x)).size, 1);
-    check('the clock takes two lines', t.view()._clock._own.text.split('\n').length, 2);
+    check('the clock is on one line', t.view()._clock._own.text.split('\n').length, 1);
     t.set('show-window-titles', false);
     await t.wait(600);
     check('grouped, it is narrow again', t.box(t.view().panelBox)[2], 48);
