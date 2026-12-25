@@ -198,7 +198,6 @@ export class Previews {
         this.scope.connect(Main.overview, 'showing', () => this.close(true));
         this.scope.connect(global.display, 'in-fullscreen-changed', () => this.close(true));
         this.scope.connect(Main.layoutManager, 'system-modal-opened', () => this.close(true));
-        bar.apps.onChanged(this.scope, () => this._refill());
     }
 
     get view() {
@@ -228,6 +227,7 @@ export class Previews {
         if (this._clicked === button || button._menu?.isOpen || button.taskbar._dragged || Main.overview.visible)
             return;
         const windows = o.get('show-window-previews') && button.windows.length;
+        this._awaited = button;
         if (windows && this.button !== button) {
             this._open = this.scope.timeout(this.button ? SWITCH_MS : o.get('show-window-previews-timeout'), () => {
                 this._open = 0;
@@ -310,11 +310,11 @@ export class Previews {
         this.popup.menu.style = base ? `background-color: ${Color.css(Color.withAlpha(base, opacity))};` : null;
     }
 
-    // The app opened or closed a window while its pictures are up.
-    _refill() {
+    /** The taskbar read its windows again: the app may have opened or closed one while its pictures are up. */
+    refill() {
         if (!this.button)
             return;
-        const now = this.button.windows;
+        const now = this.button.leaving ? [] : this.button.windows;
         const shown = this.popup.list.get_children().map(p => p.window);
         if (now.length === shown.length && now.every((w, i) => shown[i] === w))
             return;
@@ -419,6 +419,8 @@ export class Previews {
             this._resting = null;
         if (this._clicked === button)
             this._clicked = null;
+        if (this._awaited === button)
+            this._open = this.scope.cancel(this._open);
         if (this.button === button)
             this.close(true);
         if (this._tagged === button)

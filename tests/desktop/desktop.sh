@@ -5,6 +5,7 @@
 #   tests/desktop/desktop.sh restart        build again and restart GNOME Shell
 #   tests/desktop/desktop.sh eval 'code'    run JavaScript in GNOME Shell, print what it returns
 #   tests/desktop/desktop.sh run file.js    the same, from a file
+#   tests/desktop/desktop.sh check [NAME…]  the checks in tests/desktop/checks, all of them or the named ones
 #   tests/desktop/desktop.sh shot NAME      a picture of the whole desktop, in $AB_OUT/NAME.png
 #   tests/desktop/desktop.sh sh 'command'   run a command in the session
 #   tests/desktop/desktop.sh log            what GNOME Shell wrote about ActionBar
@@ -57,8 +58,17 @@ shot)
     in_session "$NAME" gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell/Screenshot \
         -m org.gnome.Shell.Screenshot.Screenshot false false "/out/$2.png" >/dev/null
     echo "$OUT/$2.png" ;;
+check)
+    shift; [ $# -gt 0 ] || set -- $(cd "$ROOT/tests/desktop/checks" && ls | sed 's/\.js$//')
+    failed=0
+    for name in "$@"; do
+        result=$("$0" run "$ROOT/tests/desktop/checks/$name.js" || true)
+        echo "$name: $result"
+        case $result in '{"passed":'*'}') case $result in *FAILED*) failed=1 ;; esac ;; *) failed=1 ;; esac
+    done
+    exit $failed ;;
 sh) in_session "$NAME" bash -c "$2" ;;
 log) grep -v "Failed to\|No permission\|Glycin\|Update check\|RegisterDisplay\|with GDM\|Will monitor" "$OUT/shell.log" | grep -n "ActionBar\|JS ERROR\|JS WARN\|actionbar@\|CRITICAL\|WARNING\|assert" -A8 || echo "nothing" ;;
 stop) docker rm -f "$NAME" >/dev/null ;;
-*) sed -n '2,20p' "$0"; exit 64 ;;
+*) sed -n '2,21p' "$0"; exit 64 ;;
 esac

@@ -35,19 +35,32 @@ export class Overview {
     // ---- the row of apps, and room for the bar ----------------------------
 
     update() {
-        const {dash} = this._controls;
-        if (this.options.get('stockgs-keep-dash')) {
-            dash.show();
-            dash.set_height(-1);
-        } else {
-            dash.hide();
-            dash.set_height(0);
-        }
+        this._showDash(this.options.get('stockgs-keep-dash'));
         // GNOME leaves room for a bar at the top by itself, but not for one at the bottom.
         const view = this.bar.views.find(v => v.screen.index === Main.layoutManager.primaryIndex);
         // As a style: GNOME sets an actor's margins from its style each time that changes.
         this._controls.style = view?.edge === 'BOTTOM'
             ? `${this._style ?? ''} margin-bottom: ${view.geometry.strip.height / view.scale}px;` : this._style;
+    }
+
+    // GNOME's row of apps stays out of sight, and stands still while it does: it would otherwise build icons for
+    // every app that starts, and trip over the ones that were never drawn.
+    _showDash(show) {
+        const {dash} = this._controls;
+        dash.visible = show;
+        dash.set_height(show ? -1 : 0);
+        if (!show) {
+            dash._queueRedisplay = dash._adjustIconSize = () => {};
+        } else if (Object.hasOwn(dash, '_queueRedisplay')) {
+            delete dash._queueRedisplay;
+            delete dash._adjustIconSize;
+            for (const {child} of dash._box.get_children()) {
+                const icon = child?._delegate?.icon;
+                if (icon && !icon.icon)
+                    icon._createIconTexture(dash.iconSize);
+            }
+            dash._queueRedisplay();
+        }
     }
 
     // ---- login ------------------------------------------------------------
@@ -181,7 +194,6 @@ export class Overview {
     }
 
     destroy() {
-        const {dash} = this._controls;
         this._inject.clear();
         if (this._click)
             Main.layoutManager.overviewGroup.remove_action(this._click);
@@ -189,8 +201,7 @@ export class Overview {
         // Turned off by the person, not by the lock screen: GNOME's own way of starting comes back.
         if (this._desktopFirst && !Main.sessionMode.isLocked)
             global.settings.reset(START_KEY);
-        dash.show();
-        dash.set_height(-1);
+        this._showDash(true);
         this._controls.style = this._style;
     }
 }

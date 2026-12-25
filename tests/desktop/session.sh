@@ -9,6 +9,17 @@ EXT=$HOME/.local/share/gnome-shell/extensions
 mkdir -p "$EXT" "$HOME"/{Desktop,Documents,Downloads,Music,Pictures,Videos}
 [ -S "$XDG_RUNTIME_DIR/bus" ] || dbus-daemon --session --address="$DBUS_SESSION_BUS_ADDRESS" --fork
 
+# Three small apps of our own, so a test doesn't wait for real ones to start.
+mkdir -p "$HOME/.local/share/applications"
+while read -r id name icon; do
+    printf '[Desktop Entry]\nType=Application\nName=%s\nExec=gjs -m /src/tests/desktop/window.js %s\nIcon=%s\nActions=new;\n\n[Desktop Action new]\nName=New Window\nExec=gjs -m /src/tests/desktop/window.js %s\n' \
+        "$name" "$id" "$icon" "$id" > "$HOME/.local/share/applications/$id.desktop"
+done <<'APPS'
+org.test.One One org.gnome.Settings
+org.test.Two Two org.gnome.Extensions
+org.test.Three Three org.gnome.Tecla
+APPS
+
 install_extension() {
     rm -rf "${EXT:?}/$UUID"
     cp -r "/src/dist/$UUID" "$EXT/$UUID"
@@ -36,7 +47,7 @@ gsettings set org.gnome.desktop.background picture-uri-dark "file:///opt/lgqa/wa
 gsettings set org.gnome.desktop.session idle-delay 0
 gsettings set org.gnome.mutter experimental-features "['scale-monitor-framebuffer']"
 gsettings set org.gnome.shell welcome-dialog-last-shown-version '999'
-gsettings set org.gnome.shell favorite-apps "['org.gnome.Nautilus.desktop','org.gnome.Ptyxis.desktop','org.gnome.TextEditor.desktop','org.gnome.Calculator.desktop']"
+gsettings set org.gnome.shell favorite-apps "['org.gnome.Nautilus.desktop','org.gnome.Ptyxis.desktop','org.test.One.desktop','org.test.Two.desktop']"
 gsettings set org.gnome.shell enabled-extensions "['$UUID']"
 [ ! -f /out/settings.ini ] || dconf load / < /out/settings.ini
 

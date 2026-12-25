@@ -71,6 +71,46 @@
             const [x, y] = actor.get_transformed_position(), [w, h] = actor.get_transformed_size();
             return [x, y, w, h].map(Math.round);
         },
+        /** Opens windows of a test app (One, Two or Three) and waits for them. */
+        async open(app, ...titles) {
+            const id = `org.test.${app}`;
+            const count = () => global.get_window_actors().filter(a =>
+                a.meta_window.gtk_application_id === id && a.meta_window.get_frame_rect().width > 0).length;
+            const want = count() + titles.length;
+            GLib.spawn_async(null, ['gjs', '-m', '/src/tests/desktop/window.js', id, ...titles], null, GLib.SpawnFlags.SEARCH_PATH, null);
+            await t.until(() => count() >= want);
+            await wait(250);
+        },
+        async closeAll() {
+            global.get_window_actors().forEach(a => a.meta_window.delete(global.get_current_time()));
+            await t.until(() => !t.windows().length);
+            await wait(250);
+        },
+        async until(ready, ms = 6000) {
+            for (const end = Date.now() + ms; Date.now() < end; await wait(30)) {
+                if (ready())
+                    return true;
+            }
+            return false;
+        },
+        window: title => global.get_window_actors().map(a => a.meta_window).find(w => w.title === title),
+        focus: () => global.display.focus_window?.title ?? null,
+        /** The button of an app (One…) on a screen. */
+        app: (name, screen = 0) => global.actionBar.panels[screen].buttons.find(b => b.app.get_id() === `org.test.${name}.desktop`),
+        /** Runs `body(check)`; answers with the checks that failed, or how many passed. */
+        async checks(body) {
+            const bad = [];
+            let good = 0;
+            const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+            const check = (name, got, want = true) => same(got, want) ? good++
+                : bad.push(`${name}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
+            try {
+                await body(check);
+            } catch (e) {
+                bad.push(`${e}\n${e.stack}`);
+            }
+            return bad.length ? {passed: good, FAILED: bad} : {passed: good};
+        },
         windows: () => global.get_window_actors().map(a => a.meta_window).filter(w => !w.skip_taskbar)
             .map(w => ({title: w.title, app: imports.gi.Shell.WindowTracker.get_default().get_window_app(w)?.get_id(),
                 min: w.minimized, focus: w.has_focus(), rect: (r => [r.x, r.y, r.width, r.height])(w.get_frame_rect())})),

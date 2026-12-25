@@ -130,6 +130,7 @@ export class Bar {
         this._takeDown();
         this._build();
         this.hotkeys?.refresh();
+        this.previews?.refill();
     }
 
     /** A bar moved to another edge or changed its size. */
