@@ -56,6 +56,8 @@ export class WindowMemory {
         this._scope.connect(this._settings, 'changed', () => this._readSettings(), 'changed::request', () => this._answer());
         this._scope.connect(global.display,
             'window-created', (_d, window) => this._track(window),
+            // A maximised window says that it moved before GNOME knows which screen it is on.
+            'window-entered-monitor', (_d, _index, window) => this._arrived(this._windows.get(window)),
             'grab-op-end', (_d, window) => this._movedByHand(window));
         this._scope.connect(global.window_manager, 'map', (_wm, actor) => this._opened(actor.meta_window));
         this._scope.connect(Main.layoutManager, 'monitors-changed', () => this._screensChanged());
@@ -149,6 +151,7 @@ export class WindowMemory {
             slot: 0,
             place: null,            // where it belongs, as it is written down
             target: null,           // where it is on its way to while it opens
+            goal: -1,               // and the number of that screen
             isOpen: false,
             isAway: false,
             reading: 0,
@@ -159,7 +162,7 @@ export class WindowMemory {
         this._name(known);
         const changed = () => this._changed(known);
         this._scope.connect(window,
-            'position-changed', changed, 'size-changed', () => this._resized(known), 'workspace-changed', changed,
+            'position-changed', () => this._moved(known), 'size-changed', () => this._resized(known), 'workspace-changed', changed,
             'notify::maximized-horizontally', changed, 'notify::maximized-vertically', changed,
             'notify::minimized', changed, 'notify::above', changed, 'notify::on-all-workspaces', changed,
             'notify::wm-class', () => this._renamed(known),
@@ -335,7 +338,8 @@ export class WindowMemory {
         const wasMaximized = window.is_maximized();
         this._put(window, known.target, screen, keepsScreen);
         setState();
-        if (window.is_maximized() ? !wasMaximized : !isSame(rectOf(window), known.target))
+        known.goal = keepsScreen ? window.get_monitor() : screen.index;
+        if (window.is_maximized() ? !wasMaximized || !this._isThere(known) : !isSame(rectOf(window), known.target))
             this._hide(known);
         known.timers.push(this._scope.timeout(SETTLE_DELAY, () => {
             if (isFloating(window) && !isSame(rectOf(window), known.target))
@@ -361,8 +365,30 @@ export class WindowMemory {
         window.get_compositor_private()?.get_children().forEach(part => (part.opacity = opacity));
     }
 
+    /** Whether a window has got where it goes: its screen, and there all of its place. */
+    _isThere({window, goal, target}) {
+        const screen = this._screens[goal];
+        if (!screen || window.get_monitor() !== goal)
+            return false;
+        const rect = rectOf(window);
+        const area = this._areaOf(screen);
+        return window.is_maximized() ? rect.x === area.x && rect.w === area.width : isSame(rect, target);
+    }
+
+    _arrived(known) {
+        if (known?.isUnseen && this._isThere(known))
+            this._show(known);
+    }
+
+    _moved(known) {
+        this._arrived(known);
+        this._changed(known);
+    }
+
+    // The app may well have chosen a size of its own, but on the wrong screen it isn't done.
     _resized(known) {
-        this._show(known);
+        if (known.isUnseen && known.window.get_monitor() === known.goal)
+            this._show(known);
         this._changed(known);
     }
 
@@ -388,12 +414,17 @@ export class WindowMemory {
     }
 
     _put(window, rect, screen, keepsScreen = false) {
+        const isElsewhere = window.get_monitor() !== screen.index;
         if (isFloating(window)) {
+            // First only the place: a new size waits for the app, and until then the window would still be on the
+            // screen where it opened, and be maximised there.
+            if (isElsewhere && window.allows_move())
+                window.move_frame(false, rect.x, rect.y);
             if (window.allows_resize())
                 window.move_resize_frame(false, rect.x, rect.y, rect.w, rect.h);
             else if (window.allows_move())
                 window.move_frame(false, rect.x, rect.y);
-        } else if (!keepsScreen && window.get_monitor() !== screen.index) {
+        } else if (!keepsScreen && isElsewhere) {
             // An app that opens maximised stays so, on the screen it was on.
             window.move_to_monitor(screen.index);
         }

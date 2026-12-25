@@ -76,5 +76,27 @@ t.checks(async check => {
     await t.wait(1000);
     check('maximised, on its own screen', [t.window('big').is_maximized(), t.window('big').get_monitor()], [true, 1]);
     await t.closeAll();
+
+    // It opens where it was, and is never seen on the screen where GNOME puts it first.
+    const area = Main.layoutManager.getWorkAreaForMonitor(1);
+    const opens = async (what, saved, wanted, ...options) => {
+        s.set_string('saved-states', JSON.stringify({'org.test.One': [{x: 180, y: 200, w: 600, h: 380, m: 'Meta-1', ...saved}]}));
+        const seen = new Set();
+        const id = global.stage.connect('after-paint', () => {
+            const actor = global.get_window_actors().find(a => a.meta_window.title === what);
+            if (actor?.mapped && actor.opacity > 0 && actor.get_first_child()?.opacity > 0)
+                seen.add(`${t.rect(what)}, ${actor.x >= x - 40}`);
+        });
+        await t.open('One', what, ...options);
+        await t.wait(1000);
+        global.stage.disconnect(id);
+        check(`${what}: only seen where it was`, [...seen], [`${wanted}, true`]);
+        await t.closeAll();
+    };
+    await opens('at its size', {}, home);
+    await opens('opens maximised by itself', {}, [area.x, area.y, area.width, area.height], '--maximized');
+    s.set_boolean('restore-maximized', true);
+    await opens('was maximised', {mx: 1}, [area.x, area.y, area.width, area.height]);
+    s.reset('restore-maximized');
     s.reset('saved-states');
 });
