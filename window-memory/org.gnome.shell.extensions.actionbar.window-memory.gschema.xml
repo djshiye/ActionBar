@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<schemalist>
+  <schema id="org.gnome.shell.extensions.actionbar.window-memory"
+          path="/org/gnome/shell/extensions/actionbar/window-memory/">
+    <key name="enabled" type="b">
+      <default>true</default>
+      <summary>Enable window memory</summary>
+      <description>Whether Window Memory tracks, saves, and restores normal window geometry and state.</description>
+    </key>
+
+    <key name="restore-size" type="b">
+      <default>true</default>
+      <summary>Restore window size</summary>
+      <description>Restore saved width and height for managed windows, clamped to the target monitor work area.</description>
+    </key>
+
+    <key name="restore-position" type="b">
+      <default>true</default>
+      <summary>Restore window position</summary>
+      <description>Restore saved position and monitor for managed windows, clamped to the target monitor work area.</description>
+    </key>
+
+    <key name="restore-maximized" type="b">
+      <default>false</default>
+      <summary>Restore maximized state</summary>
+      <description>Restore whether managed windows were maximized when last saved.</description>
+    </key>
+
+    <key name="restore-workspace" type="b">
+      <default>false</default>
+      <summary>Restore workspace</summary>
+      <description>Move managed windows back to the workspace they were on when last saved.</description>
+    </key>
+
+    <key name="switch-to-workspace" type="b">
+      <default>false</default>
+      <summary>Switch to restored workspace</summary>
+      <description>Switch the active workspace when restoring a window to another workspace. Requires restore-workspace.</description>
+    </key>
+
+    <key name="restore-minimized" type="b">
+      <default>false</default>
+      <summary>Restore minimized state</summary>
+      <description>Restore whether managed windows were minimized when last saved.</description>
+    </key>
+
+    <key name="restore-above" type="b">
+      <default>false</default>
+      <summary>Restore always-on-top state</summary>
+      <description>Restore whether managed windows were kept above other windows.</description>
+    </key>
+
+    <key name="restore-sticky" type="b">
+      <default>false</default>
+      <summary>Restore on-all-workspaces state</summary>
+      <description>Restore whether managed windows were visible on all workspaces.</description>
+    </key>
+
+    <key name="avoid-overlap" type="b">
+      <default>true</default>
+      <summary>Avoid overlapping windows</summary>
+      <description>Offset newly restored windows diagonally when another window occupies the same top-left area.</description>
+    </key>
+
+    <key name="locked" type="b">
+      <default>false</default>
+      <summary>Lock saved layouts</summary>
+      <description>Freeze saved window states so window changes are not recorded until unlocked.</description>
+    </key>
+
+    <key name="excluded-wm-classes" type="as">
+      <default>[]</default>
+      <summary>Excluded WM classes</summary>
+      <description>List of exact WM_CLASS names ignored by Window Memory.</description>
+    </key>
+
+    <key name="per-app-rules" type="s">
+      <default>'{}'</default>
+      <summary>Per-application override rules</summary>
+      <description>JSON object mapping WM_CLASS names to sparse override options. Window titles are never stored.</description>
+    </key>
+
+    <key name="saved-states" type="s">
+      <default>'{}'</default>
+      <summary>Saved window states</summary>
+      <description>Compact JSON object mapping WM_CLASS names to bounded arrays of saved slot states. Window titles are never stored.</description>
+    </key>
+
+    <key name="settings-imported" type="b">
+      <default>false</default>
+      <summary>Legacy settings imported</summary>
+      <description>Guards standalone importSettings() so legacy Deja Window settings are imported at most once.</description>
+    </key>
+  </schema>
+
+  <!-- Relocatable read-only reader schema used by importSettings.js when Deja Window
+       and its schema are not installed. Deliberately omits known-window-titles. -->
+  <schema id="org.gnome.shell.extensions.actionbar.window-memory.legacy-deja-window">
+    <key name="functionality-enabled" type="b">
+      <default>true</default>
+      <summary>Legacy Deja Window enabled flag</summary>
+    </key>
+
+    <key name="window-global-defaults" type="s">
+      <default>'{}'</default>
+      <summary>Legacy Deja Window global defaults JSON</summary>
+    </key>
+
+    <key name="window-app-configs" type="s">
+      <default>'[]'</default>
+      <summary>Legacy Deja Window per-app rules JSON</summary>
+    </key>
+
+    <key name="window-app-states" type="s">
+      <default>'{}'</default>
+      <summary>Legacy Deja Window saved states JSON</summary>
+    </key>
+  </schema>
+</schemalist>
