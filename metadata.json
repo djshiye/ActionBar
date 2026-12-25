@@ -1,10 +1,10 @@
 {
-  "uuid": "actionbar@djshiye.github.io",
-  "name": "ActionBar",
+  "uuid": "everbar@djshiye.github.io",
+  "name": "Everbar",
   "description": "One bar for your apps, windows and system menus, with window previews, desktop tweaks and windows that come back where you left them.",
   "shell-version": ["51"],
-  "settings-schema": "org.gnome.shell.extensions.actionbar",
-  "gettext-domain": "actionbar",
-  "url": "https://github.com/djshiye/ActionBar",
+  "settings-schema": "org.gnome.shell.extensions.everbar",
+  "gettext-domain": "everbar",
+  "url": "https://github.com/djshiye/Everbar",
   "version-name": "1.0.0"
 }

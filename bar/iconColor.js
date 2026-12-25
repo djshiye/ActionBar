@@ -22,7 +22,7 @@ export function iconColor(app) {
                 pixbuf.get_n_channels(), pixbuf.get_rowstride());
         }
     } catch (e) {
-        console.debug(`ActionBar: no colour for ${app.get_id()}: ${e}`);
+        console.debug(`Everbar: no colour for ${app.get_id()}: ${e}`);
     }
     known.set(key, color);
     return color;

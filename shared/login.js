@@ -13,7 +13,7 @@ const hasSetting = () => global.settings.settings_schema.has_key(START_KEY);
 
 /**
  * Starts on the desktop from now on. `settings` remembers in its key `changedKey` that it was us who changed
- * the system's setting: someone who had already chosen the desktop keeps that choice when ActionBar goes.
+ * the system's setting: someone who had already chosen the desktop keeps that choice when Everbar goes.
  */
 export function startOnDesktop(scope, settings, changedKey) {
     if (hasSetting()) {

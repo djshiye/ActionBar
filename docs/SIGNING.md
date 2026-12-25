@@ -1,12 +1,12 @@
 # How the packages are signed
 
-The ActionBar packages in the dnf, apt and pacman repositories, and each repository's own
+The Everbar packages in the dnf, apt and pacman repositories, and each repository's own
 index, are signed with Dino's own OpenPGP key. The signing happens on Dino's PC. The private key
 is never on GitHub, in GitHub Actions, or anywhere online.
 
 ```
 GitHub Actions           Dino's PC                      GitHub Actions          Your PC
-Release workflow    ->   actionbar-sign         ->   DNF repository     ->   sudo dnf upgrade
+Release workflow    ->   everbar-sign           ->   DNF repository     ->   sudo dnf upgrade
 builds the packages      checks where they came         checks every            checks every
 (unsigned) as a DRAFT    from, signs them and the       signature, publishes    signature
 and signs a provenance   index, uploads, then
@@ -21,13 +21,13 @@ record                   publishes the release
   GitHub's Sigstore service with a certificate that only this workflow run can get, saying
   "release.yml built this file from commit X". The files attached to the release are these
   unsigned CI builds, and they stay unsigned, also after the release is public. Only
-  `dnf-repo.tar.gz` (uploaded by `actionbar-sign`) and the repositories on the website are signed. Do not
+  `dnf-repo.tar.gz` (uploaded by `everbar-sign`) and the repositories on the website are signed. Do not
   install the files from the release page; [INSTALL.md](INSTALL.md) installs the signed packages from the
   website and checks them. The release is a draft until the signing is done, so it is public only
   once the signed repository exists.
   The tag is made by the workflow before the draft, so publishing the draft later starts no
   second workflow run.
-- **`actionbar-sign`** (`packaging/actionbar-sign`), run on Dino's PC, checks before it
+- **`everbar-sign`** (`packaging/everbar-sign`), run on Dino's PC, checks before it
   signs anything that:
   1. the release's tag points at a commit that is on `main`;
   2. every package matches the release's `SHA256SUMS` and has the right name and version;
@@ -47,7 +47,7 @@ record                   publishes the release
   kept only if Dino's signature on it (for Ubuntu: on the index that lists its checksum) still
   verifies. Anything else is left out.
 - **Repositories** (`repo.yml`) has no key and can't sign. It publishes only if every package
-  and index is signed by the key in `packaging/RPM-GPG-KEY-actionbar` on `main`, real `apt`
+  and index is signed by the key in `packaging/RPM-GPG-KEY-everbar` on `main`, real `apt`
   (Ubuntu 26.10) and `pacman` (Arch) accept the repositories, and the version is not older than
   the one the site serves.
 - **Your PC** checks the index and every package against the key it trusts. It never takes a new
@@ -61,13 +61,13 @@ Signing key: Dino Klisura (djshiye package signing), RSA 4096, fingerprint
 
 The install commands in the [install page](INSTALL.md) download the key from the site and
 refuse it unless its fingerprint is exactly the one above (and it is the only key in the file).
-Only then do they trust it and install `actionbar` from the signed repository:
+Only then do they trust it and install `everbar` from the signed repository:
 
-- **Fedora**: the key goes to `/etc/pki/rpm-gpg/RPM-GPG-KEY-actionbar` and into rpm, a
-  temporary `actionbar-setup.repo` (with `gpgcheck=1` and `repo_gpgcheck=1`) installs the
-  package, and is removed again. From then on the package's own `actionbar.repo` is used.
-- **Ubuntu**: the key goes to `/usr/share/keyrings/actionbar.asc` (the same file the package
-  ships), a temporary `actionbar-setup.sources` with `Signed-By` installs the package, and is
+- **Fedora**: the key goes to `/etc/pki/rpm-gpg/RPM-GPG-KEY-everbar` and into rpm, a
+  temporary `everbar-setup.repo` (with `gpgcheck=1` and `repo_gpgcheck=1`) installs the
+  package, and is removed again. From then on the package's own `everbar.repo` is used.
+- **Ubuntu**: the key goes to `/usr/share/keyrings/everbar.asc` (the same file the package
+  ships), a temporary `everbar-setup.sources` with `Signed-By` installs the package, and is
   removed again.
 - **Arch**: the key goes to a private temporary file and is added with `pacman-key --add` only
   after its fingerprint is checked; `pacman-key --lsign-key` then trusts only the key with that
@@ -83,7 +83,7 @@ Protected:
 - **Someone who can change the GitHub releases** (upload or replace files, or edit `SHA256SUMS`)
   can't get a package signed: their files have no attestation from `release.yml`.
 - **A `v*` tag pushed for a commit that is not on `main`** (for example from a side branch) is
-  refused twice: the Release workflow stops, and `actionbar-sign` refuses it.
+  refused twice: the Release workflow stops, and `everbar-sign` refuses it.
 - **Someone who can change the website** (GitHub Pages) can't change a package or the key your PC
   trusts: every package and index must be signed by the key, which your PC already has. The first
   install refuses any key with another fingerprint.
@@ -101,13 +101,13 @@ Not protected:
   serving the current signed one. They can't serve an unsigned or changed package.
 - **The fingerprint you check.** It is printed here and on the [install page](INSTALL.md). If
   both were changed on GitHub, a new install that follows them would trust the wrong key; PCs that
-  already have ActionBar would not.
+  already have Everbar would not.
 
 ## Same key as Fedora Glass
 
-ActionBar is signed with the same key as Fedora Glass. If `fedora-glass-sign` is already set up on
-your PC, `actionbar-sign setup` finds the same key and nothing else is needed: the two signers keep
-separate settings (`~/.config/fedora-glass-signing` and `~/.config/actionbar-signing`) and separate
+Everbar is signed with the same key as Fedora Glass. If `fedora-glass-sign` is already set up on
+your PC, `everbar-sign setup` finds the same key and nothing else is needed: the two signers keep
+separate settings (`~/.config/fedora-glass-signing` and `~/.config/everbar-signing`) and separate
 timers, and each one only looks at its own repository.
 
 ## One-time setup on GitHub (once)
@@ -116,7 +116,7 @@ No secret is stored on GitHub: signing happens on your PC, and the workflows nee
 their own beyond the one GitHub gives each run.
 
 1. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
-2. Merge `packaging/RPM-GPG-KEY-actionbar` (already in this repository) to `main`.
+2. Merge `packaging/RPM-GPG-KEY-everbar` (already in this repository) to `main`.
 3. Protect the `v*` tags (below).
 4. Make a release: raise `version-name` in the extension's `metadata.json` (that is the version of every
    package), merge to `main`, and run **Actions → Release → Run workflow** on `main` (or push the tag
@@ -128,20 +128,20 @@ their own beyond the one GitHub gives each run.
 sudo dnf install rpm-sign createrepo_c gh
 gh auth status || gh auth login
 mkdir -p ~/.local/bin
-curl -fsSL https://raw.githubusercontent.com/djshiye/ActionBar/main/packaging/actionbar-sign -o ~/.local/bin/actionbar-sign
-chmod +x ~/.local/bin/actionbar-sign
-rm -f ~/.config/actionbar-signing/signer-release   # a copy from main: see "The signer updates itself"
-actionbar-sign setup
+curl -fsSL https://raw.githubusercontent.com/djshiye/Everbar/main/packaging/everbar-sign -o ~/.local/bin/everbar-sign
+chmod +x ~/.local/bin/everbar-sign
+rm -f ~/.config/everbar-signing/signer-release   # a copy from main: see "The signer updates itself"
+everbar-sign setup
 ```
 
 `setup` picks your signing key (if you have several it lists them: run it again with the one you
 want), checks that it can sign, and saves the public key to
-`~/.config/actionbar-signing/RPM-GPG-KEY-actionbar`. That public key goes into
-`packaging/RPM-GPG-KEY-actionbar` on `main`.
+`~/.config/everbar-signing/RPM-GPG-KEY-everbar`. That public key goes into
+`packaging/RPM-GPG-KEY-everbar` on `main`.
 
 ## The signer updates itself
 
-The signer on your PC is a copy of `packaging/actionbar-sign`. It keeps itself up to date, so a change
+The signer on your PC is a copy of `packaging/everbar-sign`. It keeps itself up to date, so a change
 to it never needs your hands. It takes a new copy of itself from one place only: **a release**.
 
 Each time the timer runs, it looks at the newest release. If that release is newer than the one its
@@ -151,13 +151,13 @@ own copy came with, it:
    `SHA256SUMS` matches its checksum and has a build provenance attestation from `release.yml`
    for exactly that commit; and every RPM in it is of the tag's version (so files that were
    really built for an older release can't pass under a new tag);
-2. takes `packaging/actionbar-sign` from exactly that commit;
-3. checks that it is a whole signer for `djshiye/ActionBar`, and lets the new copy show on your PC
+2. takes `packaging/everbar-sign` from exactly that commit;
+3. checks that it is a whole signer for `djshiye/Everbar`, and lets the new copy show on your PC
    that it starts (its tools are installed, it finds your key) and that it can do this same
    update itself. For that the new copy makes a trial run: a copy of it, noted as the signer of
    an older release and with its notes in a folder of its own, has to take the signer from this
    very release and end up as the same file. While it is on trial it can sign nothing;
-4. keeps the copy it replaces as `~/.config/actionbar-signing/signer-before`, swaps itself for the new
+4. keeps the copy it replaces as `~/.config/everbar-signing/signer-before`, swaps itself for the new
    one and carries on as the new copy, which then signs that release.
 
 You get a notification when that happens, with a link to what changed in the signer.
@@ -165,7 +165,7 @@ You get a notification when that happens, with a link to what changed in the sig
 A release is signed only by the signer that came with it, or a newer one. If a step above fails,
 nothing is swapped, and that release is not signed for now: you get **"could not be signed yet"**
 or **"was NOT signed"** with the reason, the signer you have stays as it is, and it tries again an
-hour later. The reason is also in `~/.config/actionbar-signing/self-update.log`. (For a release that
+hour later. The reason is also in `~/.config/everbar-signing/self-update.log`. (For a release that
 is signed and public already, the notification is **"the signer could not update itself"**, once.)
 
 What this gives you:
@@ -178,7 +178,7 @@ What this gives you:
   in a trial run first, so one bad release can't leave your PC with a signer that is stuck.
 - **Nothing waits for ever.** A call to GitHub that hangs is cut off after 30 minutes and a new
   copy's trial after 25, so a run can't keep the lock and stop the runs after it.
-- **A way back for you.** `install -m 755 ~/.config/actionbar-signing/signer-before ~/.local/bin/actionbar-sign`
+- **A way back for you.** `install -m 755 ~/.config/everbar-signing/signer-before ~/.local/bin/everbar-sign`
   puts the previous copy back. It stays until the next release.
 
 What it does not give you: someone who can put commits on `main` and start a release still decides
@@ -190,7 +190,7 @@ A release never changes once it is out, and the signer looks at each release onc
 signer needs a new version: building the same version again brings the same commit, and with it
 the same signer.
 
-The first time a copy runs on a PC (`~/.config/actionbar-signing/signer-release` does not exist yet)
+The first time a copy runs on a PC (`~/.config/everbar-signing/signer-release` does not exist yet)
 it takes nothing: it checks the newest release as above and notes it. You installed that copy from
 `main`, which is at least as new as the newest release, so only a later release can bring a newer
 signer.
@@ -200,11 +200,11 @@ only while these stay as they are. A change to any of them has to come in two re
 signer that knows the new way, then the change itself. Otherwise the signers on PCs can't follow,
 and have to be replaced by hand.
 
-- The signer's path, `packaging/actionbar-sign`, and release tags of the form `v1.2.3`.
+- The signer's path, `packaging/everbar-sign`, and release tags of the form `v1.2.3`.
 - The release has `SHA256SUMS`, and every file named in it has an attestation from
   `.github/workflows/release.yml` (under that name) for the tag's commit.
 - The release has an RPM whose version is the tag's.
-- `actionbar-sign self-check TAG` prints `signer ready` as its last line.
+- `everbar-sign self-check TAG` prints `signer ready` as its last line.
 - The new signer needs no tool that is not on the PC yet.
 
 Signers from 2026-12-21 to 2026-12-23 (they take their newest copy from `main`) move to this one
@@ -216,9 +216,9 @@ would not be signed, and that version would have to be released again under the 
 A signer older than 2026-12-21 can't update itself. Replace it once, the last time by hand:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/djshiye/ActionBar/main/packaging/actionbar-sign -o ~/.local/bin/actionbar-sign.new &&
-bash -n ~/.local/bin/actionbar-sign.new && chmod +x ~/.local/bin/actionbar-sign.new &&
-mv ~/.local/bin/actionbar-sign.new ~/.local/bin/actionbar-sign && rm -f ~/.config/actionbar-signing/signer-release
+curl -fsSL https://raw.githubusercontent.com/djshiye/Everbar/main/packaging/everbar-sign -o ~/.local/bin/everbar-sign.new &&
+bash -n ~/.local/bin/everbar-sign.new && chmod +x ~/.local/bin/everbar-sign.new &&
+mv ~/.local/bin/everbar-sign.new ~/.local/bin/everbar-sign && rm -f ~/.config/everbar-signing/signer-release
 ```
 
 (The last part makes the next run count as this copy's first, so the copy from `main` is not
@@ -241,10 +241,10 @@ anyway, see above.)
 ## Back up the key (once, and keep it offline)
 
 ```sh
-actionbar-sign backup /run/media/$USER/<your USB stick>
+everbar-sign backup /run/media/$USER/<your USB stick>
 ```
 
-This writes `actionbar-signing-key-backup.asc`: your private key, encrypted with a new password
+This writes `everbar-signing-key-backup.asc`: your private key, encrypted with a new password
 that you choose (store that password in your password manager), plus the key's revocation
 certificate if gpg made one. Keep the stick somewhere safe. Never put the backup in this repository,
 in GitHub, or in a cloud-synced folder.
@@ -252,8 +252,8 @@ in GitHub, or in a cloud-synced folder.
 To restore it on a reset or new PC:
 
 ```sh
-gpg -d /run/media/$USER/<your USB stick>/actionbar-signing-key-backup.asc | gpg --import
-actionbar-sign setup
+gpg -d /run/media/$USER/<your USB stick>/everbar-signing-key-backup.asc | gpg --import
+everbar-sign setup
 ```
 
 ## Each release: automatic
@@ -261,11 +261,11 @@ actionbar-sign setup
 Turn it on once:
 
 ```sh
-actionbar-sign enable-auto
+everbar-sign enable-auto
 ```
 
 If gpg opens a password window, tick **Save in password manager**, so GNOME's keyring can unlock the
-key from then on. This adds a small systemd user timer (`actionbar-sign.timer`) that looks for a
+key from then on. This adds a small systemd user timer (`everbar-sign.timer`) that looks for a
 new release every 10 minutes while you are logged in. When one appears, it checks and signs it as
 above and shows **"signed, publishing it now"**. A later run shows **"published"** once the website
 really serves the new version.
@@ -279,25 +279,25 @@ at the moment you get **"signed, publishing it now"**.
 
 If a release fails a check, it shows **"was NOT signed"** and why. If something else goes wrong (for
 example the password window was closed) it shows why. Either way it tries again an hour later. The
-details of the last run are in `~/.config/actionbar-signing/auto.log`.
+details of the last run are in `~/.config/everbar-signing/auto.log`.
 
 The key still never leaves your PC. If your PC is off when a release comes out, it is signed a few
 minutes after you next log in.
 
-To turn it off: `actionbar-sign disable-auto`. To sign a release by hand:
-`actionbar-sign` (latest) or `actionbar-sign vX.Y.Z`. A release made before the provenance
+To turn it off: `everbar-sign disable-auto`. To sign a release by hand:
+`everbar-sign` (latest) or `everbar-sign vX.Y.Z`. A release made before the provenance
 checks has no attestation, so it can't be signed again.
 
 ## Lost key
 
-If the key is gone and there is no backup, PCs with ActionBar keep working: they only refuse new
+If the key is gone and there is no backup, PCs with Everbar keep working: they only refuse new
 updates, because nothing new is signed by the key they trust. To move on to a new key:
 
 1. Make a new key (`gpg --quick-gen-key "Your Name <you@example.com>" default default never`) and
-   run `actionbar-sign setup` and `actionbar-sign backup ...` with it.
-2. Replace `packaging/RPM-GPG-KEY-actionbar` on `main` with the new public key, put the new
+   run `everbar-sign setup` and `everbar-sign backup ...` with it.
+2. Replace `packaging/RPM-GPG-KEY-everbar` on `main` with the new public key, put the new
    fingerprint in the install commands on the [install page](INSTALL.md) and in this file, release a new version, and run
-   `actionbar-sign` for it. Packages of older releases are signed by the old key, so the new
+   `everbar-sign` for it. Packages of older releases are signed by the old key, so the new
    repository holds only the new release.
 3. On each PC, once, run the install commands from the [install page](INSTALL.md) again (they check the new
    fingerprint and trust the new key), then `sudo dnf upgrade --refresh` (Ubuntu:

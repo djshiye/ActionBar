@@ -5,14 +5,14 @@
 // background opacity, one-time import idempotency, and hotkey-prefix-text=SuperAlt).
 t.checks(async check => {
     const {Gio, GLib} = {Gio: imports.gi.Gio, GLib: imports.gi.GLib};
-    const uuid = 'actionbar@djshiye.github.io';
+    const uuid = 'everbar@djshiye.github.io';
     const {layoutManager: lm, panel, overview, extensionManager} = Main;
 
     const turn = async on => {
         extensionManager[on ? 'enableExtension' : 'disableExtension'](uuid);
         await t.until(() => {
             const st = extensionManager.lookup(uuid)?.state;
-            return on ? (st === 1 && Boolean(global.actionBar)) : st !== 1;
+            return on ? (st === 1 && Boolean(global.everbar)) : st !== 1;
         }, 5000);
         await t.wait(450);
     };
@@ -25,9 +25,9 @@ t.checks(async check => {
     await t.move(500, 300);
 
     // ---- PART A: Verify Elite defaults.ini import ON SCREEN ----
-    // As on a PC where Elite had set up Dash to Panel, and ActionBar starts for the first time.
+    // As on a PC where Elite had set up Dash to Panel, and Everbar starts for the first time.
     await turn(false);
-    await t.run('sh', '-c', 'dconf reset -f /org/gnome/shell/extensions/actionbar/ && ' +
+    await t.run('sh', '-c', 'dconf reset -f /org/gnome/shell/extensions/everbar/ && ' +
         'dconf load /org/gnome/shell/extensions/dash-to-panel/ < /src/tests/bar/fixtures/elite-dash-to-panel.ini');
     await turn(true);
     const importedList = t.bar.options.settings.get_strv('imported');
@@ -45,8 +45,8 @@ t.checks(async check => {
             [t.view(0).showApps.visible, panel.statusArea.activities.container.visible], [false, false]);
         check('Elite on-screen: desktopButton is 8px wide',
             t.box(t.view(0).desktopButton)[2], 8);
-        const bg = panel.get_children().find(c => c.name === 'actionbar-background');
-        check('Elite on-screen: custom #actionbar-background renders #1e2025 at opacity 0.121',
+        const bg = panel.get_children().find(c => c.name === 'everbar-background');
+        check('Elite on-screen: custom #everbar-background renders #1e2025 at opacity 0.121',
             Boolean(bg && bg.visible && bg.style?.includes('rgba(30,32,37,0.121)')), true);
 
         // taskbar-locked=true: dragging a pinned app must NOT reorder favorites
@@ -68,7 +68,7 @@ t.checks(async check => {
         if (lm.monitors.length >= 2) {
             const m1 = lm.monitors[1];
             check('Elite on-screen: screen 1 bar is 44px and shows 0 favorites (show-favorites-all-monitors=false)',
-                [t.box(t.view(1).panelBox)[3], global.actionBar.panels[1].buttons.length], [44, 0]);
+                [t.box(t.view(1).panelBox)[3], global.everbar.panels[1].buttons.length], [44, 0]);
             check('Elite on-screen: screen 1 work area reflects 44px bar',
                 wa(1), [m1.x, m1.y, m1.width, m1.height - 44]);
         }
@@ -78,7 +78,7 @@ t.checks(async check => {
         await t.wait(250);
         await turn(false);
         await turn(true);
-        check('one-time import: re-enabling ActionBar keeps user change (20px desktopButton) instead of re-importing Elite (8px)',
+        check('one-time import: re-enabling Everbar keeps user change (20px desktopButton) instead of re-importing Elite (8px)',
             [t.bar.options.get('showdesktop-button-width'), t.box(t.view(0).desktopButton)[2]], [20, 20]);
 
         // Reset all bar keys except internal 'imported' so Part B tests clean defaults
@@ -96,14 +96,14 @@ t.checks(async check => {
     await t.open('One', 'FirstDoc', 'SecondDoc');
     t.set('show-window-titles', true);
     await t.wait(400);
-    const oneBtns = global.actionBar.panels[0].buttons.filter(b => b.app.get_id() === 'org.test.One.desktop');
+    const oneBtns = global.everbar.panels[0].buttons.filter(b => b.app.get_id() === 'org.test.One.desktop');
     const titleTexts = oneBtns.map(b => b._title?.visible ? b._title.text : null).sort();
     check('show-window-titles shows one button per window with visible window titles',
         [oneBtns.length, titleTexts], [2, ['FirstDoc', 'SecondDoc']]);
 
     t.set('group-apps-use-launchers', true);
     await t.wait(350);
-    const withLauncher = global.actionBar.panels[0].buttons.filter(b => b.app.get_id() === 'org.test.One.desktop');
+    const withLauncher = global.everbar.panels[0].buttons.filter(b => b.app.get_id() === 'org.test.One.desktop');
     check('group-apps-use-launchers=true keeps a launcher button plus 2 window buttons',
         [withLauncher.length, withLauncher.filter(b => b.launcher).length], [3, 1]);
     t.reset('group-apps-use-launchers');
@@ -196,11 +196,11 @@ t.checks(async check => {
     t.window('FirstDoc').move_resize_frame(true, 100, 100, 300, 200);
     t.window('SecondDoc').move_resize_frame(true, 450, 100, 300, 200);
     await t.wait(350);
-    const farStyle = panel.get_children().find(c => c.name === 'actionbar-background')?.style ?? '';
+    const farStyle = panel.get_children().find(c => c.name === 'everbar-background')?.style ?? '';
     t.window('FirstDoc').move_resize_frame(true, 100, m0.height - 260, 300, 210);
     await t.wait(350);
-    const nearStyle = panel.get_children().find(c => c.name === 'actionbar-background')?.style ?? '';
-    check('dynamic opacity changes #actionbar-background from 0.2 (far) to 0.9 (near)',
+    const nearStyle = panel.get_children().find(c => c.name === 'everbar-background')?.style ?? '';
+    check('dynamic opacity changes #everbar-background from 0.2 (far) to 0.9 (near)',
         [farStyle.includes('rgba(16,32,48,0.2)'), nearStyle.includes('rgba(16,32,48,0.9)')],
         [true, true]);
     for (const k of ['trans-use-custom-bg', 'trans-bg-color', 'trans-use-custom-opacity',

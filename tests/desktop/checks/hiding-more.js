@@ -17,7 +17,7 @@ t.checks(async check => {
     const {hiding} = view();
     check('hides', await t.until(() => !hiding._shown, 4000));
     await t.wait(400);
-    check('desktop icons keep clear of it', told.at(-1), ['actionbar@djshiye.github.io',
+    check('desktop icons keep clear of it', told.at(-1), ['everbar@djshiye.github.io',
         Object.fromEntries(t.bar.views.map(v => [v.screen.index, {top: 0, bottom: 48, left: 0, right: 0}]))]);
 
     const edge = [m.x + 700, m.y + m.height - 1];

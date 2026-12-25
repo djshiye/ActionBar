@@ -3,8 +3,8 @@
 <!-- The keys have the names and the values Extension List's have, so that its settings can be brought over one to one.
      The extensions hidden at first are the ones that come with GNOME or a Linux and that people rarely switch. -->
 <schemalist>
-  <schema id="org.gnome.shell.extensions.actionbar.extension-menu"
-          path="/org/gnome/shell/extensions/actionbar/extension-menu/">
+  <schema id="org.gnome.shell.extensions.everbar.extension-menu"
+          path="/org/gnome/shell/extensions/everbar/extension-menu/">
     <key name="button-icon" type="u">
       <range min="0" max="2"/>
       <default>0</default>

@@ -176,7 +176,7 @@ export function desktopPage(ctx) {
         tweaks.add(sensitiveWhen(ctx, area, ['parts-off'], isPartOn('desktop-tweaks')));
         return area;
     };
-    // With ActionBar's bar on, that bar's own pages have these.
+    // With Everbar's bar on, that bar's own pages have these.
     visibleWhen(ctx, add(topBar), ['parts-off', 'parts-waiting'], s =>
         !isPartOn('bar')(s) || s.get_strv('parts-waiting').some(w => w.startsWith('bar=')));
     visibleWhen(ctx, add(dock), ['parts-off', 'stockgs-keep-dash'], s => !isPartOn('bar')(s) || s.get_boolean('stockgs-keep-dash'));

@@ -1,7 +1,7 @@
 #!/bin/bash
-# A real GNOME 51 desktop in a container, to try ActionBar on. Nothing here ships.
+# A real GNOME 51 desktop in a container, to try Everbar on. Nothing here ships.
 #
-#   tests/desktop/desktop.sh start          build ActionBar and start the desktop
+#   tests/desktop/desktop.sh start          build Everbar and start the desktop
 #   tests/desktop/desktop.sh restart        build again and restart GNOME Shell
 #   tests/desktop/desktop.sh eval 'code'    run JavaScript in GNOME Shell, print what it returns
 #   tests/desktop/desktop.sh run file.js    the same, from a file
@@ -10,17 +10,17 @@
 #   tests/desktop/desktop.sh import         the checks for taking over Dash to Panel's settings
 #   tests/desktop/desktop.sh shot NAME      a picture of the whole desktop, in $AB_OUT/NAME.png
 #   tests/desktop/desktop.sh sh 'command'   run a command in the session
-#   tests/desktop/desktop.sh log            what GNOME Shell wrote about ActionBar
+#   tests/desktop/desktop.sh log            what GNOME Shell wrote about Everbar
 #   tests/desktop/desktop.sh stop
 #
 # AB_SCREENS="1920x1080 1920x1080"  one size for each screen     AB_SCALE=1.25
-# AB_OUT=/tmp/actionbar-desktop     pictures and logs            AB_NAME=actionbar-desktop
-# AB_IMAGE=actionbar-fedora         Fedora's GNOME, see Dockerfile.fedora. AB_IMAGE=lgqa-desktop-51 is Ubuntu's,
+# AB_OUT=/tmp/everbar-desktop       pictures and logs            AB_NAME=everbar-desktop
+# AB_IMAGE=everbar-fedora           Fedora's GNOME, see Dockerfile.fedora. AB_IMAGE=lgqa-desktop-51 is Ubuntu's,
 #     from fedora-glass: build it once with its qa/desktop/run.sh --gnome 51 --build-only
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-OUT=${AB_OUT:-/tmp/actionbar-desktop} NAME=${AB_NAME:-actionbar-desktop}
-IMAGE=${AB_IMAGE:-actionbar-fedora}
+OUT=${AB_OUT:-/tmp/everbar-desktop} NAME=${AB_NAME:-everbar-desktop}
+IMAGE=${AB_IMAGE:-everbar-fedora}
 BUS=unix:path=/run/user/1000/bus
 
 in_session() { docker exec -u dino -e DBUS_SESSION_BUS_ADDRESS=$BUS -e XDG_RUNTIME_DIR=/run/user/1000 -e HOME=/home/dino \
@@ -74,9 +74,9 @@ check)
     exit $failed ;;
 import)
     in_session "$NAME" bash -c 'export HOME=$(mktemp -d); export DBUS_SESSION_BUS_ADDRESS=$(dbus-daemon --session --fork --print-address)
-        gjs -m /src/tests/bar/import.gjs.js /src/dist/actionbar@djshiye.github.io /src/tests/bar/fixtures/elite-dash-to-panel.ini' ;;
+        gjs -m /src/tests/bar/import.gjs.js /src/dist/everbar@djshiye.github.io /src/tests/bar/fixtures/elite-dash-to-panel.ini' ;;
 sh) in_session "$NAME" bash -c "$2" ;;
-log) grep -v "Failed to\|No permission\|Glycin\|Update check\|RegisterDisplay\|with GDM\|Will monitor" "$OUT/shell.log" | grep -n "ActionBar\|JS ERROR\|JS WARN\|actionbar@\|CRITICAL\|WARNING\|assert" -A8 || echo "nothing" ;;
+log) grep -v "Failed to\|No permission\|Glycin\|Update check\|RegisterDisplay\|with GDM\|Will monitor" "$OUT/shell.log" | grep -n "Everbar\|JS ERROR\|JS WARN\|everbar@\|CRITICAL\|WARNING\|assert" -A8 || echo "nothing" ;;
 stop) docker rm -f "$NAME" >/dev/null ;;
 *) sed -n '2,23p' "$0"; exit 64 ;;
 esac

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// ActionBar: the entry point GNOME Shell loads.
+// Everbar: the entry point GNOME Shell loads.
 //
-// ActionBar is made of parts that don't know each other. Each one is loaded, turned on and
+// Everbar is made of parts that don't know each other. Each one is loaded, turned on and
 // turned off on its own, inside its own try/catch: a fault in one never takes another down.
 //
 //   part            folder            class           does
@@ -25,7 +25,7 @@ import {keptSettings} from './shared/settings.js';
 
 const PARTS = [
     {id: 'bar', name: 'Bar', schema: ''},
-    // Leaves GNOME's top bar alone while ActionBar's bar is there, so it starts again when that comes or goes.
+    // Leaves GNOME's top bar alone while Everbar's bar is there, so it starts again when that comes or goes.
     {id: 'desktop-tweaks', name: 'DesktopTweaks', schema: '.desktop-tweaks', after: 'bar'},
     {id: 'window-memory', name: 'WindowMemory', schema: '.window-memory'},
     {id: 'extension-menu', name: 'ExtensionMenu', schema: '.extension-menu'},
@@ -35,7 +35,7 @@ async function load(id, file, name) {
     try {
         return (await import(`./${id}/${file}.js`))[name] ?? null;
     } catch (e) {
-        console.error(`ActionBar: ${id}/${file}.js could not be loaded: ${e}\n${e?.stack ?? ''}`);
+        console.error(`Everbar: ${id}/${file}.js could not be loaded: ${e}\n${e?.stack ?? ''}`);
         return null;
     }
 }
@@ -45,7 +45,7 @@ for (const part of PARTS) {
     part.importSettings = part.Class ? await load(part.id, 'importSettings', 'importSettings') : null;
 }
 
-export default class ActionBar extends Extension {
+export default class Everbar extends Extension {
     enable() {
         this._settings = this._settingsOf({schema: ''});
         this._running = new Map();
@@ -58,7 +58,7 @@ export default class ActionBar extends Extension {
             this._import(part);
         this._sync();
         this._settings.connectObject('changed::parts-off', () => this._sync(), this);
-        // The extensions ActionBar stands in for: never two of them at the same job.
+        // The extensions Everbar stands in for: never two of them at the same job.
         global.settings.connectObject(
             'changed::enabled-extensions', () => this._sync(),
             'changed::disabled-extensions', () => this._sync(), this);
@@ -94,7 +94,7 @@ export default class ActionBar extends Extension {
                 this._settings.set_strv('parts-off', [...new Set([...this._settings.get_strv('parts-off'), part.id])]);
         } catch (e) {
             // Not marked as done, so the next login tries again.
-            console.error(`ActionBar: the old settings for ${part.id} could not be brought over: ${e}\n${e?.stack ?? ''}`);
+            console.error(`Everbar: the old settings for ${part.id} could not be brought over: ${e}\n${e?.stack ?? ''}`);
             return;
         }
         this._settings.set_strv('imported', [...done, part.id]);
@@ -149,7 +149,7 @@ export default class ActionBar extends Extension {
             this._running.set(part.id, running);
             running.enable();
         } catch (e) {
-            console.error(`ActionBar: ${part.id} could not start: ${e}\n${e?.stack ?? ''}`);
+            console.error(`Everbar: ${part.id} could not start: ${e}\n${e?.stack ?? ''}`);
             this._stop(part);
         }
     }
@@ -162,7 +162,7 @@ export default class ActionBar extends Extension {
         try {
             running.disable();
         } catch (e) {
-            console.error(`ActionBar: ${part.id} did not stop cleanly: ${e}\n${e?.stack ?? ''}`);
+            console.error(`Everbar: ${part.id} did not stop cleanly: ${e}\n${e?.stack ?? ''}`);
         }
     }
 }

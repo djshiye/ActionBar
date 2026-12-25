@@ -1,18 +1,18 @@
-// What the rest of the session needs from ActionBar: nothing that can hang GNOME, and word when the bar comes or goes.
+// What the rest of the session needs from Everbar: nothing that can hang GNOME, and word when the bar comes or goes.
 t.checks(async check => {
-    const uuid = 'actionbar@djshiye.github.io';
+    const uuid = 'everbar@djshiye.github.io';
     // GNOME Shell can hang when a settings object is dropped while a setting changes, so they are kept.
     const first = t.bar.options.settings;
     await Main.extensionManager.disableExtension(uuid);
-    await t.until(() => !global.actionBar);
+    await t.until(() => !global.everbar);
     await Main.extensionManager.enableExtension(uuid);
-    await t.until(() => global.actionBar?.panels.length);
+    await t.until(() => global.everbar?.panels.length);
     check('the same settings after off and on', t.bar.options.settings === first);
 
     // Everglass and Spawn look for bars when GNOME says that an extension changed.
     const told = [];
     const id = Main.extensionManager.connect('extension-state-changed',
-        (_m, ext) => told.push(`${ext.uuid} ${global.actionBar?.panels.length > 0}`));
+        (_m, ext) => told.push(`${ext.uuid} ${global.everbar?.panels.length > 0}`));
     first.set_strv('parts-off', ['bar']);
     await t.wait(300);
     first.set_strv('parts-off', ['bar', 'window-memory']);

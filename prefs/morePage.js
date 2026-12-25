@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The "More" page: the parts of ActionBar, GNOME's overview, the two special buttons, saving
+// The "More" page: the parts of Everbar, GNOME's overview, the two special buttons, saving
 // and loading settings, and about.
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
@@ -15,12 +15,12 @@ import {
 } from './rows.js';
 import {PARTS, waitingGroup} from './waiting.js';
 
-const HOMEPAGE = 'https://github.com/djshiye/ActionBar';
+const HOMEPAGE = 'https://github.com/djshiye/Everbar';
 
 const toast = (ctx, title) => ctx.window.add_toast(new Adw.Toast({title: GLib.markup_escape_text(title, -1)}));
 
 function partsGroup(ctx, result) {
-    const parts = group(result, 'Parts of ActionBar', 'Each part works on its own. Switch off what you don’t need.');
+    const parts = group(result, 'Parts of Everbar', 'Each part works on its own. Switch off what you don’t need.');
     for (const part of PARTS)
         parts.add(partSwitch(ctx, part));
 }
@@ -95,7 +95,7 @@ function sources(ctx) {
 }
 
 function jsonFilters() {
-    const filter = new Gtk.FileFilter({name: 'ActionBar settings (.json)'});
+    const filter = new Gtk.FileFilter({name: 'Everbar settings (.json)'});
     filter.add_suffix('json');
     const filters = new Gio.ListStore({item_type: Gtk.FileFilter});
     filters.append(filter);
@@ -104,7 +104,7 @@ function jsonFilters() {
 
 function save(ctx) {
     const dialog = new Gtk.FileDialog({
-        title: 'Save settings', initial_name: 'actionbar-settings.json', filters: jsonFilters(),
+        title: 'Save settings', initial_name: 'everbar-settings.json', filters: jsonFilters(),
     });
     dialog.save(ctx.window, null, (_d, result) => {
         try {
@@ -142,7 +142,7 @@ export function confirmLoad(ctx, text) {
     const all = sources(ctx);
     const backup = readBackup(text, all);
     if (!backup) {
-        toast(ctx, 'That isn’t an ActionBar settings file');
+        toast(ctx, 'That isn’t an Everbar settings file');
         return;
     }
     const notes = ['This replaces your current settings with the ones in the file.'];
@@ -179,7 +179,7 @@ function load(ctx) {
             const file = dialog.open_finish(result);
             const info = file.query_info('standard::size', Gio.FileQueryInfoFlags.NONE, null);
             if (info.get_size() > MAX_FILE_BYTES) {
-                toast(ctx, 'That isn’t an ActionBar settings file');
+                toast(ctx, 'That isn’t an Everbar settings file');
                 return;
             }
             const [, contents] = file.load_contents(null);
@@ -207,7 +207,7 @@ function yoursGroup(ctx, result) {
     yours.add(buttonRow('Load from a file', 'Use settings you saved before', 'Load…', () => load(ctx)));
     yours.add(buttonRow('Back to defaults', 'Undo every change you made here', 'Reset…', () => ask(ctx, {
         heading: 'Reset all settings?',
-        body: 'Every ActionBar setting goes back to how it was at the start, including your menu items.',
+        body: 'Every Everbar setting goes back to how it was at the start, including your menu items.',
         responses: [['reset', 'Reset everything', Adw.ResponseAppearance.DESTRUCTIVE]],
         onResponse: () => {
             resetAll(sources(ctx));
@@ -237,7 +237,7 @@ export function morePage(ctx) {
     yoursGroup(ctx, result);
 
     const about = group(result, 'About');
-    const version = actionRow('ActionBar', 'One bar for your apps, windows and system menus');
+    const version = actionRow('Everbar', 'One bar for your apps, windows and system menus');
     version.add_suffix(new Gtk.Label({
         label: `Version ${ctx.metadata['version-name'] ?? ctx.metadata.version ?? ''}`, css_classes: ['dim-label'],
     }));

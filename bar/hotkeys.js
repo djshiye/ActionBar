@@ -217,7 +217,7 @@ export class Hotkeys {
                 if (!button)
                     continue;
                 const label = new St.Label({
-                    style_class: 'actionbar-number', text: String((i + 1) % 10), x_expand: true, y_expand: true,
+                    style_class: 'everbar-number', text: String((i + 1) % 10), x_expand: true, y_expand: true,
                     x_align: Clutter.ActorAlign.START, y_align: Clutter.ActorAlign.START,
                 });
                 button._container.add_child(label);

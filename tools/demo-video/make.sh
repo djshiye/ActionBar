@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Records ActionBar on Fedora's GNOME and makes the video and the pictures of the README and the website from it:
+# Records Everbar on Fedora's GNOME and makes the video and the pictures of the README and the website from it:
 #
 #   tools/demo-video/make.sh              everything, about 6 minutes
 #   tools/demo-video/make.sh pictures     only the pictures, docs/screenshots
@@ -12,8 +12,8 @@
 # Pillow. What was recorded stays in $WORK.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd) ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-WORK=${WORK:-/tmp/actionbar-video}
-export AB_NAME=${AB_NAME:-actionbar-video} AB_OUT=$WORK
+WORK=${WORK:-/tmp/everbar-video}
+export AB_NAME=${AB_NAME:-everbar-video} AB_OUT=$WORK
 desktop() { "$ROOT/tests/desktop/desktop.sh" "$@"; }
 
 # A desktop of 1280x720, on a screen with more pixels than that: start 1920x1080 1.5

@@ -5,7 +5,7 @@ t.checks(async check => {
     await t.closeAll();
     await t.move(960, 500);
     const {monitors} = Main.layoutManager;
-    check('two bars', global.actionBar.panels.length, 2);
+    check('two bars', global.everbar.panels.length, 2);
     const at = i => t.box(t.view(i).panelBox);
     check('each on its own screen', [0, 1].map(i => at(i)[0] === monitors[t.view(i).screen.index].x && at(i)[2] === monitors[t.view(i).screen.index].width), [true, true]);
     check('both leave room for windows', monitors.map((m, i) => m.height - Main.layoutManager.getWorkAreaForMonitor(i).height), [48, 48]);
@@ -56,7 +56,7 @@ t.checks(async check => {
 
     t.set('multi-monitors', false);
     await t.wait(600);
-    check('one bar only', [global.actionBar.panels.length, Main.layoutManager.getWorkAreaForMonitor(1).height], [1, monitors[1].height]);
+    check('one bar only', [global.everbar.panels.length, Main.layoutManager.getWorkAreaForMonitor(1).height], [1, monitors[1].height]);
     t.reset('multi-monitors');
     await t.wait(600);
 
@@ -67,23 +67,23 @@ t.checks(async check => {
     t.reset('panel-positions');
     await t.wait(500);
 
-    // GNOME's own bar stays where it is, and ActionBar's bars take the clock and the menus as pictures of it.
+    // GNOME's own bar stays where it is, and Everbar's bars take the clock and the menus as pictures of it.
     const gnome = Main.layoutManager.panelBox;
     t.set('stockgs-keep-top-panel', true);
     await t.wait(700);
     check('GNOME’s bar stays at the top', [gnome.visible, gnome.y - Main.layoutManager.primaryMonitor.y, t.view(0).panel !== Main.panel], [true, 0, true]);
-    check('with ActionBar’s below on both', [0, 1].map(i => at(i)[1] > 0), [true, true]);
+    check('with Everbar’s below on both', [0, 1].map(i => at(i)[1] > 0), [true, true]);
     check('both leave room for windows', Main.layoutManager.primaryMonitor.height -
         Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.primaryIndex).height > 60);
     t.reset('stockgs-keep-top-panel');
     await t.wait(700);
-    check('GNOME’s bar is ActionBar’s again', t.view(0).panel === Main.panel || t.view(1).panel === Main.panel);
+    check('GNOME’s bar is Everbar’s again', t.view(0).panel === Main.panel || t.view(1).panel === Main.panel);
 
     // The main bar, with the clock, on the other screen.
     const wasOn = t.view(0).screen.id;
     t.set('primary-monitor', t.view(1).screen.id);
     await t.wait(700);
-    const main = global.actionBar.panels.map(p => p.view).find(v => v.isPrimary);
+    const main = global.everbar.panels.map(p => p.view).find(v => v.isPrimary);
     check('the main bar moves to the chosen screen', [main.screen.id !== wasOn, main.panel === Main.panel,
         t.box(main.panelBox)[0] === main.monitor.x], [true, true, true]);
     await t.click(Main.panel.statusArea.dateMenu.container);

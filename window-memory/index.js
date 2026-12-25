@@ -28,7 +28,7 @@ const UNSEEN_TIME = 300;        // the longest that a window stays unseen while 
 const HOME_DELAY = 300;         // after the screens changed, before windows are sent home
 const SCREENS_DELAY = 1500;     // GNOME moves windows around for a while after the screens changed
 
-// What was known about the open windows when ActionBar went off, by window id: GNOME turns extensions off for the
+// What was known about the open windows when Everbar went off, by window id: GNOME turns extensions off for the
 // lock screen, and screens are often unplugged while it is locked.
 const lastSession = new Map();
 

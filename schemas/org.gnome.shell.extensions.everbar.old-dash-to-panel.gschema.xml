@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 <!-- Reads the settings a person had in Dash to Panel, once, whether or not it is still installed (bar/importSettings.js).
-     Plain types only: what is in there is checked against ActionBar's own schema before it is used. -->
+     Plain types only: what is in there is checked against Everbar's own schema before it is used. -->
 <schemalist>
-  <schema id="org.gnome.shell.extensions.actionbar.old-dash-to-panel" path="/org/gnome/shell/extensions/dash-to-panel/">
+  <schema id="org.gnome.shell.extensions.everbar.old-dash-to-panel" path="/org/gnome/shell/extensions/dash-to-panel/">
     <key name="panel-position" type="s"><default>''</default></key>
     <key name="panel-size" type="i"><default>0</default></key>
     <key name="panel-positions" type="s"><default>''</default></key>

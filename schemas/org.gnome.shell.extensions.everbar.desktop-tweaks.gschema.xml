@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 <schemalist>
-  <schema id="org.gnome.shell.extensions.actionbar.desktop-tweaks"
-          path="/org/gnome/shell/extensions/actionbar/desktop-tweaks/">
+  <schema id="org.gnome.shell.extensions.everbar.desktop-tweaks"
+          path="/org/gnome/shell/extensions/everbar/desktop-tweaks/">
 
     <!-- Top panel & panel indicators -->
     <key name="panel" type="b">

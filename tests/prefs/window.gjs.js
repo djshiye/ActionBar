@@ -36,10 +36,10 @@ function walk(widget, visit) {
         walk(child, visit);
 }
 
-const app = new Adw.Application({application_id: 'io.github.djshiye.ActionBarTest', flags: Gio.ApplicationFlags.NON_UNIQUE});
+const app = new Adw.Application({application_id: 'io.github.djshiye.EverbarTest', flags: Gio.ApplicationFlags.NON_UNIQUE});
 app.connect('activate', () => {
     const window = new Adw.PreferencesWindow({
-        application: app, title: 'ActionBar', default_width: 860, default_height: Number(options.height || 720),
+        application: app, title: 'Everbar', default_width: 860, default_height: Number(options.height || 720),
         search_enabled: true,
     });
     const ctx = new Context({

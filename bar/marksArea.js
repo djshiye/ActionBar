@@ -27,9 +27,9 @@ function roundedRect(cr, x, y, w, h, r) {
     cr.closePath();
 }
 
-export const MarksArea = GObject.registerClass(class ActionBarMarks extends St.DrawingArea {
+export const MarksArea = GObject.registerClass(class EverbarMarks extends St.DrawingArea {
     _init(options) {
-        super._init({style_class: 'actionbar-marks', x_expand: true, y_expand: true, reactive: false});
+        super._init({style_class: 'everbar-marks', x_expand: true, y_expand: true, reactive: false});
         this._options = options;
         this._windows = 0;
         this._focused = false;
@@ -77,7 +77,7 @@ export const MarksArea = GObject.registerClass(class ActionBarMarks extends St.D
         const theme = this.get_theme_node();
         const fromTheme = ([found, c], fallback) => (found
             ? {r: c.red, g: c.green, b: c.blue, a: c.alpha / 255} : fallback);
-        const quiet = fromTheme(theme.lookup_color('-actionbar-quiet-color', true), {r: 200, g: 200, b: 205, a: 0.7});
+        const quiet = fromTheme(theme.lookup_color('-everbar-quiet-color', true), {r: 200, g: 200, b: 205, a: 0.7});
         let focused = fromTheme(theme.lookup_color('color', true), {r: 53, g: 132, b: 228, a: 1});
         let other = quiet;
         if (o.get('dot-color-dominant') && this._dominant) {

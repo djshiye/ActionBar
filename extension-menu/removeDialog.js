@@ -16,7 +16,7 @@ export function removeDialog({uuid, name}, onClosed) {
     dialog.addButton({label: _('Remove'), action: () => {
         dialog.close();
         ExtensionDownloader.uninstallExtension(uuid);
-    }}).add_style_class_name('actionbar-remove');
+    }}).add_style_class_name('everbar-remove');
     dialog.connect('closed', onClosed);
     return dialog;
 }
