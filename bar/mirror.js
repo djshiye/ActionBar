@@ -131,6 +131,8 @@ export const MirrorButton = GObject.registerClass(class ActionBarMirror extends 
     _icons() {
         const real = this.source._indicators;
         const icons = copyOf(real, this._lies ? HORIZONTAL : VERTICAL);
+        // The real ones may be on a bar at the side while this one isn't.
+        icons[this.view.vertical ? 'add_style_class_name' : 'remove_style_class_name']('actionbar-side-icons');
         const again = () => {
             this._look = null;
             this.fit();

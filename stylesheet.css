@@ -34,6 +34,8 @@
 /* GNOME draws the clock's button around .clock, which has the room of a button itself. */
 #panel.actionbar .panel-button.clock-display { -natural-hpadding: 0; -minimum-hpadding: 0; }
 #panel.actionbar .actionbar-vertical { spacing: 6px; }
+/* A button is as high as what is in it. */
+#panel.actionbar .actionbar-side-icons { padding: 7px 0; }
 #panel.actionbar-left .panel-button, #panel.actionbar-right .panel-button {
     -natural-hpadding: 4px;
     -minimum-hpadding: 2px;

@@ -50,6 +50,7 @@ export class VerticalClock {
         this._icons = statusArea.quickSettings?._indicators;
         if (this._icons) {
             this._iconsAlign = this._icons.x_align;
+            this._icons.add_style_class_name('actionbar-side-icons');
             const look = view.scope.beforeRedraw(() => this._icons && this._turnIcons());
             this._iconsId = this._icons.connect('queue-relayout', look);
             this._iconsGone = this._icons.connect('destroy', () => (this._icons = null));
@@ -120,6 +121,7 @@ export class VerticalClock {
             this._icons.disconnect(this._iconsId);
             this._icons.disconnect(this._iconsGone);
             this._icons.x_align = this._iconsAlign;
+            this._icons.remove_style_class_name('actionbar-side-icons');
             this._icons = null;
         }
         this._lie();
