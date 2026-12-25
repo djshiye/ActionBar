@@ -20,6 +20,7 @@ FADE = 0.4          # seconds from one scene into the next
 SCENES = [
     ("previews", "See every window before you pick one"),
     ("order", "Put your apps in your own order"),
+    ("extensions", "Turn extensions on and off from the bar"),
     ("edges", "Any edge of the screen"),
     ("dock", "A full bar, or a floating one"),
     ("memory", "Windows come back where you left them"),

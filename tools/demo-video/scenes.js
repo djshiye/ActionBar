@@ -62,6 +62,9 @@
             pointer.notify_absolute_motion(now(), 900, 560);
         },
         order() {},
+        extensions() {
+            pointer.notify_absolute_motion(now(), 900, 660);
+        },
         async edges() {
             t.extension.openPreferences();
             await t.until(() => t.window(SETTINGS));
@@ -107,6 +110,23 @@
             await wait(0.3);
             button(false);
             await wait(0.9);
+        },
+        async extensions() {
+            const button = Main.panel.statusArea['actionbar-extensions'];
+            await wait(0.3);
+            await over(button, 0.7);
+            await press();
+            await t.until(() => button.menu.isOpen);
+            await wait(0.8);
+            const places = button._list.get_children().find(row => row.label.text.startsWith('Places'));
+            await over(places._switch, 0.6);
+            for (let i = 0; i < 2; i++) {       // on: it comes to the bar's left side, and off
+                await press();
+                await wait(1.2);
+            }
+            await over(button, 0.5);
+            await press();
+            await wait(0.5);
         },
         async edges() {
             await wait(0.4);
@@ -185,6 +205,8 @@
             // Nor is the mark for this recording. It would come back each time by itself.
             for (const mark of [screenRecording, screenSharing].filter(Boolean))
                 mark.container.opacity = mark.container.width = 0;
+            // GNOME's own extensions are left out of the list at first. They are all there is here.
+            t.settingsOf('extension-menu').set_strv('ignore-list', []);
             // How long the bar waits is in real time.
             t.set('leave-timeout', 100 * SLOW);
             t.set('enter-peek-mode-timeout', 500 * SLOW);
