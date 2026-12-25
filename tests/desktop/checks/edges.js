@@ -13,11 +13,20 @@ t.checks(async check => {
         TOP: [[0, 0, W, size], [0, size, W, H - size]], BOTTOM: [[0, H - size, W, size], [0, 0, W, H - size]],
         LEFT: [[0, 0, size, H], [size, 0, W - size, H]], RIGHT: [[W - size, 0, size, H], [0, 0, W - size, H]],
     };
+    // From the start, before anything has changed.
+    const corner = () => Main.layoutManager.hotCorners[Main.layoutManager.primaryIndex]._y;
+    const part = t.extension._running.get('bar');
+    part.disable();
+    check('the hot corner without the bar', corner(), 0);
+    part.enable();
+    check('the hot corner is where the bar is', corner(), H);
+    await t.wait(500);
     for (const [edge, [bar, left]] of Object.entries(places)) {
         t.set('panel-position', edge);
         await t.wait(500);
         const {panelBox, panel} = t.view();
         check(`${edge}: the bar`, t.box(panelBox), bar);
+        check(`${edge}: the hot corner`, corner(), edge === 'BOTTOM' ? H : 0);
         check(`${edge}: room for windows`, area(), left);
         const items = panel.get_children().filter(c => c.visible && c.width > 1 && c.height > 1 && c.name !== 'actionbar-background').map(t.box);
         check(`${edge}: everything is on the bar`, items.filter(b => apart(b, bar) || !inside(b)), []);

@@ -46,12 +46,12 @@ export class Bar {
         this._published = new Published();
         this._inject = new InjectionManager();
         this._changeGnome();
+        this.scope.connect(Main.layoutManager, 'hot-corners-changed', () => this.overview.moveHotCorners());
         this._build();
         this.hotkeys = new Hotkeys(this);
 
         const rebuild = this.scope.beforeRedraw(() => this._rebuild());
-        this.scope.connect(Main.layoutManager, 'monitors-changed', rebuild,
-            'hot-corners-changed', () => this.overview.moveHotCorners());
+        this.scope.connect(Main.layoutManager, 'monitors-changed', rebuild);
         // Another session mode: GNOME filled its boxes again (its own handler runs before this one).
         this.scope.connect(Main.sessionMode, 'updated', () => this.views.find(v => v.main)?.panelUpdated());
         this.scope.connect(St.ThemeContext.get_for_stage(global.stage), 'notify::scale-factor', rebuild);
