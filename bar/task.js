@@ -23,7 +23,7 @@ export const SIDES = {TOP: St.Side.TOP, BOTTOM: St.Side.BOTTOM, LEFT: St.Side.LE
 // a little, down to the icon alone.
 const LEAST_TITLE = 26;
 
-const Title = GObject.registerClass(class ActionBarTitle extends St.Label {
+const Title = GObject.registerClass(class EverbarTitle extends St.Label {
     setWidth(width, fixed) {
         this._most = width;
         this._fixed = fixed;
@@ -47,7 +47,7 @@ const Title = GObject.registerClass(class ActionBarTitle extends St.Label {
     }
 });
 
-export const TaskButton = GObject.registerClass(class ActionBarTask extends AppDisplay.AppIcon {
+export const TaskButton = GObject.registerClass(class EverbarTask extends AppDisplay.AppIcon {
     /** entry: {key, app, window|null, launcher} */
     _init(taskbar, entry) {
         const {view} = taskbar;
@@ -68,9 +68,9 @@ export const TaskButton = GObject.registerClass(class ActionBarTask extends AppD
         this.focused = false;
 
         // Not the look of the app grid: that is for tiles with a name under them.
-        this.style_class = 'actionbar-task';
+        this.style_class = 'everbar-task';
         this.icon.remove_style_class_name('overview-icon');
-        this.icon.add_style_class_name('actionbar-icon');
+        this.icon.add_style_class_name('everbar-icon');
         this.accessible_name = this.app.get_name();
         this.set({x_expand: false, y_expand: true, track_hover: true});
         this._build();
@@ -81,7 +81,7 @@ export const TaskButton = GObject.registerClass(class ActionBarTask extends AppD
     _build() {
         this.set_child(null);
         this._container = new St.Widget({
-            style_class: 'actionbar-tile', layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true,
+            style_class: 'everbar-tile', layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true,
         });
         this._content = new St.BoxLayout({x_expand: true, y_expand: true});
         this._iconContainer.set({x_expand: false, y_expand: true, y_align: Clutter.ActorAlign.CENTER});
@@ -155,7 +155,7 @@ export const TaskButton = GObject.registerClass(class ActionBarTask extends AppD
             return;
         }
         if (!this._title) {
-            this._title = new Title({style_class: 'actionbar-title', y_align: Clutter.ActorAlign.CENTER, x_expand: true});
+            this._title = new Title({style_class: 'everbar-title', y_align: Clutter.ActorAlign.CENTER, x_expand: true});
             this._title.onEmpty = by => this._center(by);
             this._title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
             this._content.add_child(this._title);

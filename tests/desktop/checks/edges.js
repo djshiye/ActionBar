@@ -28,7 +28,7 @@ t.checks(async check => {
         check(`${edge}: the bar`, t.box(panelBox), bar);
         check(`${edge}: the hot corner`, corner(), edge === 'BOTTOM' ? H : 0);
         check(`${edge}: room for windows`, area(), left);
-        const items = panel.get_children().filter(c => c.visible && c.width > 1 && c.height > 1 && c.name !== 'actionbar-background').map(t.box);
+        const items = panel.get_children().filter(c => c.visible && c.width > 1 && c.height > 1 && c.name !== 'everbar-background').map(t.box);
         check(`${edge}: everything is on the bar`, items.filter(b => apart(b, bar) || !inside(b)), []);
         const clock = panel.statusArea.dateMenu, system = panel.statusArea.quickSettings;
         check(`${edge}: the clock isn't on the system icons`, apart(t.box(clock.container), t.box(system.container)));

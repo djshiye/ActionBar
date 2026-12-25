@@ -40,7 +40,7 @@ export class DesktopTweaks {
             tweak.apply(applied);
         } catch (e) {
             // One that GNOME has no room for any more doesn't keep the others from working.
-            console.error(`ActionBar: the tweak ${tweak.keys[0]} failed: ${e}\n${e.stack}`);
+            console.error(`Everbar: the tweak ${tweak.keys[0]} failed: ${e}\n${e.stack}`);
             applied.dispose();
         }
     }

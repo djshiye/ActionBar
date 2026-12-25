@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// GNOME's own top bar, for a desktop without ActionBar's bar, and what is in its menus.
+// GNOME's own top bar, for a desktop without Everbar's bar, and what is in its menus.
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const {layoutManager, panel} = Main;
@@ -15,7 +15,7 @@ const buttons = (list, more = {}) => list.map(([key, name]) => ({
 
 /** A setting where 0 means the theme's, and any other number picks a style class. */
 const sized = key => ({
-    keys: [key], barHasIt: true, apply: tweak => tweak.number(key) > 0 && tweak.look(`actionbar-${key}-${tweak.number(key)}`),
+    keys: [key], barHasIt: true, apply: tweak => tweak.number(key) > 0 && tweak.look(`everbar-${key}-${tweak.number(key)}`),
 });
 
 function hidePanel(tweak) {
@@ -103,7 +103,7 @@ const QUICK = {
     'quick-settings-airplane-mode': '_rfkill',
 };
 
-// barHasIt: only without ActionBar's bar, which has settings of its own for these.
+// barHasIt: only without Everbar's bar, which has settings of its own for these.
 export const topBar = [
     {keys: ['panel', 'panel-in-overview'], barHasIt: true, apply: hidePanel},
     {keys: ['top-panel-position'], barHasIt: true, apply: moveToBottom},

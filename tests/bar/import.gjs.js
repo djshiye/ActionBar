@@ -17,8 +17,8 @@ const {importSettings} = await import(`file://${extDir}/bar/importSettings.js`);
 const schemaDir = GLib.build_filenamev([extDir, 'schemas']);
 const source = Gio.SettingsSchemaSource.new_from_directory(
     schemaDir, Gio.SettingsSchemaSource.get_default(), false);
-const abSchema = source.lookup('org.gnome.shell.extensions.actionbar', false);
-const oldSchema = source.lookup('org.gnome.shell.extensions.actionbar.old-dash-to-panel', false);
+const abSchema = source.lookup('org.gnome.shell.extensions.everbar', false);
+const oldSchema = source.lookup('org.gnome.shell.extensions.everbar.old-dash-to-panel', false);
 
 const settings = new Gio.Settings({settings_schema: abSchema});
 const old = new Gio.Settings({settings_schema: oldSchema});
@@ -65,7 +65,7 @@ function verifyEliteImport(targetSettings, expectedKeysCount) {
         if (ov === null)
             continue;
         if (!abSchema.has_key(k)) {
-            mismatches.push(`${k}: missing in actionbar schema`);
+            mismatches.push(`${k}: missing in everbar schema`);
             continue;
         }
         const nv = targetSettings.get_user_value(k);
@@ -84,7 +84,7 @@ const dtpInstalled = Gio.SettingsSchemaSource.get_default().lookup('org.gnome.sh
 assertCheck(
     'precondition: Dash to Panel schema is not installed on system',
     dtpInstalled === null,
-    'expected null so import uses ActionBar reader schema'
+    'expected null so import uses Everbar reader schema'
 );
 
 // ---- 1. Elite modules/dash-to-panel/defaults.ini full import ----
@@ -93,7 +93,7 @@ if (!readOk)
     throw new Error(`Could not read ${eliteIniPath}`);
 const eliteText = new TextDecoder().decode(eliteBytes);
 
-resetDconf('/org/gnome/shell/extensions/actionbar/');
+resetDconf('/org/gnome/shell/extensions/everbar/');
 loadDconf('/org/gnome/shell/extensions/dash-to-panel/', eliteText);
 const eliteBefore = dumpDconf('/org/gnome/shell/extensions/dash-to-panel/');
 const eliteCount = eliteBefore.split('\n').filter(l => l.includes('=')).length;
@@ -114,7 +114,7 @@ assertCheck(
     'dconf dump under /org/gnome/shell/extensions/dash-to-panel/ changed!'
 );
 
-// Spot-check key values that differ from ActionBar defaults
+// Spot-check key values that differ from Everbar defaults
 assertCheck(
     'Elite key overrides take effect (panel-size=44, trans-panel-opacity=0.121, dot-style=DOTS, isolate-monitors=true)',
     settings.get_int('panel-size') === 44 &&
@@ -136,19 +136,19 @@ assertCheck(
 );
 
 // ---- 2. Missing / empty Dash to Panel settings ----
-resetDconf('/org/gnome/shell/extensions/actionbar/');
+resetDconf('/org/gnome/shell/extensions/everbar/');
 resetDconf('/org/gnome/shell/extensions/dash-to-panel/');
 importSettings(settings);
 Gio.Settings.sync();
 const writtenOnEmpty = abSchema.list_keys().filter(k => settings.get_user_value(k) !== null);
 assertCheck(
-    'missing Dash to Panel settings writes zero user values and keeps ActionBar defaults',
+    'missing Dash to Panel settings writes zero user values and keeps Everbar defaults',
     writtenOnEmpty.length === 0 && settings.get_int('panel-size') === 48 && settings.get_string('panel-position') === 'BOTTOM',
     `unexpected keys written: ${JSON.stringify(writtenOnEmpty)}`
 );
 
 // ---- 3. Unusual valid boundary values + legacy context menu merge ----
-resetDconf('/org/gnome/shell/extensions/actionbar/');
+resetDconf('/org/gnome/shell/extensions/everbar/');
 loadDconf('/org/gnome/shell/extensions/dash-to-panel/', `[/]
 panel-size=16
 panel-position='LEFT'
@@ -187,7 +187,7 @@ assertCheck(
 // ---- 3b. Names of windows: on only for someone who had them ----
 for (const [had, want] of [['group-apps=false', true], ['group-apps=true', false],
     ['group-apps=false\ngroup-apps-label-max-width=0', false]]) {
-    resetDconf('/org/gnome/shell/extensions/actionbar/');
+    resetDconf('/org/gnome/shell/extensions/everbar/');
     resetDconf('/org/gnome/shell/extensions/dash-to-panel/');
     loadDconf('/org/gnome/shell/extensions/dash-to-panel/', `[/]\n${had}\n`);
     importSettings(settings);
@@ -197,7 +197,7 @@ for (const [had, want] of [['group-apps=false', true], ['group-apps=true', false
 resetDconf('/org/gnome/shell/extensions/dash-to-panel/');
 
 // ---- 4. Out-of-range numbers, invalid enums, wrong GVariant types, mismatched legacy menu arrays ----
-resetDconf('/org/gnome/shell/extensions/actionbar/');
+resetDconf('/org/gnome/shell/extensions/everbar/');
 loadDconf('/org/gnome/shell/extensions/dash-to-panel/', `[/]
 panel-size=999
 panel-position='DIAGONAL'
@@ -233,7 +233,7 @@ assertCheck(
 );
 
 // ---- 5. Damaged JSON and invalid CSS color strings ----
-resetDconf('/org/gnome/shell/extensions/actionbar/');
+resetDconf('/org/gnome/shell/extensions/everbar/');
 loadDconf('/org/gnome/shell/extensions/dash-to-panel/', `[/]
 panel-positions='{broken json'
 panel-sizes='{"0":99999}'
@@ -251,7 +251,7 @@ assertCheck(
     settings.get_int('appicon-margin') === 9 && badJsonBefore === badJsonAfter
 );
 assertCheck(
-    'damaged JSON in context-menu-entries must not overwrite ActionBar default bar menu entries',
+    'damaged JSON in context-menu-entries must not overwrite Everbar default bar menu entries',
     settings.get_user_value('context-menu-entries') === null,
     `got ${settings.get_string('context-menu-entries')}, wiping default Terminal/System Monitor/Files/Extensions entries`
 );
@@ -264,8 +264,8 @@ assertCheck(
 // A size that is too large or a colour that isn't one comes over, and is ignored where the bar reads it: see
 // 'per-screen JSON readers …' in import.test.js and 'nothing but a colour gets in' in tests/desktop/checks/looks.js.
 
-// ---- 6. Pre-existing ActionBar user customizations must not be overwritten ----
-resetDconf('/org/gnome/shell/extensions/actionbar/');
+// ---- 6. Pre-existing Everbar user customizations must not be overwritten ----
+resetDconf('/org/gnome/shell/extensions/everbar/');
 loadDconf('/org/gnome/shell/extensions/dash-to-panel/', `[/]
 appicon-margin=10
 panel-size=40
@@ -274,13 +274,13 @@ settings.set_int('appicon-margin', 22);
 importSettings(settings);
 Gio.Settings.sync();
 assertCheck(
-    'existing user-set ActionBar key is preserved when importSettings runs',
+    'existing user-set Everbar key is preserved when importSettings runs',
     settings.get_int('appicon-margin') === 22 && settings.get_int('panel-size') === 40,
     `pre-set appicon-margin=22 was overwritten to ${settings.get_int('appicon-margin')}`
 );
 
 // Clean up temporary dconf paths
-resetDconf('/org/gnome/shell/extensions/actionbar/');
+resetDconf('/org/gnome/shell/extensions/everbar/');
 resetDconf('/org/gnome/shell/extensions/dash-to-panel/');
 
 print('');

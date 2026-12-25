@@ -34,18 +34,18 @@ const BUTTON_KEYS = [
     'highlight-appicon-pressed-background-color', 'highlight-appicon-hover-border-radius',
 ];
 
-export const Taskbar = GObject.registerClass(class ActionBarTaskbar extends St.Widget {
+export const Taskbar = GObject.registerClass(class EverbarTaskbar extends St.Widget {
     _init(view) {
-        super._init({name: 'actionbarTaskbar', style_class: 'actionbar-taskbar', layout_manager: new Clutter.BinLayout()});
+        super._init({name: 'everbarTaskbar', style_class: 'everbar-taskbar', layout_manager: new Clutter.BinLayout()});
         this.view = view;
         this.options = view.options;
         this.scope = new Scope();
         this.glides = false;        // Everglass draws the highlight under the pointer
         this._delegate = this;
 
-        this._box = new St.BoxLayout({name: 'actionbarTasks', clip_to_view: false});
+        this._box = new St.BoxLayout({name: 'everbarTasks', clip_to_view: false});
         this._scroll = new St.ScrollView({
-            style_class: 'actionbar-scroll', child: this._box, x_expand: true, y_expand: true,
+            style_class: 'everbar-scroll', child: this._box, x_expand: true, y_expand: true,
             enable_mouse_scrolling: false, overlay_scrollbars: true,
         });
         this.add_child(this._scroll);
@@ -415,7 +415,7 @@ export const Taskbar = GObject.registerClass(class ActionBarTaskbar extends St.W
 
     _showGap(index) {
         if (!this._gap) {
-            this._gap = new St.Widget({style_class: 'actionbar-gap'});
+            this._gap = new St.Widget({style_class: 'everbar-gap'});
             const size = (this.view.size - 8) * this.view.scale;
             this._gap.set_size(this.view.vertical ? -1 : size, this.view.vertical ? size : -1);
             this._gapMonitor = {dragMotion: event => {

@@ -132,7 +132,7 @@ export class Bar {
                 view.open();
                 this.views.push(view);
             } catch (e) {
-                console.error(`ActionBar: no bar on screen ${screen.index}: ${e}\n${e.stack}`);
+                console.error(`Everbar: no bar on screen ${screen.index}: ${e}\n${e.stack}`);
                 view.destroy();
             }
         }

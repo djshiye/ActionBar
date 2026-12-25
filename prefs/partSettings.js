@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The other parts of ActionBar: their settings, and the switch that turns one on and off.
+// The other parts of Everbar: their settings, and the switch that turns one on and off.
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
 
@@ -16,7 +16,7 @@ export function partSettings(ctx, part) {
         const schema = source.lookup(id, true);
         return schema && keptSettings(id, () => new Gio.Settings({settings_schema: schema}));
     } catch (e) {
-        console.warn(`ActionBar: the settings of ${part} could not be read: ${e.message}`);
+        console.warn(`Everbar: the settings of ${part} could not be read: ${e.message}`);
         return null;
     }
 }

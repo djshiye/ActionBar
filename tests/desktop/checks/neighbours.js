@@ -1,18 +1,18 @@
-// What the rest of the session needs from ActionBar: nothing that can hang GNOME, and word when the bar comes or goes.
+// What the rest of the session needs from Everbar: nothing that can hang GNOME, and word when the bar comes or goes.
 t.checks(async check => {
-    const uuid = 'actionbar@djshiye.github.io';
+    const uuid = 'everbar@djshiye.github.io';
     // GNOME Shell can hang when a settings object is dropped while a setting changes, so they are kept.
     const first = t.bar.options.settings;
     await Main.extensionManager.disableExtension(uuid);
-    await t.until(() => !global.actionBar);
+    await t.until(() => !global.everbar);
     await Main.extensionManager.enableExtension(uuid);
-    await t.until(() => global.actionBar?.panels.length);
+    await t.until(() => global.everbar?.panels.length);
     check('the same settings after off and on', t.bar.options.settings === first);
 
     // Everglass and Spawn look for bars when GNOME says that an extension changed.
     const told = [];
     const id = Main.extensionManager.connect('extension-state-changed',
-        (_m, ext) => told.push(`${ext.uuid} ${global.actionBar?.panels.length > 0}`));
+        (_m, ext) => told.push(`${ext.uuid} ${global.everbar?.panels.length > 0}`));
     first.set_strv('parts-off', ['bar']);
     await t.wait(300);
     first.set_strv('parts-off', ['bar', 'window-memory']);
@@ -35,7 +35,7 @@ t.checks(async check => {
         GLib.file_set_contents(`${folder}/extension.js`, `export default class {enable() {${code}} disable() {}}`);
         await manager.loadExtension(manager.createExtensionObject(other, Gio.File.new_for_path(folder), 2));
         await t.wait(500);
-        return [manager.lookup(other).state, Boolean(global.actionBar)];
+        return [manager.lookup(other).state, Boolean(global.everbar)];
     };
     const remove = async other => {
         await manager.unloadExtension(manager.lookup(other));
@@ -50,6 +50,6 @@ t.checks(async check => {
     await remove(others[1]);
     check('one that runs: the bar waits', await install(others[0], '51'), [1, false]);
     await remove(others[0]);
-    check('and is back when that is gone', Boolean(global.actionBar));
+    check('and is back when that is gone', Boolean(global.everbar));
     global.settings.set_strv('enabled-extensions', enabled);
 });

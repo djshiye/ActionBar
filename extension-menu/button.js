@@ -59,7 +59,7 @@ function noteOf(entry, isRemoving) {
     return NOTHING;
 }
 
-export const MenuButton = GObject.registerClass(class ActionBarExtensionsButton extends PanelMenu.Button {
+export const MenuButton = GObject.registerClass(class EverbarExtensionsButton extends PanelMenu.Button {
     _init(settings) {
         super._init(0.5, _('Extensions'));
         this._settings = settings;
@@ -79,7 +79,7 @@ export const MenuButton = GObject.registerClass(class ActionBarExtensionsButton 
         this._keys = new Clutter.KeyController();
         this._keys.connect('key-press', () => this._onKeyPress());
         this._keys.connect('key-release', () => this._onKeyRelease());
-        this.menu.actor.add_action_full('actionbar-extensions-keys', Clutter.EventPhase.CAPTURE, this._keys);
+        this.menu.actor.add_action_full('everbar-extensions-keys', Clutter.EventPhase.CAPTURE, this._keys);
         this.menu.actor.connect('captured-event', (_actor, event) => {
             if (event.type() === Clutter.EventType.BUTTON_PRESS)
                 this._tap = 0;
@@ -91,13 +91,13 @@ export const MenuButton = GObject.registerClass(class ActionBarExtensionsButton 
     }
 
     _build() {
-        this.menu.actor.add_style_class_name('actionbar-extensions');
+        this.menu.actor.add_style_class_name('everbar-extensions');
         const section = new PopupMenu.PopupMenuSection();
         this.menu.addMenuItem(section);
         const {box} = section;
 
         this._entry = new St.Entry({
-            style_class: 'actionbar-extensions-search', hint_text: _('Search extensions'), can_focus: true, x_expand: true,
+            style_class: 'everbar-extensions-search', hint_text: _('Search extensions'), can_focus: true, x_expand: true,
             accessible_name: _('Search extensions'),
             primary_icon: new St.Icon({icon_name: 'edit-find-symbolic', style_class: 'popup-menu-icon'}),
         });
@@ -109,18 +109,18 @@ export const MenuButton = GObject.registerClass(class ActionBarExtensionsButton 
         this._entry.clutter_text.connect('activate', () => this._first && this.rowClicked(this._first));
         box.add_child(this._entry);
 
-        this._message = new St.Label({style_class: 'actionbar-extensions-message', x_align: Clutter.ActorAlign.CENTER});
+        this._message = new St.Label({style_class: 'everbar-extensions-message', x_align: Clutter.ActorAlign.CENTER});
         box.add_child(this._message);
 
         this._list = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true});
         this._scroll = new St.ScrollView({
-            style_class: 'actionbar-extensions-list', child: this._list, x_expand: true, clip_to_allocation: true,
+            style_class: 'everbar-extensions-list', child: this._list, x_expand: true, clip_to_allocation: true,
             hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC,
         });
         box.add_child(this._scroll);
 
         this._tooltip = new Tooltip(this._scope);
-        this._tools = new St.BoxLayout({style_class: 'actionbar-extensions-tools', x_expand: true});
+        this._tools = new St.BoxLayout({style_class: 'everbar-extensions-tools', x_expand: true});
         const actions = {
             'extension-button': () => this._openManager(),
             'filter-button': () => this._showHidden(!this._withHidden),

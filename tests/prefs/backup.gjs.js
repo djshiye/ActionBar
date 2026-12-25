@@ -10,7 +10,7 @@ import {applyBackup, makeBackup, readBackup, resetAll} from '../../prefs/backup.
 const source = Gio.SettingsSchemaSource.new_from_directory(
     GLib.build_filenamev([ARGV[0], 'schemas']), Gio.SettingsSchemaSource.get_default(), false);
 const bar = new Gio.Settings({
-    settings_schema: source.lookup('org.gnome.shell.extensions.actionbar', true),
+    settings_schema: source.lookup('org.gnome.shell.extensions.everbar', true),
 });
 const sources = {bar};
 let failed = 0;
@@ -28,12 +28,12 @@ const commands = '[{"title":"Mine","cmd":"mine --now"}]';
 bar.set_string('context-menu-entries', commands);
 const text = makeBackup(sources);
 const data = JSON.parse(text);
-check('only changed values are saved, without ActionBar’s own notes',
+check('only changed values are saved, without Everbar’s own notes',
     Object.keys(data.settings.bar).sort().join() === 'context-menu-entries,intellihide-persisted-state,panel-positions,panel-size');
 
 resetAll(sources);
 check('a kept bar is forgotten too', bar.get_int('intellihide-persisted-state') === -1);
-check('reset keeps ActionBar’s own notes', bar.get_strv('imported').join() === 'bar' && bar.get_int('panel-size') === 48);
+check('reset keeps Everbar’s own notes', bar.get_strv('imported').join() === 'bar' && bar.get_int('panel-size') === 48);
 
 let backup = readBackup(text, sources);
 check('the file is read', backup.values.length === 4 && backup.skipped === 0);
@@ -45,7 +45,7 @@ applyBackup(sources, backup, true);
 check('with commands, they are loaded', bar.get_string('context-menu-entries') === commands);
 check('commands already there are not asked about again', readBackup(text, sources).commands.length === 0);
 
-const bad = JSON.stringify({format: 'actionbar-settings', version: 1, settings: {
+const bad = JSON.stringify({format: 'everbar-settings', version: 1, settings: {
     bar: {
         'panel-size': '9999', 'panel-position': '\'MIDDLE\'', 'intellihide': '\'yes\'', 'no-such-key': 'true',
         'panel-sizes': '\'{"a":5000}\'', 'panel-anchors': '\'not json\'', 'imported': '[\'x\']',
@@ -55,7 +55,7 @@ const bad = JSON.stringify({format: 'actionbar-settings', version: 1, settings: 
 }});
 backup = readBackup(bad, sources);
 check('wrong types, ranges, choices, keys and JSON are all left out', backup.values.length === 0 && backup.skipped === 10);
-for (const other of ['', 'nonsense', '{}', '[]', '{"format":"actionbar-settings","version":2,"settings":{}}'])
+for (const other of ['', 'nonsense', '{}', '[]', '{"format":"everbar-settings","version":2,"settings":{}}'])
     check(`not a settings file: ${other}`, readBackup(other, sources) === null);
 
 resetAll(sources);

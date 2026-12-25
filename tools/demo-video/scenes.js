@@ -31,14 +31,14 @@
         await wait(0.07);
         button(false);
     };
-    const app = id => global.actionBar.panels[0].buttons.find(b => b.app.get_id() === `${id}.desktop`);
+    const app = id => global.everbar.panels[0].buttons.find(b => b.app.get_id() === `${id}.desktop`);
     const windowsOf = id => app(id).app.get_windows();
     const FILES = 'org.gnome.Nautilus', TERMINAL = 'org.gnome.Ptyxis';
     const place = (window, x, y, w, h) => {
         window.unmaximize();
         window.move_resize_frame(true, x, y, w, h);
     };
-    const SETTINGS = 'ActionBar';
+    const SETTINGS = 'Everbar';
     const [TOP, BOTTOM, LEFT, RIGHT] = [484, 539, 594, 642];     // its buttons for the bar's edge
     /** Where in the settings window something is, from its left upper corner. */
     const inSettings = (x, y) => {
@@ -112,7 +112,7 @@
             await wait(0.9);
         },
         async extensions() {
-            const button = Main.panel.statusArea['actionbar-extensions'];
+            const button = Main.panel.statusArea['everbar-extensions'];
             await wait(0.3);
             await over(button, 0.7);
             await press();

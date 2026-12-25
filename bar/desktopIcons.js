@@ -47,7 +47,7 @@ export class DesktopIcons {
         try {
             area.setMarginsForExtension(this._uuid, this._margins);
         } catch (e) {
-            console.warn(`ActionBar: ${extension.uuid} didn't take the bar's margins: ${e}`);
+            console.warn(`Everbar: ${extension.uuid} didn't take the bar's margins: ${e}`);
         }
     }
 

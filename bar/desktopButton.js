@@ -7,15 +7,15 @@ import St from 'gi://St';
 import {Scope} from '../shared/scope.js';
 import * as Color from './color.js';
 
-export const DesktopButton = GObject.registerClass(class ActionBarDesktop extends St.Button {
+export const DesktopButton = GObject.registerClass(class EverbarDesktop extends St.Button {
     _init(view) {
         super._init({
-            name: 'actionbarDesktop', style_class: 'actionbar-desktop', accessible_name: _('Show Desktop'),
+            name: 'everbarDesktop', style_class: 'everbar-desktop', accessible_name: _('Show Desktop'),
             can_focus: true, track_hover: true, reactive: true,
         });
         this.view = view;
         this.scope = new Scope();
-        this._line = new St.Widget({style_class: 'actionbar-desktop-line'});
+        this._line = new St.Widget({style_class: 'everbar-desktop-line'});
         this.set_child(this._line);
         this.connect('clicked', () => {
             this._endPeek();

@@ -140,13 +140,13 @@ export class Overview {
             const room = above();
             if (room)
                 this._workAreaBox.set_origin(this._workAreaBox.x1, this._workAreaBox.y1 + room);
-            this._actionbarRoom = room;
+            this._everbarRoom = room;
         });
         // The desktop itself, which the animation starts from, has no such room.
         this._inject.overrideMethod(prototype, '_computeWorkspacesBoxForState', original => function (state, ...args) {
             const box = original.call(this, state, ...args);
             if (state === ControlsState.HIDDEN)
-                box.set_origin(box.x1 - overview._left, box.y1 - (this._actionbarRoom ?? 0));
+                box.set_origin(box.x1 - overview._left, box.y1 - (this._everbarRoom ?? 0));
             else if (state === ControlsState.WINDOW_PICKER && overview._beside)
                 fitWide(box, this._workAreaBox.get_width() / this._workAreaBox.get_height());
             return box;
@@ -300,12 +300,12 @@ export class Overview {
         const {layoutManager} = Main;
         layoutManager.hotCorners.forEach((corner, index) => {
             const view = this.bar.views.find(v => v.screen.index === index);
-            if (!corner || corner.actionbar || !view || view.edge !== 'BOTTOM' || this.options.get('stockgs-force-hotcorner'))
+            if (!corner || corner.everbar || !view || view.edge !== 'BOTTOM' || this.options.get('stockgs-force-hotcorner'))
                 return;
             const {_monitor: monitor, _x: x} = corner;
             corner.destroy();
             const own = new Layout.HotCorner(layoutManager, monitor, x, monitor.y + monitor.height);
-            own.actionbar = true;
+            own.everbar = true;
             const rtl = Clutter.get_default_text_direction() === Clutter.TextDirection.RTL;
             own.setBarrierSize = size => {
                 // The same two barriers GNOME builds, for a corner whose bar is above it.

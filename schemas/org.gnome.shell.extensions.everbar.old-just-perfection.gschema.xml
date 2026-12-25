@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 <!-- Reads the settings a person had in Just Perfection, once, whether or not it is still installed
-     (desktop-tweaks/importSettings.js). Plain types only: what is in there is checked against ActionBar's own schema. -->
+     (desktop-tweaks/importSettings.js). Plain types only: what is in there is checked against Everbar's own schema. -->
 <schemalist>
-  <schema id="org.gnome.shell.extensions.actionbar.old-just-perfection" path="/org/gnome/shell/extensions/just-perfection/">
+  <schema id="org.gnome.shell.extensions.everbar.old-just-perfection" path="/org/gnome/shell/extensions/just-perfection/">
     <key name="panel" type="b"><default>false</default></key>
     <key name="panel-in-overview" type="b"><default>false</default></key>
     <key name="top-panel-position" type="i"><default>0</default></key>

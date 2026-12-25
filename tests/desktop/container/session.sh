@@ -4,7 +4,7 @@
 set -u
 export HOME=/home/dino USER=dino XDG_RUNTIME_DIR=/run/user/1000 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME
 export GSK_RENDERER=cairo GDK_DISABLE=vulkan LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=1 DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
-UUID=actionbar@djshiye.github.io
+UUID=everbar@djshiye.github.io
 EXT=$HOME/.local/share/gnome-shell/extensions
 mkdir -p "$EXT" "$HOME"/{Desktop,Documents,Downloads,Music,Pictures,Videos}
 [ -S "$XDG_RUNTIME_DIR/bus" ] || dbus-daemon --session --address="$DBUS_SESSION_BUS_ADDRESS" --fork
@@ -56,7 +56,7 @@ gsettings set org.gnome.shell welcome-dialog-last-shown-version '999'
 gsettings set org.gnome.shell favorite-apps "['org.gnome.Nautilus.desktop','org.gnome.Ptyxis.desktop','org.test.One.desktop','org.test.Two.desktop']"
 if [ -n "$PACKAGED" ]; then
     gsettings set org.gnome.shell enabled-extensions "['dash-to-panel@jderose9.github.com']"
-    actionbar-enable > /out/enable.txt 2>&1
+    everbar-enable > /out/enable.txt 2>&1
 else
     gsettings set org.gnome.shell enabled-extensions "['$UUID']"
 fi

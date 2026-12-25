@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Which extensions do the same job as a part of ActionBar. While one of them is on, that part
+// Which extensions do the same job as a part of Everbar. While one of them is on, that part
 // waits. Free of GNOME imports: the settings window and the tests use it too.
 
 export const CONFLICTS = {

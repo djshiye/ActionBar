@@ -7,11 +7,11 @@
 # The first job refuses a run that is not on main or whose tag does not match the version;
 # every other job needs it. The release is made as a DRAFT. The packages attached to it are
 # the unsigned CI builds, and they stay unsigned, also after the release is published. Dino
-# signs copies on their own PC with `actionbar-sign` (docs/SIGNING.md), which uploads only
+# signs copies on their own PC with `everbar-sign` (docs/SIGNING.md), which uploads only
 # dnf-repo.tar.gz (the signed repositories), publishes the draft and starts the
 # "Repositories" workflow (repo.yml) that publishes the dnf, apt and pacman repositories.
 # Only that bundle and the repositories on the website are signed.
-# Each package gets a GitHub build provenance attestation here, and actionbar-sign signs only
+# Each package gets a GitHub build provenance attestation here, and everbar-sign signs only
 # packages whose attestation says this workflow built them from a commit on main.
 name: Release
 
@@ -83,7 +83,7 @@ jobs:
         id: version
         run: |
           ver="$(sh packaging/version.sh)"
-          spec="$(rpmspec -q --qf '%{version}\n' --srpm packaging/actionbar.spec)"
+          spec="$(rpmspec -q --qf '%{version}\n' --srpm packaging/everbar.spec)"
           test "$ver" = "$spec" || { echo "metadata.json says $ver but the spec says $spec"; exit 1; }
           echo "VER=$ver" >> "$GITHUB_ENV"
           echo "version=$ver" >> "$GITHUB_OUTPUT"
@@ -93,9 +93,9 @@ jobs:
         run: |
           git config --global --add safe.directory "$PWD"
           mkdir -p ~/rpmbuild/SOURCES out
-          git archive --format=tar.gz --prefix="actionbar-$VER/" -o ~/rpmbuild/SOURCES/"actionbar-$VER.tar.gz" HEAD
-          rpmbuild -bb packaging/actionbar.spec
-          cp ~/rpmbuild/RPMS/noarch/actionbar-"$VER"-*.noarch.rpm out/
+          git archive --format=tar.gz --prefix="everbar-$VER/" -o ~/rpmbuild/SOURCES/"everbar-$VER.tar.gz" HEAD
+          rpmbuild -bb packaging/everbar.spec
+          cp ~/rpmbuild/RPMS/noarch/everbar-"$VER"-*.noarch.rpm out/
 
       # The release job compares the packages with these before it uses them: a job's output can't be
       # changed by another job, an uploaded file could be. They are taken, and the packages uploaded, before
@@ -139,7 +139,7 @@ jobs:
           git config --global --add safe.directory "$PWD"
           ver="$(sh packaging/version.sh)"
           sh packaging/deb/build-deb.sh "$ver" out
-          test "$(python3 -I packaging/repo_index.py deb-info out/actionbar_"$ver"-1_all.deb)" = "actionbar $ver-1"
+          test "$(python3 -I packaging/repo_index.py deb-info out/everbar_"$ver"-1_all.deb)" = "everbar $ver-1"
 
       # The release job compares the packages with these before it uses them: a job's output can't be
       # changed by another job, an uploaded file could be. They are taken, and the packages uploaded, before
@@ -161,26 +161,26 @@ jobs:
           DEBIAN_FRONTEND: noninteractive
         run: |
           ver="$(sh packaging/version.sh)"
-          apt-get install -y -qq ./out/actionbar_*_all.deb >/dev/null
-          ext=/usr/share/gnome-shell/extensions/actionbar@djshiye.github.io
+          apt-get install -y -qq ./out/everbar_*_all.deb >/dev/null
+          ext=/usr/share/gnome-shell/extensions/everbar@djshiye.github.io
           for f in extension.js prefs.js metadata.json stylesheet.css schemas/gschemas.compiled; do test -s "$ext/$f"; done
           grep -q "\"version-name\": \"$ver\"" "$ext/metadata.json"
-          test -f /etc/apt/sources.list.d/actionbar.sources
+          test -f /etc/apt/sources.list.d/everbar.sources
           # dpkg's glib trigger compiled the schemas into the system cache.
           test -s /usr/share/glib-2.0/schemas/gschemas.compiled
-          gjs -c "const src = imports.gi.Gio.SettingsSchemaSource.get_default(); if (!src.lookup('org.gnome.shell.extensions.actionbar', true)) imports.system.exit(1);"
+          gjs -c "const src = imports.gi.Gio.SettingsSchemaSource.get_default(); if (!src.lookup('org.gnome.shell.extensions.everbar', true)) imports.system.exit(1);"
           sh packaging/enable-test.sh
-          apt-get remove -y -qq actionbar >/dev/null
-          test ! -e "$ext" && test ! -e /usr/bin/actionbar-enable
+          apt-get remove -y -qq everbar >/dev/null
+          test ! -e "$ext" && test ! -e /usr/bin/everbar-enable
 
       # `apt remove` takes the key away, so it must take the apt source with it, or every
       # later `apt update` fails (NO_PUBKEY).
       - name: apt update works after removal
         run: |
-          test ! -e /etc/apt/sources.list.d/actionbar.sources && test ! -e /etc/apt/preferences.d/actionbar.pref
+          test ! -e /etc/apt/sources.list.d/everbar.sources && test ! -e /etc/apt/preferences.d/everbar.pref
           apt-get update 2>&1 | tee /tmp/update.log
           test "${PIPESTATUS[0]}" -eq 0
-          ! grep -E 'NO_PUBKEY|actionbar' /tmp/update.log
+          ! grep -E 'NO_PUBKEY|everbar' /tmp/update.log
         shell: bash
 
   # The Arch package, built with makepkg and installed on Arch the same way.
@@ -205,7 +205,7 @@ jobs:
           chown -R builder "$PWD"
           ver="$(sh packaging/version.sh)"
           su builder -c "git config --global --add safe.directory '$PWD' && sh packaging/arch/build-pkg.sh '$ver' out"
-          test "$(python3 -I packaging/repo_index.py pkg-info out/actionbar-"$ver"-1-any.pkg.tar.xz)" = "actionbar $ver-1"
+          test "$(python3 -I packaging/repo_index.py pkg-info out/everbar-"$ver"-1-any.pkg.tar.xz)" = "everbar $ver-1"
 
       # The release job compares the packages with these before it uses them: a job's output can't be
       # changed by another job, an uploaded file could be. They are taken, and the packages uploaded, before
@@ -225,17 +225,17 @@ jobs:
       - name: Installs on Arch
         run: |
           ver="$(sh packaging/version.sh)"
-          pacman -U --noconfirm out/actionbar-*-any.pkg.tar.xz >/dev/null
-          ext=/usr/share/gnome-shell/extensions/actionbar@djshiye.github.io
+          pacman -U --noconfirm out/everbar-*-any.pkg.tar.xz >/dev/null
+          ext=/usr/share/gnome-shell/extensions/everbar@djshiye.github.io
           for f in extension.js prefs.js metadata.json stylesheet.css schemas/gschemas.compiled; do test -s "$ext/$f"; done
           grep -q "\"version-name\": \"$ver\"" "$ext/metadata.json"
           # glib2's pacman hook compiled the schemas into the system cache.
-          gjs -c "const src = imports.gi.Gio.SettingsSchemaSource.get_default(); if (!src.lookup('org.gnome.shell.extensions.actionbar', true)) imports.system.exit(1);"
+          gjs -c "const src = imports.gi.Gio.SettingsSchemaSource.get_default(); if (!src.lookup('org.gnome.shell.extensions.everbar', true)) imports.system.exit(1);"
           sh packaging/enable-test.sh
-          pacman -R --noconfirm actionbar >/dev/null
-          test ! -e "$ext" && test ! -e /usr/bin/actionbar-enable
+          pacman -R --noconfirm everbar >/dev/null
+          test ! -e "$ext" && test ! -e /usr/bin/everbar-enable
 
-  # ActionBar's own checks in a real GNOME, as Fedora ships it: nothing is released when one of them fails.
+  # Everbar's own checks in a real GNOME, as Fedora ships it: nothing is released when one of them fails.
   desktop:
     needs: gate
     uses: ./.github/workflows/desktop.yml
@@ -284,16 +284,16 @@ jobs:
         run: |
           case "$VER" in ''|*[!0-9.]*) echo "bad version: $VER"; exit 1 ;; esac
           cd out
-          # Fixed names, so .../releases/latest/download/actionbar.noarch.rpm always works.
-          cp actionbar-"$VER"-*.noarch.rpm actionbar.noarch.rpm
-          cp actionbar_"$VER"-1_all.deb actionbar.deb
-          cp actionbar-"$VER"-1-any.pkg.tar.xz actionbar.pkg.tar.xz
+          # Fixed names, so .../releases/latest/download/everbar.noarch.rpm always works.
+          cp everbar-"$VER"-*.noarch.rpm everbar.noarch.rpm
+          cp everbar_"$VER"-1_all.deb everbar.deb
+          cp everbar-"$VER"-1-any.pkg.tar.xz everbar.pkg.tar.xz
           sha256sum -- *.rpm *.deb *.pkg.tar.xz > SHA256SUMS
           cat SHA256SUMS
 
       - name: Build provenance
         # Signed proof (Sigstore, stored with the repository) that this workflow built each
-        # package from this commit. actionbar-sign checks it before it signs anything.
+        # package from this commit. everbar-sign checks it before it signs anything.
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
         with:
           subject-path: |
@@ -302,7 +302,7 @@ jobs:
             out/*.pkg.tar.xz
 
       - name: Draft release
-        # A draft: it is public only after actionbar-sign has checked, signed and uploaded
+        # A draft: it is public only after everbar-sign has checked, signed and uploaded
         # the packages (it publishes the draft itself). The tag is made here, with this
         # workflow's token, which starts no workflow: a tag made while the signer publishes
         # the draft would start this one again.
@@ -320,5 +320,5 @@ jobs:
           packages=()
           for f in out/*; do [ "$f" = out/SHA256SUMS ] || packages+=("$f"); done
           gh release create "$TAG" "${packages[@]}" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
-            --title "ActionBar $VER" --notes "How to install on Fedora, Ubuntu and Arch: https://github.com/djshiye/ActionBar/blob/main/docs/INSTALL.md. After that, your normal system update (dnf upgrade, apt upgrade or pacman -Syu) brings each new version."
+            --title "Everbar $VER" --notes "How to install on Fedora, Ubuntu and Arch: https://github.com/djshiye/Everbar/blob/main/docs/INSTALL.md. After that, your normal system update (dnf upgrade, apt upgrade or pacman -Syu) brings each new version."
           gh release upload "$TAG" out/SHA256SUMS --repo "$GITHUB_REPOSITORY"

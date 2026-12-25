@@ -1,4 +1,4 @@
-# ActionBar in a real GNOME, as Fedora ships it, with everything a person does with it (tests/desktop, docs/BAR.md).
+# Everbar in a real GNOME, as Fedora ships it, with everything a person does with it (tests/desktop, docs/BAR.md).
 # The desktop is a container with no network. Its image is about 3.5 GB to fetch, so this runs before a release (the
 # Release workflow calls it), by hand, and for a pull request that changes the test desktop itself. For everyday work
 # run the same commands on your own computer.
@@ -37,7 +37,7 @@ jobs:
           df -h /
 
       - name: Build the desktop
-        run: docker build -q -t actionbar-fedora -f tests/desktop/Dockerfile.fedora tests/desktop
+        run: docker build -q -t everbar-fedora -f tests/desktop/Dockerfile.fedora tests/desktop
 
       - name: One screen
         run: |
