@@ -62,7 +62,7 @@ settings.set_boolean('restore-maximized', false);
 
 const didImport = importSettings(settings, {schemaSource, backend});
 assert(didImport === true, 'First import should return true');
-assert(settings.get_boolean('settings-imported') === true, 'Guard key set to true');
+assert(settings.get_string('imported-from') === 'deja-window', 'Guard key set to deja-window');
 assert(settings.get_boolean('restore-workspace') === true, 'restore-workspace imported');
 assert(settings.get_boolean('restore-maximized') === false, 'Pre-customized key preserved');
 assert(

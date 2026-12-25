@@ -127,8 +127,8 @@ export function importSettings(settings, options = {}) {
         return false;
 
     try {
-        if (settings.settings_schema?.has_key('settings-imported') &&
-            settings.get_boolean('settings-imported'))
+        if (settings.settings_schema?.has_key('imported-from') &&
+            settings.get_string('imported-from').length > 0)
             return false;
     } catch {
         // Proceed conservatively if guard key cannot be read.
@@ -163,8 +163,8 @@ export function importSettings(settings, options = {}) {
         console.error(`[ActionBar/window-memory] importSettings failed: ${e?.message ?? e}`);
     } finally {
         try {
-            if (settings.settings_schema?.has_key('settings-imported'))
-                settings.set_boolean('settings-imported', true);
+            if (settings.settings_schema?.has_key('imported-from'))
+                settings.set_string('imported-from', imported ? 'deja-window' : 'none');
         } catch {
             // Do not break enable() if the guard key cannot be saved.
         }

@@ -87,10 +87,10 @@
       <description>Compact JSON object mapping WM_CLASS names to bounded arrays of saved slot states. Window titles are never stored.</description>
     </key>
 
-    <key name="settings-imported" type="b">
-      <default>false</default>
-      <summary>Legacy settings imported</summary>
-      <description>Guards standalone importSettings() so legacy Deja Window settings are imported at most once.</description>
+    <key name="imported-from" type="s">
+      <default>''</default>
+      <summary>Legacy settings import marker</summary>
+      <description>Internal marker recording that standalone importSettings() already ran ('deja-window' or 'none').</description>
     </key>
   </schema>
 

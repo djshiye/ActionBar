@@ -28,7 +28,7 @@ Defaults match Elite's `modules/deja-window/defaults.ini`.
 | `excluded-wm-classes` | `as` | `[]` | Exact `WM_CLASS` names ignored by Window Memory. |
 | `per-app-rules` | `s` | `'{}'` | JSON map `{ [wmClass]: { enabled?, restoreSize?, restorePosition?, restoreMaximized?, restoreWorkspace?, switchToWorkspace?, restoreMinimized?, restoreAbove?, restoreSticky?, avoidOverlap?, locked? } }`. |
 | `saved-states` | `s` | `'{}'` | Compact JSON map `{ [wmClass]: [{ x, y, w, h, m?, mi?, sc?, abs?, mx?, ws?, mn?, ab?, st? }, ...] }`. |
-| `settings-imported` | `b` | `false` | Internal one-time guard preventing repeated legacy Deja Window imports. |
+| `imported-from` | `s` | `''` | Internal one-time marker (`'deja-window'` or `'none'`) preventing repeated legacy imports; string type so `prefs/partPage.js` omits it from the UI. |
 
 ### Slot Data & Privacy
 
