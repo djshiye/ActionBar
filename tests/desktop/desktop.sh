@@ -16,11 +16,11 @@
 # AB_SCREENS="1920x1080 1920x1080"  one size for each screen     AB_SCALE=1.25
 # AB_OUT=/tmp/actionbar-desktop     pictures and logs            AB_NAME=actionbar-desktop
 # AB_IMAGE=actionbar-fedora         Fedora's GNOME, see Dockerfile.fedora. AB_IMAGE=lgqa-desktop-51 is Ubuntu's,
-#     from AB_SUITE=../fedora-glass/qa/desktop: build it once with qa/desktop/run.sh --gnome 51 --build-only
+#     from fedora-glass: build it once with its qa/desktop/run.sh --gnome 51 --build-only
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${AB_OUT:-/tmp/actionbar-desktop} NAME=${AB_NAME:-actionbar-desktop}
-SUITE=${AB_SUITE:-$ROOT/../fedora-glass/qa/desktop} IMAGE=${AB_IMAGE:-actionbar-fedora}
+IMAGE=${AB_IMAGE:-actionbar-fedora}
 BUS=unix:path=/run/user/1000/bus
 
 in_session() { docker exec -u dino -e DBUS_SESSION_BUS_ADDRESS=$BUS -e XDG_RUNTIME_DIR=/run/user/1000 -e HOME=/home/dino \
@@ -34,8 +34,8 @@ start)
     docker rm -f "$NAME" >/dev/null 2>&1 || true
     docker run -d --name "$NAME" --network none --hostname desktop --shm-size 1g \
         -e AB_SCREENS="${AB_SCREENS:-1920x1080}" -e AB_SCALE="${AB_SCALE:-1}" \
-        -v "$ROOT":/src:ro -v "$SUITE":/opt/lgqa/suite:ro -v "$SUITE/checks/scale.py":/opt/scale.py:ro -v "$OUT":/out ${AB_RUN_ARGS:-} \
-        "$IMAGE" /src/tests/desktop/start.sh >/dev/null
+        -v "$ROOT":/src:ro -v "$OUT":/out ${AB_RUN_ARGS:-} \
+        "$IMAGE" /src/tests/desktop/container/start.sh >/dev/null
     wait_for READY
     "$0" run "$ROOT/tests/desktop/helpers.js" ;;
 restart)
@@ -77,5 +77,5 @@ import)
 sh) in_session "$NAME" bash -c "$2" ;;
 log) grep -v "Failed to\|No permission\|Glycin\|Update check\|RegisterDisplay\|with GDM\|Will monitor" "$OUT/shell.log" | grep -n "ActionBar\|JS ERROR\|JS WARN\|actionbar@\|CRITICAL\|WARNING\|assert" -A8 || echo "nothing" ;;
 stop) docker rm -f "$NAME" >/dev/null ;;
-*) sed -n '2,24p' "$0"; exit 64 ;;
+*) sed -n '2,23p' "$0"; exit 64 ;;
 esac

@@ -82,7 +82,7 @@ t.checks(async check => {
             [t.bar.options.get('showdesktop-button-width'), t.box(t.view(0).desktopButton)[2]], [20, 20]);
 
         // Reset all bar keys except internal 'imported' so Part B tests clean defaults
-        const internal = new Set(['parts-off', 'parts-waiting', 'imported', 'changed-start-in-overview']);
+        const internal = new Set(['parts-off', 'parts-waiting', 'imported', 'replaced-extensions', 'changed-start-in-overview']);
         for (const k of t.bar.options.settings.settings_schema.list_keys()) {
             if (!internal.has(k))
                 t.reset(k);

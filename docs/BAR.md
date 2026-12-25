@@ -35,6 +35,13 @@ tests/desktop/desktop.sh import                     # taking over Dash to Panel'
 tests/desktop/desktop.sh stop
 ```
 
+To try the built Fedora package instead of the source, put it into the image. `actionbar-enable` turns it on there:
+
+```bash
+printf 'FROM actionbar-fedora\nCOPY *.rpm /tmp/\nRUN rpm -U /tmp/*.rpm\n' | docker build -t actionbar-packaged -f - FOLDER_WITH_THE_RPM
+AB_IMAGE=actionbar-packaged tests/desktop/desktop.sh start
+```
+
 The desktop has no network and settings of its own. **Test on Fedora's GNOME.** Ubuntu's, which fedora-glass uses for
 its own tests, has extra settings and functions; code that relies on one of them works there and nowhere else.
 

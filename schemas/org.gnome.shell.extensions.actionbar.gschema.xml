@@ -88,6 +88,10 @@
       <default>[]</default>
       <summary>Written by ActionBar: the parts whose old settings have been brought over</summary>
     </key>
+    <key name="replaced-extensions" type="as">
+      <default>[]</default>
+      <summary>Written by actionbar-enable: the extensions it turned off, for turning them on again</summary>
+    </key>
     <key name="changed-start-in-overview" type="b">
       <default>false</default>
       <summary>Written by ActionBar: it turned GNOME's start-in-overview off, and turns it back on when it goes</summary>

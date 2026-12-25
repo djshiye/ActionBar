@@ -3,7 +3,7 @@ t.checks(async check => {
     const s = t.settingsOf('window-memory');
     const saved = () => JSON.parse(s.get_string('saved-states'))['org.test.One'][0];
     const screens = async count => {
-        await t.run('python3', '/src/tests/desktop/screens.py', String(count));
+        await t.run('python3', '/src/tests/desktop/container/screens.py', String(count));
         await t.until(() => Main.layoutManager.monitors.length === count);
         await t.wait(2000);
     };

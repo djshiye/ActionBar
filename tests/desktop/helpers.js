@@ -88,7 +88,7 @@
             const count = () => global.get_window_actors().filter(a =>
                 a.meta_window.gtk_application_id === id && a.meta_window.get_frame_rect().width > 0).length;
             const want = count() + titles.filter(title => !title.startsWith('--')).length;
-            GLib.spawn_async(null, ['gjs', '-m', '/src/tests/desktop/window.js', id, ...titles], null, GLib.SpawnFlags.SEARCH_PATH, null);
+            GLib.spawn_async(null, ['gjs', '-m', '/src/tests/desktop/container/window.js', id, ...titles], null, GLib.SpawnFlags.SEARCH_PATH, null);
             await t.until(() => count() >= want);
             await wait(250);
         },

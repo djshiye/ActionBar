@@ -1,24 +1,21 @@
-# The test desktop with Fedora's own GNOME, unchanged. The one from fedora-glass is Ubuntu's, whose GNOME has
-# patches of its own: settings and functions that Fedora doesn't have.
+# The test desktop: GNOME as Fedora ships it, unchanged.
 #
 #   docker build -t actionbar-fedora -f tests/desktop/Dockerfile.fedora tests/desktop
 #   tests/desktop/desktop.sh start
 #
 # Left out: Malcontent (parental controls). GNOME shows no app before its service has answered, and that one
 # doesn't run in a container.
-#
-# Fedora 45 Silverblue as Universal Blue publishes it, which is Fedora's packages in a container.
-ARG DESKTOP=lgqa-desktop-51
-FROM ${DESKTOP} AS desktop
+
 # Fedora starts its D-Bus with systemd, which a container doesn't have: dbus-daemon, with the libraries it needs.
-RUN mkdir -p /opt/dbus && cp /usr/bin/dbus-daemon /opt/dbus/daemon && \
+FROM ubuntu:26.10@sha256:29ac5e68db830ab61b7d77c1ffdb78c73f0631de88a5d77bf4399868f64f38dd AS dbus
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends dbus-daemon >/dev/null
+RUN mkdir /opt/dbus && cp /usr/bin/dbus-daemon /opt/dbus/daemon && \
     ldd /usr/bin/dbus-daemon | grep -o '/[^ ]*' | xargs -I{} cp -L {} /opt/dbus/
 
+# Fedora 45 Silverblue as Universal Blue publishes it, which is Fedora's packages in a container.
 FROM ghcr.io/ublue-os/silverblue-main@sha256:7b7b87f2e40177052a07a70f0ab6f86804e5d9d4e2d349eba645f6f84e95032d
-COPY --from=desktop /opt/dbus /usr/lib/actionbar-dbus
-COPY --from=desktop /opt/lgqa /usr/lib/lgqa
-RUN rm -rf /opt && mkdir /opt && ln -s /usr/lib/lgqa /opt/lgqa && \
-    printf '#!/bin/sh\nd=/usr/lib/actionbar-dbus\nexec $d/ld-linux-x86-64.so.2 --library-path $d $d/daemon "$@"\n' > /usr/bin/dbus-daemon && \
+COPY --from=dbus /opt/dbus /usr/lib/actionbar-dbus
+RUN printf '#!/bin/sh\nd=/usr/lib/actionbar-dbus\nexec $d/ld-linux-x86-64.so.2 --library-path $d $d/daemon "$@"\n' > /usr/bin/dbus-daemon && \
     chmod 755 /usr/bin/dbus-daemon && \
     rm /usr/lib64/girepository-1.0/Malcontent-0.typelib && \
     mkdir -p /var/home /var/roothome && useradd -m -u 1000 dino

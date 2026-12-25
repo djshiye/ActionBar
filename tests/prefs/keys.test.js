@@ -15,7 +15,7 @@ const code = ['prefs.js', ...readdirSync(new URL('prefs/', root)).filter(f => f 
     .map(read).join('\n');
 
 // Not offered on purpose.
-const HIDDEN = [/^parts-waiting$/, /^imported$/, /^changed-start-in-overview$/, /^app-(shift-|ctrl-)?hotkey-(kp-)?\d+$/];
+const HIDDEN = [/^parts-waiting$/, /^imported$/, /^replaced-extensions$/, /^changed-start-in-overview$/, /^app-(shift-|ctrl-)?hotkey-(kp-)?\d+$/];
 // Offered under a name built in code.
 const BUILT = {
     'dot-color-': ['1', '2', '3', '4'],
