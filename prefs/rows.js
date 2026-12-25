@@ -145,22 +145,21 @@ export function sliderRow({title, subtitle = '', min, max, step = 1, unit = ''},
     }
     label(scale, title);
     row.add_suffix(scale);
-    let showing = false, shown;
+    let showing = false;
+    // The slider itself moves in steps, so it is always where the setting is.
+    scale.connect('change-value', (_s, _scroll, to) => {
+        scale.set_value(Math.max(min, Math.min(max, min + Math.round((to - min) / step) * step)));
+        return true;
+    });
     scale.connect('value-changed', () => {
-        const value = Math.min(max, min + Math.round((scale.get_value() - min) / step) * step);
-        if (showing || value === shown)
-            return;
-        shown = value;
-        onChange(value);
+        if (!showing)
+            onChange(Math.round(scale.get_value()));
     });
     const set = value => {
         showing = true;
-        shown = value;
         adjustment.lower = Math.min(min, value);
         adjustment.upper = Math.max(max, value);
-        // Not under the hand that is moving it.
-        if (Math.abs(scale.get_value() - value) >= step)
-            scale.set_value(value);
+        scale.set_value(value);
         showing = false;
     };
     return {row, set};

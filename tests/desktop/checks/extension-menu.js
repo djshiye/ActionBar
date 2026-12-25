@@ -32,7 +32,7 @@ t.checks(async check => {
             GLib.file_set_contents(`${dir.get_path()}/prefs.js`, '');
         await manager.loadExtension(manager.createExtensionObject(uuid, dir, id === 'sys' ? 1 : 2));
     };
-    const all = ['a', 'b', 'late', 'bad', 'sys'].map(id => `${id}@test`);
+    const all = ['a', 'b', 'late', 'bad', 'sys', 'old'].map(id => `${id}@test`);
     for (const uuid of all)
         manager.disableExtension(uuid);
     await make('a', 'Test Apple');
@@ -125,7 +125,35 @@ t.checks(async check => {
     await t.click(tool('homepage-button'));
     check('and back to settings', [s.get_uint('button-icon'), row('Test Apple').button.reactive, row('Test Berry').button.reactive], [0, true, false]);
 
+    // ---- one that this GNOME won't run
+    await make('old', 'Test Old With Quite A Long Name', {'shell-version': ['45']});
+    await settle();
+    const old = () => row('Test Old With Quite A Long Name');
+    await t.click(old().label);
+    await settle();
+    check('one for another GNOME can’t be turned on', [manager.lookup('old@test').enabled, old().state, menu().isOpen], [false, false, true]);
+    check('its badge can be read', [old()._note.text, old()._note.clutter_text.get_layout().is_ellipsized(),
+        old().label.clutter_text.get_layout().is_ellipsized()], ['Not for this GNOME', false, true]);
+
     // ---- the keyboard
+    await t.over(tool('remove-button'));
+    await t.until(() => tip(), 1500);
+    await t.keys('a');
+    check('typing takes a tool’s name away', !!tip(), false);
+    await t.keys('Escape');
+    await settle();
+    row('Test Apple').grab_key_focus();
+    await t.keys('Right');
+    check('Right goes to the button in the row', [row('Test Apple').button.has_key_focus(), menu().isOpen], [true, true]);
+    await t.keys('Right');
+    check('and no further', [row('Test Apple').button.has_key_focus(), menu().isOpen], [true, true]);
+    await t.keys('Left');
+    check('Left goes back', row('Test Apple').has_key_focus());
+    await t.keys('Tab');
+    check('Tab goes there too', row('Test Apple').button.has_key_focus());
+    await t.keys('Down');
+    check('Down goes on to the next row', rows()[rows().indexOf(row('Test Apple')) + 1].contains(focus()));
+    button()._entry.grab_key_focus();
     await t.keys('b');
     await t.keys('e');
     await t.keys('r');
@@ -193,8 +221,9 @@ t.checks(async check => {
     const [x, y, w, h] = t.box(menu().actor);
     check('it fits beside a bar at the side', x >= 0 && y >= 0 && x + w <= global.screen_width && y + h <= global.screen_height);
     check('its button there is as high as on GNOME’s own bar', t.box(button())[3] >= 32);
-    menu().close();
     main.reset('panel-positions');
+    await t.wait(500);
+    check('it closes when the bar goes to another edge', menu().isOpen, false);
     await settle();
 
     manager.disableExtension(uuid);

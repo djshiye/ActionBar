@@ -22,6 +22,8 @@ export const Row = GObject.registerClass(class ActionBarExtensionRow extends Pop
         this.label.set({x_expand: true, x_align: Clutter.ActorAlign.FILL});
         this.label.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         this._note = new St.Label({style_class: 'actionbar-extension-note', y_align: Clutter.ActorAlign.CENTER});
+        // A long name makes room for it, not the other way round.
+        this._note.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
         this.insert_child_above(this._note, this.label);
         this.button = iconButton('applications-system-symbolic', '');
         this.button.connect('clicked', () => this._menu.rowButtonClicked(this));

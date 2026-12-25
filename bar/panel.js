@@ -178,8 +178,11 @@ export class BarPanel {
         this.tray.update();
         this.hiding.configure();
         this.panel.queue_relayout();
-        if (before && before !== this.edge)
+        if (before && before !== this.edge) {
+            // An open menu would stay where the bar was.
+            this.panel.menuManager.activeMenu?.close();
             this.bar.emitChanged();
+        }
     }
 
     _place() {
@@ -210,6 +213,7 @@ export class BarPanel {
         this.panel.set_size(bar.width, bar.height);
         this.style?.placed();
         this._clock?.update();
+        this.hiding?.placed();
         this.bar.placed?.(this);
     }
 
