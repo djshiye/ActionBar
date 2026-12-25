@@ -34,7 +34,7 @@ export class Actions {
     }
 
     /**
-     * task: {app, window (its own window, ungrouped), launcher, monitor (its screen's index, or -1),
+     * task: {app, window (its own window, ungrouped), launcher, view (its bar), monitor (its screen's index, or -1),
      *        openPreview(), closePreview(), animateLaunch()}
      */
     click(task, button, modifiers) {
@@ -58,10 +58,12 @@ export class Actions {
     /** forced: with Shift or the middle button, minimising doesn't need the app to be in front. */
     run(task, action, {double = false, forced = false} = {}) {
         const {app, window, monitor} = task;
-        const windows = this.bar.apps.recentWindowsOf(app, monitor);
+        const {apps, options} = this.bar;
+        const windows = apps.recentWindowsOf(app, monitor);
         if (task.launcher || !windows.length) {
             task.closePreview?.();
-            this.launch(task, {});
+            // Its windows are on another screen or workspace: a new one here, instead of going there.
+            this.launch(task, {here: task.launcher || monitor >= 0 || options.get('isolate-workspaces')});
             return;
         }
         if (action !== 'TOGGLE-SHOWPREVIEW' || window)
@@ -72,7 +74,7 @@ export class Actions {
         }
 
         const overview = Main.overview.visible;
-        const focus = global.display.focus_window;
+        const focus = apps.focusWindow;
         if (window) {
             if (action === 'QUIT')
                 closeWindows([window]);
@@ -131,7 +133,7 @@ export class Actions {
             if (windows.length === 1)
                 toggle();
             else
-                this.bar.overview.spread(app, windows);
+                this.bar.overview.spread(app, windows, task.view);
             return;
         case 'QUIT':
             closeWindows(windows);
@@ -143,12 +145,14 @@ export class Actions {
             Main.overview.hide();
     }
 
-    launch(task, {newWindow = false}) {
+    /** newWindow: always one more. here: one more if the app can, otherwise the one it has. */
+    launch(task, {newWindow = false, here = false}) {
         const {app} = task;
+        const running = app.state === Shell.AppState.RUNNING;
         task.animateLaunch?.();
-        if (newWindow && app.state === Shell.AppState.RUNNING && app.can_open_new_window())
+        if ((newWindow || here) && running && app.can_open_new_window())
             app.open_new_window(-1);
-        else if (newWindow && app.state === Shell.AppState.RUNNING)
+        else if (newWindow && running)
             app.launch(0, -1, Shell.AppLaunchGpu.APP_PREF);
         else
             app.activate();
@@ -175,7 +179,7 @@ export class Actions {
         const id = `${task.app.get_id()}/${task.monitor}/${minimize}`;
         // It is over once a person went to another window in between.
         const same = this._round?.id === id && now - this._round.time < CYCLE_MEMORY_MS &&
-            (this._round.at === MINIMIZE || this._round.focus === global.display.focus_window) &&
+            (this._round.at === MINIMIZE || this._round.focus === this.bar.apps.focusWindow) &&
             this._round.windows.length === windows.length && windows.every(w => this._round.windows.includes(w));
         if (!same)
             this._round = front ? {id, windows, at: windows[0]} : {id, windows, at: null};
@@ -186,12 +190,12 @@ export class Actions {
             this._minimize(windows, true);
         else
             activate(round.at);
-        round.focus = global.display.focus_window;
+        round.focus = this.bar.apps.focusWindow;
     }
 
     /** Scrolling over an app: its next or previous window comes to the front. */
     scrollWindows(windows, step) {
-        const next = cycle(windows, global.display.focus_window, step);
+        const next = cycle(windows, this.bar.apps.focusWindow, step);
         if (next)
             activate(next);
     }
@@ -255,5 +259,12 @@ export class Actions {
         for (const w of back)
             w.unminimize();
         activate(back.at(-1));
+    }
+
+    /** Whether the next toggleDesktop() brings windows back. */
+    get desktopShown() {
+        const here = global.workspace_manager.get_active_workspace();
+        return this._desktop?.workspace === here &&
+            !global.display.get_tab_list(Meta.TabList.NORMAL_ALL, here).some(w => !w.minimized && !w.skip_taskbar);
     }
 }

@@ -51,15 +51,17 @@ export function taskList(favorites, running, o, order = []) {
 /**
  * What a drop at `index` (between the buttons, counted without the dragged one) means.
  * keys: the app ids of the other buttons in order; pinnedCount: how many of them, from the start, are pinned.
- * Returns {pin: index} to pin (or move) at that place, or {order: [appId]} for a running app.
+ * canPin: whether this app can be pinned at all.
+ * Returns {pin: index} to pin (or move) at that place, or {order: [appId]} for a running app; with `unpin` when a
+ * pinned app was put among the running ones.
  */
-export function dropResult(appId, wasPinned, keys, pinnedCount, index) {
-    if (index < pinnedCount || wasPinned)
-        return {pin: Math.min(index, pinnedCount)};
+export function dropResult(appId, wasPinned, keys, pinnedCount, index, canPin = true) {
+    if (canPin && (index < pinnedCount || wasPinned && index === pinnedCount))
+        return {pin: index};
     const rest = [...new Set(keys.slice(pinnedCount))];
     const at = Math.max(0, Math.min(rest.length, index - pinnedCount));
     rest.splice(at, 0, appId);
-    return {order: rest};
+    return wasPinned && canPin ? {order: rest, unpin: true} : {order: rest};
 }
 
 /** The next one round in `list` after `current`; the first when `current` isn't in it. */

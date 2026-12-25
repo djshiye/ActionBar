@@ -8,10 +8,12 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {Scope} from '../shared/scope.js';
-import {appIdOf, badgeText, readUpdate} from './launcherEntry.js';
+import {appIdOf, badgeText, ownerOf, readUpdate} from './launcherEntry.js';
 
 const IFACE = 'com.canonical.Unity.LauncherEntry';
 const MAX_APPS = 64;
+// Apps look for this name before they send anything (Telegram does, and every app that uses libunity).
+const UNITY = 'com.canonical.Unity';
 
 const Progress = GObject.registerClass(class ActionBarProgress extends St.Widget {
     _init() {
@@ -39,13 +41,16 @@ const Progress = GObject.registerClass(class ActionBarProgress extends St.Widget
 });
 
 export class Badges {
-    constructor(options) {
+    constructor(options, apps) {
         this.options = options;
+        this._apps = apps;
+        this._seen = new Map();         // app id -> how many of its notifications the person has seen
         this.scope = new Scope();
         this._listeners = new Set();
         this._entries = new Map();      // app id -> {sender, count, progress, urgent}
         this._watches = new Map();      // sender -> bus watch id
         this._changed = this.scope.beforeRedraw(() => {
+            this._look();
             for (const l of [...this._listeners])
                 l();
         });
@@ -56,6 +61,11 @@ export class Badges {
                 this.scope.release(source);
                 this._changed();
             });
+        // Going to an app is looking at what it had to say.
+        apps.onFocus(this.scope, () => {
+            if (this._look())
+                this._changed();
+        });
         for (const source of messageTray.getSources())
             this._followSource(source);
 
@@ -63,6 +73,10 @@ export class Badges {
         const id = bus.signal_subscribe(null, IFACE, 'Update', null, null, Gio.DBusSignalFlags.NONE,
             (_c, sender, _path, _iface, _signal, params) => this._onUpdate(sender, params));
         this.scope.add(() => bus.signal_unsubscribe(id));
+        // Only while nobody else has it, and whoever wants it may take it.
+        const name = Gio.bus_own_name_on_connection(bus, UNITY,
+            Gio.BusNameOwnerFlags.ALLOW_REPLACEMENT | Gio.BusNameOwnerFlags.DO_NOT_QUEUE, null, null);
+        this.scope.add(() => Gio.bus_unown_name(name));
         options.watch(this.scope, ['progress-show-bar', 'progress-show-count'], this._changed);
     }
 
@@ -107,20 +121,42 @@ export class Badges {
     }
 
     _notifications(app) {
+        const id = appIdOf(app.get_id());
         let n = 0;
         for (const source of Main.messageTray.getSources()) {
             const from = source.app ?? source._app;
-            if (from === app || (source._appId && `${source._appId}.desktop` === app.get_id()))
+            if (from === app || source._appId && ownerOf(source._appId) === id)
                 n += source.count;
         }
         return n;
+    }
+
+    /** The app in front has no news. Returns whether that changed anything. */
+    _look() {
+        const app = this._apps.focusedApp;
+        if (!app)
+            return false;
+        const id = app.get_id(), n = this._notifications(app);
+        const changed = (this._seen.get(id) ?? 0) !== n;
+        this._seen.set(id, n);
+        return changed;
+    }
+
+    _unseen(app) {
+        const id = app.get_id(), n = this._notifications(app);
+        const seen = Math.min(this._seen.get(id) ?? 0, n);
+        if (seen)
+            this._seen.set(id, seen);
+        else
+            this._seen.delete(id);
+        return n - seen;
     }
 
     /** Puts the badge and progress on a button. visible: false for an app's second button. */
     show(button, visible) {
         const entry = this._entries.get(appIdOf(button.app.get_id()));
         const count = visible && this.options.get('progress-show-count')
-            ? entry?.count ?? this._notifications(button.app) : 0;
+            ? entry?.count ?? this._unseen(button.app) : 0;
         const progress = visible && this.options.get('progress-show-bar') ? entry?.progress ?? null : null;
 
         if (count > 0) {
@@ -147,10 +183,13 @@ export class Badges {
             button._progress.destroy();
             button._progress = null;
         }
-        if (entry?.urgent)
-            button.add_style_class_name('urgent');
-        else if (!button.urgent)
-            button.remove_style_class_name('urgent');
+        const urgent = Boolean(entry?.urgent);
+        if (urgent && !button._asked) {
+            button.wiggle();
+            button.view.hiding?.notified();
+        }
+        button._asked = urgent;
+        button[urgent || button.urgent ? 'add_style_class_name' : 'remove_style_class_name']('urgent');
     }
 
     destroy() {

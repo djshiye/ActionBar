@@ -184,6 +184,18 @@ assertCheck(
     unusualBefore === unusualAfter
 );
 
+// ---- 3b. Names of windows: on only for someone who had them ----
+for (const [had, want] of [['group-apps=false', true], ['group-apps=true', false],
+    ['group-apps=false\ngroup-apps-label-max-width=0', false]]) {
+    resetDconf('/org/gnome/shell/extensions/actionbar/');
+    resetDconf('/org/gnome/shell/extensions/dash-to-panel/');
+    loadDconf('/org/gnome/shell/extensions/dash-to-panel/', `[/]\n${had}\n`);
+    importSettings(settings);
+    Gio.Settings.sync();
+    assertCheck(`window names after ${had.replace('\n', ', ')}: ${want}`, settings.get_boolean('show-window-titles') === want);
+}
+resetDconf('/org/gnome/shell/extensions/dash-to-panel/');
+
 // ---- 4. Out-of-range numbers, invalid enums, wrong GVariant types, mismatched legacy menu arrays ----
 resetDconf('/org/gnome/shell/extensions/actionbar/');
 loadDconf('/org/gnome/shell/extensions/dash-to-panel/', `[/]

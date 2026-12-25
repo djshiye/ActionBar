@@ -31,13 +31,13 @@ runs, it brings their settings over by itself. It only reads them, so they stay 
 
 <table>
   <tr><td><strong>Put it where you like</strong></td><td>Any screen edge, on your main screen or on every screen, with its own size, length and order on each one. It can hide when you don't need it.</td></tr>
-  <tr><td><strong>Your windows at a glance</strong></td><td>Point at an app to see live previews of its windows, and hold on one to peek at it. Group windows by app or give each a title. Badges and progress show on the icons.</td></tr>
-  <tr><td><strong>Quick to use</strong></td><td>Super and a number key (1 to 9) opens that app. Right-click an app or the bar for a menu.</td></tr>
+  <tr><td><strong>Your windows at a glance</strong></td><td>Point at an app to see live previews of its windows, and hold on one to peek at it. The bar shows just icons; a switch gives each window a button with its name. Badges and progress show on the icons.</td></tr>
+  <tr><td><strong>Quick to use</strong></td><td>Super and a number key (1 to 9) opens that app, and again picks one of its windows. Drag an app off the bar to unpin it. Drag a file over an app to bring its window up. The overview opens on the screen you clicked. Right-click an app or the bar for a menu.</td></tr>
   <tr><td><strong>Desktop tweaks</strong></td><td>Show, hide or move parts of GNOME.</td></tr>
-  <tr><td><strong>Window memory</strong></td><td>Windows open at the size and place you left them.</td></tr>
+  <tr><td><strong>Window memory</strong></td><td>Windows open at the size and place you left them, with places of their own for each set of screens. Make rules by app or window title, lock a layout, and put all windows back with one shortcut.</td></tr>
   <tr><td><strong>Three parts, three switches</strong></td><td>The bar, the desktop tweaks and window memory each turn on and off under Settings > More. A fault in one doesn't take the others down. While another extension that does the same job is on, that part waits, and Settings offers to turn the other one off.</td></tr>
   <tr><td><strong>Good company</strong></td><td>Made to sit with <a href="https://github.com/djshiye/fedora-glass">Everglass</a> (the glass look), <a href="https://github.com/djshiye/spawn">Spawn</a> (the app menu) and <a href="https://github.com/djshiye/trayicons">Tray Icons</a>. It will be part of <a href="https://github.com/djshiye/Elite">Elite</a>.</td></tr>
-  <tr><td><strong>Private</strong></td><td>ActionBar doesn't use the network. Window memory keeps app names and where their windows were, never window titles.</td></tr>
+  <tr><td><strong>Private</strong></td><td>ActionBar doesn't use the network. Window memory keeps app names and where their windows were. It never keeps a window's title, except one you make a rule for.</td></tr>
 </table>
 
 <p align="center">

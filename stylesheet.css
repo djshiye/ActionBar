@@ -114,6 +114,10 @@
     text-align: center;
 }
 
+/* While an app is dragged: the pinned ones, and the place where it is unpinned. */
+.dragging .actionbar-task.pinned .actionbar-tile { background-color: rgba(128, 128, 128, 0.22); }
+.actionbar-show-apps.drop .actionbar-tile { background-color: rgba(224, 82, 70, 0.55); }
+
 /* Show Apps and Show Desktop ------------------------------------------- */
 
 .actionbar-desktop { background-color: transparent; transition-duration: 140ms; }
@@ -129,8 +133,26 @@
 .popup-menu-content.actionbar-preview-menu { padding: 6px; margin: 0; border-radius: 16px; }
 .actionbar-preview-list { spacing: 4px; }
 .actionbar-preview { border-radius: 11px; background-color: transparent; transition-duration: 120ms; }
-.actionbar-preview:hover, .actionbar-preview:focus { background-color: rgba(128, 128, 128, 0.24); }
+.actionbar-preview:hover, .actionbar-preview:focus, .actionbar-preview:chosen { background-color: rgba(128, 128, 128, 0.24); }
 .actionbar-preview:active { background-color: rgba(128, 128, 128, 0.36); }
+.actionbar-preview-scroll.overflows { -st-hfade-offset: 32px; -st-vfade-offset: 32px; }
+.actionbar-preview-edge {
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    border-radius: 7px;
+}
+.actionbar-preview:hover .actionbar-preview-edge, .actionbar-preview:chosen .actionbar-preview-edge {
+    border-color: rgba(128, 128, 128, 0.6);
+}
+.actionbar-preview:chosen .actionbar-preview-edge { border: 2px solid -st-accent-color; }
+.actionbar-preview-workspace {
+    background-color: rgba(128, 128, 128, 0.3);
+    border-radius: 6px;
+    min-width: 10px;
+    padding: 0 4px;
+    font-size: 11px;
+    font-weight: bold;
+    text-align: center;
+}
 .actionbar-preview-header { spacing: 7px; padding: 1px 0 7px 2px; }
 .actionbar-preview-title { font-size: 13px; font-weight: 500; }
 .actionbar-preview-close {

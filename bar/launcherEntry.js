@@ -4,6 +4,9 @@
 
 export const appIdOf = id => String(id).replace(/\.desktop$/, '');
 
+/** The app a notification belongs to: Evolution sends its reminders and new mail from helpers with other names. */
+export const ownerOf = id => (/^org\.gnome\.Evolution[-.]/.test(id) ? 'org.gnome.Evolution' : appIdOf(id));
+
 /** [uri, {count, count-visible, progress, progress-visible, urgent}] -> {id, count, progress, urgent} or null. */
 export function readUpdate(args) {
     const [uri, values] = Array.isArray(args) ? args : [];

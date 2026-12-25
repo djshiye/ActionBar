@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The "Desktop" page: window memory and the desktop tweaks.
+import GLib from 'gi://GLib';
+
 import {partSettings, partSwitch} from './partSettings.js';
 import {comboRow, expanderRow, group, page, sensitiveWhen, spinRow, subpageRow, switchRow, visibleWhen} from './rows.js';
 import {PARTS, waitingGroup} from './waiting.js';
@@ -139,8 +141,24 @@ export function desktopPage(ctx) {
     const memory = partSettings(ctx, 'window-memory');
     const windows = group(result, 'Windows');
     windows.add(partSwitch(ctx, part('window-memory')));
-    windows.add(sensitiveWhen(ctx, subpageRow(ctx, 'What comes back', 'And for which apps', () => windowsPage(ctx.withSettings(memory))),
+    let details = null;
+    const makeDetails = () => (details ??= windowsPage(ctx.withSettings(memory)));
+    windows.add(sensitiveWhen(ctx, subpageRow(ctx, 'What comes back', 'And for which apps and windows', makeDetails),
         ['parts-off'], isPartOn('window-memory')));
+    // "More settings" in a window's menu asks for one app or rule.
+    ctx.withSettings(memory).watch(['request'], () => {
+        const [, name] = memory.get_string('request').match(/^show:(.*)$/s) ?? [];
+        if (name === undefined)
+            return;
+        memory.reset('request');
+        GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            ctx.window.visible_page_name = 'desktop';
+            if (!details?.get_mapped())
+                ctx.window.push_subpage(makeDetails());
+            details.showRule(name);
+            return GLib.SOURCE_REMOVE;
+        });
+    });
 
     const tweaks = group(result, 'GNOME');
     tweaks.add(partSwitch(ctx, part('desktop-tweaks')));

@@ -201,7 +201,7 @@ export function barMenu(view) {
         for (const {title, cmd} of entries(bar))
             addCommand(menu, bar, title, cmd);
         separator(menu);
-        menu.addAction(_('Show Desktop'), () => bar.actions.toggleDesktop());
+        menu.addAction(bar.actions.desktopShown ? _('Restore Windows') : _('Show Desktop'), () => bar.actions.toggleDesktop());
         lockItem(menu, bar);
         separator(menu);
         addCommand(menu, bar, _('Settings'), 'gnome-control-center');

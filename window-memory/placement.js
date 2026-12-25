@@ -61,3 +61,10 @@ export function targetRect(place, current, area, options, others = []) {
     const spread = options['restore-position'] && options['avoid-overlap'] && !(options['restore-maximized'] && place.mx);
     return spread ? stepAside(fitted, area, others) : fitted;
 }
+
+/** `rect` in the middle of `area`, or beside the windows that are there already. */
+export function centred(rect, area, others = []) {
+    const {w, h} = fitInto(rect, area);
+    const middle = {x: area.x + Math.round((area.width - w) / 2), y: area.y + Math.round((area.height - h) / 2), w, h};
+    return stepAside(middle, area, others);
+}

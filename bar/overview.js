@@ -6,7 +6,9 @@ import Meta from 'gi://Meta';
 import {InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Layout from 'resource:///org/gnome/shell/ui/layout.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {ControlsState} from 'resource:///org/gnome/shell/ui/overviewControls.js';
 import {Workspace} from 'resource:///org/gnome/shell/ui/workspace.js';
+import {WorkspacesDisplay, WorkspacesView} from 'resource:///org/gnome/shell/ui/workspacesView.js';
 
 import {giveBackStart, startOnDesktop} from '../shared/login.js';
 import {Scope} from '../shared/scope.js';
@@ -30,7 +32,98 @@ export class Overview {
         this._setClickToExit();
         this._isolate();
         this._setEscape();
-        scope.connect(Main.overview, 'hidden', () => (this._only = null));
+        this._makeRoom();
+        this._followScreen();
+        scope.connect(Main.overview, 'hidden', () => {
+            this._only = null;
+            this.showOn(null);
+        });
+        scope.connect(Main.layoutManager, 'monitors-changed', () => this.showOn(null));
+    }
+
+    // ---- the screen it opens on -------------------------------------------
+
+    /**
+     * The next overview opens on this bar's screen, until it is closed. null: on GNOME's main screen, as usual.
+     * With the overview open already it stays where it is.
+     */
+    showOn(view) {
+        if (view && Main.overview.visible)
+            return;
+        const main = Main.layoutManager.primaryIndex;
+        const index = view?.screen.index ?? main;
+        if (index === (this._screen ?? main))
+            return;
+        this._screen = index === main ? null : index;
+        const place = Main.overview._overview.get_constraints().find(c => c instanceof Layout.MonitorConstraint);
+        if (this._screen === null)
+            place?.set({primary: true});
+        else
+            place?.set({index});
+        this._controls._thumbnailsBox.setMonitorIndex(index);
+        this._controls.layout_manager._updateWorkAreaBox();
+        this.update();
+    }
+
+    /** The screen the overview is on, or comes up on. */
+    get screen() {
+        return this._screen ?? Main.layoutManager.primaryIndex;
+    }
+
+    // GNOME asks for the main screen wherever the overview is built. While it does, it gets the chosen one.
+    _asMain(fn) {
+        const {layoutManager} = Main;
+        const {primaryIndex, primaryMonitor} = layoutManager;
+        const monitor = layoutManager.monitors[this._screen ?? -1];
+        if (!monitor)
+            return fn();
+        layoutManager.primaryIndex = this._screen;
+        layoutManager.primaryMonitor = monitor;
+        try {
+            return fn();
+        } finally {
+            Object.assign(layoutManager, {primaryIndex, primaryMonitor});
+        }
+    }
+
+    _followScreen() {
+        const overview = this;
+        const wrap = original => function (...args) {
+            return overview._asMain(() => original.apply(this, args));
+        };
+        for (const [owner, name] of [
+            [WorkspacesDisplay, '_updateWorkspacesViews'], [WorkspacesDisplay, 'setPrimaryWorkspaceVisible'],
+            [WorkspacesView, '_getInitialBoxes'],
+        ])
+            this._inject.overrideMethod(owner.prototype, name, wrap);
+    }
+
+    // ---- room for a bar that hides ----------------------------------------
+
+    // Such a bar keeps no room free on the desktop, but it does show in the overview.
+    _makeRoom() {
+        const overview = this;
+        const {prototype} = this._controls.layout_manager.constructor;
+        const above = () => {
+            const view = overview.bar.views?.find(v => v.screen.index === overview.screen);
+            return view?.edge === 'TOP' && view.hiding?.enabled && view.geometry ? view.geometry.strip.height : 0;
+        };
+        this._inject.overrideMethod(prototype, '_updateWorkAreaBox', original => function () {
+            overview._asMain(() => original.call(this));
+            const room = above();
+            if (room)
+                this._workAreaBox.set_origin(this._workAreaBox.x1, this._workAreaBox.y1 + room);
+            this._actionbarRoom = room;
+        });
+        // The desktop itself, which the animation starts from, has no such room.
+        this._inject.overrideMethod(prototype, '_computeWorkspacesBoxForState', original => function (state, ...args) {
+            const box = original.call(this, state, ...args);
+            if (state === ControlsState.HIDDEN && this._actionbarRoom)
+                box.set_origin(box.x1, box.y1 - this._actionbarRoom);
+            return box;
+        });
+        const {layout_manager: layout} = this._controls;
+        this.scope.add(() => layout._updateWorkAreaBox());
     }
 
     // ---- the row of apps, and room for the bar ----------------------------
@@ -38,10 +131,11 @@ export class Overview {
     update() {
         this._showDash(this.options.get('stockgs-keep-dash'));
         // GNOME leaves room for a bar at the top by itself, but not for one at the bottom.
-        const view = this.bar.views.find(v => v.screen.index === Main.layoutManager.primaryIndex);
+        const view = this.bar.views.find(v => v.screen.index === this.screen);
         // As a style: GNOME sets an actor's margins from its style each time that changes.
         this._controls.style = view?.edge === 'BOTTOM'
             ? `${this._style ?? ''} margin-bottom: ${view.geometry.strip.height / view.scale}px;` : this._style;
+        this._controls.layout_manager._updateWorkAreaBox();
     }
 
     // GNOME's row of apps stays out of sight, and stands still while it does: it would otherwise build icons for
@@ -76,8 +170,8 @@ export class Overview {
 
     // ---- all windows of one app -------------------------------------------
 
-    /** Shows only `app`'s windows in the overview, spread out. */
-    spread(app, windows) {
+    /** Shows only `app`'s windows in the overview, spread out, on the screen of the bar that was clicked. */
+    spread(app, windows, view = null) {
         this._only = Main.overview.visible && this._only?.app === app ? null : {app, windows: new Set(windows)};
         if (!this._only) {
             Main.overview.hide();
@@ -87,11 +181,13 @@ export class Overview {
             Main.overview.connectObject('hidden', () => {
                 Main.overview.disconnectObject(this);
                 this._only = {app, windows: new Set(windows)};
+                this.showOn(view);
                 Main.overview.show();
             }, this);
             Main.overview.hide();
             return;
         }
+        this.showOn(view);
         Main.overview.show();
     }
 
@@ -100,6 +196,12 @@ export class Overview {
         this._inject.overrideMethod(Workspace.prototype, '_isOverviewWindow', original => function (window) {
             const {_only} = overview;
             return original.call(this, window) && (!_only || _only.windows.has(window));
+        });
+        // All of them together, also the ones from other workspaces.
+        this._inject.overrideMethod(Workspace.prototype, '_isMyWindow', original => function (window) {
+            if (!overview._only?.windows.has(window) || !this.metaWorkspace)
+                return original.call(this, window);
+            return this.metaWorkspace.active && window.get_monitor() === this.monitorIndex;
         });
         this.scope.add(() => Main.overview.disconnectObject(this));
     }
@@ -179,6 +281,7 @@ export class Overview {
     }
 
     destroy() {
+        this.showOn(null);
         this._inject.clear();
         if (this._click)
             Main.layoutManager.overviewGroup.remove_action(this._click);

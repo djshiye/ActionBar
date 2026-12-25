@@ -92,13 +92,13 @@ t.checks(async check => {
 
     // ---- PART B: Features missed by tests/desktop/checks/ ----
 
-    // 1. Ungrouped windows (group-apps=false) show visible window titles & live title updates
+    // 1. Ungrouped windows (show-window-titles) show visible window titles & live title updates
     await t.open('One', 'FirstDoc', 'SecondDoc');
-    t.set('group-apps', false);
+    t.set('show-window-titles', true);
     await t.wait(400);
     const oneBtns = global.actionBar.panels[0].buttons.filter(b => b.app.get_id() === 'org.test.One.desktop');
     const titleTexts = oneBtns.map(b => b._title?.visible ? b._title.text : null).sort();
-    check('group-apps=false shows one button per window with visible window titles',
+    check('show-window-titles shows one button per window with visible window titles',
         [oneBtns.length, titleTexts], [2, ['FirstDoc', 'SecondDoc']]);
 
     t.set('group-apps-use-launchers', true);
@@ -107,7 +107,7 @@ t.checks(async check => {
     check('group-apps-use-launchers=true keeps a launcher button plus 2 window buttons',
         [withLauncher.length, withLauncher.filter(b => b.launcher).length], [3, 1]);
     t.reset('group-apps-use-launchers');
-    t.reset('group-apps');
+    t.reset('show-window-titles');
     await t.wait(350);
 
     // 2. DesktopButton: click minimizes all windows, second click restores them

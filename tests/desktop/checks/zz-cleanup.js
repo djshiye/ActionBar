@@ -27,9 +27,11 @@ t.checks(async check => {
         corners: lm.hotCorners.map(c => c && [c._x, c._y, own(c, 'setBarrierSize', 'actionbar')]),
         ui: uiGroup.get_children().map(name).filter(n => n !== 'cursor' && !n.includes('notification')).sort(),
         tracked: lm._trackedActors.length, struts: lm._trackedActors.filter(x => x.affectsStruts).length,
-        patched: [own(panel, 'vfunc_allocate', '_updatePanel'), own(lm, '_updateBoxes', '_updatePanelBarrier'), own(Main.wm, 'addKeybinding')],
+        patched: [own(panel, 'vfunc_allocate', '_updatePanel'), own(lm, '_updateBoxes', '_updatePanelBarrier'), own(Main.wm, 'addKeybinding'),
+            own(Main.wm._windowMenuManager, 'showWindowMenuForWindow')],
+        quick: panel.statusArea.quickSettings.menu._grid.get_n_children(),
         functions: functions.map(([o, k]) => o[k] === originals.get(`${k}`)),
-        keys: Main.wm._allowedKeybindings['switch-to-application-1'], extra: Object.keys(Main.wm._allowedKeybindings).filter(k => k.startsWith('app-')).length,
+        keys: [Main.wm._allowedKeybindings['switch-to-application-1'], Main.wm._allowedKeybindings['restore-all-shortcut']], extra: Object.keys(Main.wm._allowedKeybindings).filter(k => k.startsWith('app-')).length,
         start: Object.fromEntries(global.settings.settings_schema.list_keys().filter(k => k.startsWith('start-')).map(k => [k, global.settings.get_user_value(k)?.print(true) ?? null])),
         globals: ['actionBar', 'dashToPanel'].filter(k => global[k]),
         actions: lm.overviewGroup.get_actions?.().length ?? null,
@@ -60,14 +62,18 @@ t.checks(async check => {
 
     const set = (k, v) => settings.set_value(k, new imports.gi.GLib.Variant(settings.settings_schema.get_key(k).get_value_type().dup_string(), v));
     const tried = {'panel-position': 'LEFT', 'intellihide': true, 'panel-side-margins': 40, 'panel-top-bottom-margins': 8, 'trans-use-custom-bg': true,
-        'overview-click-to-exit': true, 'hotkeys-overlay-combo': 'ALWAYS', 'stockgs-keep-dash': false, 'tray-padding': 12, 'group-apps': false};
+        'overview-click-to-exit': true, 'hotkeys-overlay-combo': 'ALWAYS', 'stockgs-keep-dash': false, 'tray-padding': 12, 'show-window-titles': true};
     await turn(true);
     for (const [k, v] of Object.entries(tried))
         set(k, v);
     await t.wait(700);
+    const memory = t.settingsOf('window-memory');
+    memory.set_boolean('show-in-quick-settings', true);
     await t.open('One', 'a');
     await t.closeAll();
     await same('after many changes');
+    memory.reset('show-in-quick-settings');
+    memory.reset('saved-states');
     for (const k of Object.keys(tried))
         settings.reset(k);
 

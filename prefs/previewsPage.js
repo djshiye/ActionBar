@@ -26,7 +26,7 @@ export function previewsPage(ctx) {
     behaviour.add(timing);
 
     const size = onlyWithPreviews(group(result, 'Size and background'));
-    size.add(spinRow(ctx, 'window-preview-size', 'Preview size', {subtitle: 'In pixels', step: 10}));
+    size.add(spinRow(ctx, 'window-preview-size', 'Preview size', {subtitle: 'Height in pixels; the width with the bar at the side', step: 10}));
     const shape = expanderRow('Shape and spacing');
     shape.add_row(switchRow(ctx, 'window-preview-fixed-x', 'Same width for all'));
     shape.add_row(switchRow(ctx, 'window-preview-fixed-y', 'Same height for all'));

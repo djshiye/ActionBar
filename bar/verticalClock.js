@@ -4,13 +4,25 @@ import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
-/** 'Dec 25  14:05' -> ['Dec', '25', '14', '05']: no more than a few letters on a line. */
-export function clockLines(text) {
-    return text.split(/[\s\u2002-\u200a:∶]+/u).filter(Boolean);
+import {clockLayouts} from './clockText.js';
+
+/** Writes `text` on `label` in as few lines as fit on a bar `room` stage pixels wide. */
+export function writeClock(label, text, room) {
+    const key = `${text}/${room}`;
+    if (label._written === key || !label.get_stage())
+        return;
+    label._written = key;
+    const layouts = clockLayouts(text).map(lines => lines.join('\n'));
+    for (const lines of layouts) {
+        label.text = lines;
+        if (label.get_preferred_width(-1)[1] <= room)
+            return;
+    }
 }
 
 export class VerticalClock {
-    constructor(statusArea) {
+    constructor(statusArea, view) {
+        this._view = view;
         const menu = statusArea.dateMenu;
         this._label = menu?._clockDisplay;
         this._boxes = [];
@@ -27,12 +39,16 @@ export class VerticalClock {
         });
         box.insert_child_above(this._own, this._label);
         this._label.hide();
-        this._id = this._label.connect('notify::text', () => this._update());
+        this._id = this._label.connect('notify::text', () => this.update());
+        this._own.connect('style-changed', () => {
+            this._own._written = null;
+            this.update();
+        });
         this._gone = this._label.connect('destroy', () => {
             this._label = null;
             this._own = null;
         });
-        this._update();
+        this.update();
     }
 
     _stand(box) {
@@ -45,8 +61,9 @@ export class VerticalClock {
         }
     }
 
-    _update() {
-        this._own.text = clockLines(this._label.text).join('\n');
+    update() {
+        if (this._own)
+            writeClock(this._own, this._label.text, this._view.clockRoom);
     }
 
     destroy() {

@@ -4,6 +4,7 @@
 import St from 'gi://St';
 import {InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {HotCorner} from 'resource:///org/gnome/shell/ui/layout.js';
+import {LookingGlass} from 'resource:///org/gnome/shell/ui/lookingGlass.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
@@ -12,6 +13,8 @@ import {Actions} from './actions.js';
 import {Apps} from './apps.js';
 import {Badges} from './badges.js';
 import {Published} from './compat.js';
+import {DesktopIcons} from './desktopIcons.js';
+import {FileDrag} from './fileDrag.js';
 import {Hotkeys} from './hotkeys.js';
 import {forgetIconColors} from './iconColor.js';
 import {Options} from './options.js';
@@ -49,11 +52,13 @@ export class Bar {
         this.openMenus = new Set();
         this._sides = new Map();
         this.apps = new Apps(this.options);
-        this.badges = new Badges(this.options);
+        this.badges = new Badges(this.options, this.apps);
         this.windows = new WindowWatch();
         this.actions = new Actions(this);
         this.previews = new Previews(this);
         this.overview = new Overview(this);
+        this.fileDrag = new FileDrag(this);
+        this.desktopIcons = new DesktopIcons(this.host.uuid);
         this._published = new Published();
         this._inject = new InjectionManager();
         this._changeGnome();
@@ -82,6 +87,8 @@ export class Bar {
         this._inject?.clear();
         this._takeDown();
         this._published?.destroy();
+        this.fileDrag?.destroy();
+        this.desktopIcons?.destroy();
         this.previews?.destroy();
         this.overview?.destroy();
         this.badges?.destroy();
@@ -153,6 +160,7 @@ export class Bar {
     /** A bar moved to another edge or changed its size. */
     placed() {
         this.overview?.update();
+        this.desktopIcons?.update(this.views);
         for (const view of this.views) {
             for (const mirror of Object.values(view.mirrors ?? {}))
                 mirror.fit();
@@ -169,8 +177,10 @@ export class Bar {
         this._published.set(this.views);
     }
 
-    taskbarChanged() {
+    taskbarChanged(taskbar) {
         this.hotkeys?.refresh();
+        if (this.previews?.button?.taskbar === taskbar)
+            this.previews.refill();
     }
 
     viewOf(actor) {
@@ -195,6 +205,19 @@ export class Bar {
         inject.overrideMethod(layout, '_updateBoxes', original => function (...args) {
             original.apply(this, args);
             main()?.replace();
+        });
+        // GNOME's debugging window drops down from its bar, wherever that is.
+        inject.overrideMethod(LookingGlass.prototype, '_resize', original => function (...args) {
+            original.apply(this, args);
+            const view = main();
+            if (!view)
+                return;
+            const wrong = this._targetY - Main.layoutManager.primaryMonitor.y -
+                (view.edge === 'TOP' ? view.panelBox.height : 0);
+            this._hiddenY -= wrong;
+            this._targetY -= wrong;
+            this.y -= wrong;
+            this._objInspector.y -= wrong;
         });
         // GNOME keeps the pointer from slipping to the next screen beside its bar. Only at the top does that help.
         inject.overrideMethod(layout, '_updatePanelBarrier', original => function (...args) {

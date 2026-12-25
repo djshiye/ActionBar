@@ -61,9 +61,36 @@ same('nothing was written for that', rules(), {});
 
 const forget = find(app('two'), Gtk.Button, w => w.label === 'Forget');
 forget.emit('clicked');
-same('forget one app’s places', [places(), forget.get_ancestor(Adw.ActionRow).sensitive], [['one'], false]);
+same('forget one app’s places', [places(), forget.sensitive], [['one'], false]);
 settings.set_string('saved-states', JSON.stringify({one: [place], three: [place]}));
 same('an app that is new shows up', !!app('three'), true);
 find(page, Gtk.Button, w => w.label === 'Forget all places').emit('clicked');
 same('forget all places', places(), []);
+
+// Only the apps that are chosen.
+settings.set_boolean('only-rules', true);
+same('then the others are left alone', [takesPart.active, app('one').subtitle], [false, 'Left alone']);
+takesPart.active = true;
+same('until they are chosen', rules(), {one: {enabled: true}});
+takesPart.active = false;
+same('and not any more', rules(), {one: {enabled: false}});
+settings.reset('only-rules');
+settings.reset('per-app-rules');
+
+// Rules of a person's own.
+settings.set_string('per-app-rules', JSON.stringify({'title:Inbox': {}, 'title-pattern:^Dev': {enabled: false}}));
+settings.set_string('saved-states', JSON.stringify({'title:Inbox': [place], 'title:Without a rule': [place]}));
+same('a rule by title', app('Inbox')?.subtitle, 'Windows with this title');
+same('and by pattern', app('^Dev')?.subtitle, 'Windows whose title fits this search pattern · Left alone');
+same('a title without a rule isn’t shown', !!app('Without a rule'), false);
+const minimised = find(app('Inbox'), Adw.ComboRow, w => w.title === 'Minimised');
+minimised.selected = 1;
+minimised.selected = 0;
+same('it stays without settings of its own', rules()['title:Inbox'], {});
+find(app('Inbox'), Gtk.Button, w => w.label === 'Save now').emit('clicked');
+same('save now asks the extension', settings.get_string('request'), 'save:title:Inbox');
+settings.set_string('request', 'done:1');
+same('and takes the answer', settings.get_string('request'), '');
+find(app('Inbox'), Gtk.Button, w => w.label === 'Remove').emit('clicked');
+same('removed, with its places', [!!app('Inbox'), Object.keys(rules()), places()], [false, ['title-pattern:^Dev'], ['title:Without a rule']]);
 System.exit(failed ? 1 : 0);

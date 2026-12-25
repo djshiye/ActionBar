@@ -95,7 +95,9 @@ export const MarksArea = GObject.registerClass(class ActionBarMarks extends St.D
         const edge = o.get('dot-position');
         const vertical = isVertical(edge);
         const size = o.get('dot-size') * s;
-        const length = vertical ? height : width;
+        // Under a title, small marks stay with the icon they belong to; a line runs along the whole button.
+        const short = !vertical && this.iconLength && this.iconLength < width ? this.iconLength : 0;
+        const mirrored = short && this.get_text_direction() === Clutter.TextDirection.RTL;
         const focus = this._focus.value;
         const on = o.get('dot-style-focused'), off = o.get('dot-style-unfocused');
         const {focused, other} = this._colors();
@@ -103,10 +105,13 @@ export const MarksArea = GObject.registerClass(class ActionBarMarks extends St.D
         const paint = (style, alpha, color) => {
             if (alpha <= 0)
                 return;
-            const inset = touchesEdge(style) ? 0 : s;
+            const line = touchesEdge(style);
+            const inset = line ? 0 : s;
+            const length = vertical ? height : !line && short || width;
+            const from = mirrored && !line ? width - length : 0;
             for (const m of marks(style, {length, size, windows: this._windows, focus})) {
                 const [x, y] = {
-                    TOP: [m.at, inset], BOTTOM: [m.at, height - m.thick - inset],
+                    TOP: [from + m.at, inset], BOTTOM: [from + m.at, height - m.thick - inset],
                     LEFT: [inset, m.at], RIGHT: [width - m.thick - inset, m.at],
                 }[edge];
                 cr.setSourceRGBA(color.r * m.shade / 255, color.g * m.shade / 255, color.b * m.shade / 255, color.a * alpha);

@@ -6,8 +6,10 @@ import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {Scope} from '../shared/scope.js';
+import {gnomeSettings} from '../shared/settings.js';
 import {closeWindows} from './actions.js';
 import * as Color from './color.js';
 import {allocateWithGuests} from './guests.js';
@@ -15,9 +17,11 @@ import {contains, isVertical, placePopup} from './layout.js';
 import {Peek} from './peek.js';
 import {fitPreview} from './previewSize.js';
 import {stepOf} from './scroll.js';
+import {fontSize, oneLine} from './text.js';
 
 const GAP = 8, SLIDE = 10;
 const TOOLTIP_MS = 350;
+const LEAVE_MS = 180;
 const SWITCH_MS = 60;       // with the pop-up open, the next app's windows come up at once
 
 const animated = () => St.Settings.get().enable_animations;
@@ -40,6 +44,9 @@ const Preview = GObject.registerClass(class ActionBarPreview extends St.Button {
         this._picture = new St.Widget({style_class: 'actionbar-preview-picture', clip_to_allocation: false});
         this._holder = new St.Widget({clip_to_allocation: true});
         this._picture.add_child(this._holder);
+        // A fine line around the picture: a dark window doesn't melt into a dark pop-up.
+        this._edge = new St.Widget({style_class: 'actionbar-preview-edge', reactive: false});
+        this._picture.add_child(this._edge);
         this._box.add_child(this._picture);
         this._header = this._makeHeader(o);
         if (o.get('window-preview-title-position') === 'BOTTOM')
@@ -60,29 +67,30 @@ const Preview = GObject.registerClass(class ActionBarPreview extends St.Button {
         const right = new Clutter.ClickGesture({required_button: Clutter.BUTTON_SECONDARY, recognize_on_press: true});
         right.connect('recognize', () => {
             const {x, y} = right.get_coords_abs();
-            Main.wm._windowMenuManager.showWindowMenuForWindow(window, 0, {x, y, width: 0, height: 0});
+            popup.owner.windowMenu(this, x, y);
         });
         this.add_action(right);
         window.connectObject(
-            'notify::title', () => (this._title.text = window.title ?? ''),
+            'notify::title', () => (this._title.text = oneLine(window.title)),
+            'workspace-changed', () => popup.owner.showWorkspaces(),
             'size-changed', () => popup.owner.relayout(),
             'unmanaged', () => popup.owner.windowGone(this), this);
         this._setClone();
     }
 
     _makeHeader(o) {
-        const header = new St.BoxLayout({style_class: 'actionbar-preview-header', x_expand: true});
+        const header = new St.BoxLayout({style_class: 'actionbar-preview-header'});
         const size = o.get('window-preview-use-custom-icon-size') ? o.get('window-preview-custom-icon-size') : 16;
         const icon = this.app.create_icon_texture(size);
         icon.y_align = Clutter.ActorAlign.CENTER;
         this._title = new St.Label({
-            style_class: 'actionbar-preview-title', text: this.window.title ?? '',
+            style_class: 'actionbar-preview-title', text: oneLine(this.window.title),
             x_expand: true, y_align: Clutter.ActorAlign.CENTER,
         });
         this._title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         const css = [];
         if (o.get('window-preview-manual-styling') || o.settings.get_user_value('window-preview-title-font-size') !== null)
-            css.push(`font-size: ${o.get('window-preview-title-font-size')}px`);
+            css.push(fontSize(o.get('window-preview-title-font-size')));
         const weight = o.get('window-preview-title-font-weight');
         if (weight !== 'inherit')
             css.push(`font-weight: ${weight}`);
@@ -95,13 +103,53 @@ const Preview = GObject.registerClass(class ActionBarPreview extends St.Button {
             y_align: Clutter.ActorAlign.CENTER, child: new St.Icon({icon_name: 'window-close-symbolic'}),
         });
         this._close.connect('clicked', () => closeWindows([this.window]));
+        this._close.visible = this.window.can_close();
+        this._workspace = new St.Label({
+            style_class: 'actionbar-preview-workspace', visible: false, y_align: Clutter.ActorAlign.CENTER,
+        });
         const title = o.get('window-preview-show-title');
         icon.visible = title;
         this._title.opacity = title ? 255 : 0;
         header.add_child(icon);
+        header.add_child(this._workspace);
         header.add_child(this._title);
-        header.add_child(this._close);
+        // On the side where windows have theirs.
+        const [start] = (gnomeSettings('org.gnome.desktop.wm.preferences')?.get_string('button-layout') ?? '').split(':');
+        header.insert_child_at_index(this._close, start.split(',').includes('close') ? 0 : -1);
         return header;
+    }
+
+    /** The number of the window's workspace, where that tells it from the others. */
+    showWorkspace(on) {
+        const workspace = on && !this.window.is_on_all_workspaces() ? this.window.get_workspace() : null;
+        this._workspace.visible = Boolean(workspace);
+        if (workspace)
+            this._workspace.text = String(workspace.index() + 1);
+    }
+
+    /** The window is closed: the picture folds up, then `done`. */
+    leave(done) {
+        this.leaving = true;
+        this.reactive = false;
+        this.window.disconnectObject(this);
+        this._clone?.destroy();
+        this._clone = null;
+        if (!animated() || !this.mapped) {
+            this.destroy();
+            done();
+            return;
+        }
+        const vertical = isVertical(this.popup.owner.view?.edge);
+        this.set_size(...this.get_size());
+        this.clip_to_allocation = true;
+        this.connect(vertical ? 'notify::height' : 'notify::width', () => this.popup.owner.relayout());
+        this.ease({
+            opacity: 0, [vertical ? 'height' : 'width']: 0, duration: LEAVE_MS, mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
+            onComplete: () => {
+                this.destroy();
+                done();
+            },
+        });
     }
 
     _setClone() {
@@ -119,13 +167,15 @@ const Preview = GObject.registerClass(class ActionBarPreview extends St.Button {
         const s = St.ThemeContext.get_for_stage(global.stage).scale_factor;
         const frame = this.window.get_frame_rect(), buffer = this.window.get_buffer_rect();
         const fit = fitPreview(frame, {
-            size: o.get('window-preview-size') * s,
+            size: o.get('window-preview-size') * s, vertical: isVertical(this.popup.owner.view?.edge),
             ratio: [o.get('window-preview-aspect-ratio-x'), o.get('window-preview-aspect-ratio-y')],
             fixedX: o.get('window-preview-fixed-x'), fixedY: o.get('window-preview-fixed-y'),
         });
         this._picture.set_size(fit.width, fit.height);
         this._holder.set_position(fit.x, fit.y);
         this._holder.set_size(fit.pictureWidth, fit.pictureHeight);
+        this._edge.set_position(fit.x - s, fit.y - s);
+        this._edge.set_size(fit.pictureWidth + 2 * s, fit.pictureHeight + 2 * s);
         this._clone?.set_position((buffer.x - frame.x) * fit.scale, (buffer.y - frame.y) * fit.scale);
         this._clone?.set_size(buffer.width * fit.scale, buffer.height * fit.scale);
         this._header.width = fit.width;
@@ -152,7 +202,9 @@ const Popup = GObject.registerClass(class ActionBarPreviews extends St.Widget {
             y_expand: true,
         });
         this.list = new St.BoxLayout({style_class: 'actionbar-preview-list'});
-        this.scroll = new St.ScrollView({child: this.list, enable_mouse_scrolling: false, overlay_scrollbars: true});
+        this.scroll = new St.ScrollView({
+            style_class: 'actionbar-preview-scroll', child: this.list, enable_mouse_scrolling: false, overlay_scrollbars: true,
+        });
         this.menu.add_child(this.scroll);
         this.add_child(this.menu);
         this.connect('scroll-event', (_a, event) => {
@@ -242,7 +294,7 @@ export class Previews {
                 this._open = this.scope.timeout(TOOLTIP_MS, () => {
                     this._open = 0;
                     if (button.hover)
-                        this._showTooltip(button);
+                        this.showTooltip(button);
                 });
             }
         }
@@ -252,13 +304,80 @@ export class Previews {
         if (!this.button)
             return;
         this._leave = this.scope.cancel(this._leave);
-        if (this.popup.hover || this._resting === this.button)
+        if (this._held)
             return;
         this._leave = this.scope.timeout(this.options.get('leave-timeout'), () => {
             this._leave = 0;
-            if (!this.popup.hover && this._resting !== this.button)
+            if (!this._held)
                 this.close();
         });
+    }
+
+    /** Something keeps the pictures open: the pointer, a window's menu, a file being dragged, the number keys. */
+    get _held() {
+        return this.popup.hover || this._resting === this.button || this._windowMenu ||
+            this.bar.fileDrag?.active || this.highlighted;
+    }
+
+    // ---- a window's own menu ----------------------------------------------
+
+    /** GNOME's window menu; the pictures stay while it is open. */
+    windowMenu(preview, x, y) {
+        const {window} = preview;
+        const manager = Main.wm._windowMenuManager;
+        this.peek.end();
+        manager.showWindowMenuForWindow(window, 0, {x, y, width: 0, height: 0});
+        const menu = manager._manager.activeMenu;
+        if (!menu)
+            return;
+        const here = global.workspace_manager.get_active_workspace();
+        if (!window.located_on_workspace(here)) {
+            const item = new PopupMenu.PopupMenuItem(_('Move to Current Workspace'));
+            item.connect('activate', () => window.change_workspace(global.workspace_manager.get_active_workspace()));
+            menu.addMenuItem(item, 0);
+            menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem(), 1);
+        }
+        this._windowMenu = menu;
+        menu.connect('open-state-changed', (_m, open) => {
+            if (open || this._windowMenu !== menu)
+                return;
+            this._windowMenu = null;
+            this._leaveOrStay();
+        });
+    }
+
+    /** Numbers on the pictures when an app's windows are on several workspaces. */
+    showWorkspaces() {
+        const {_previews: all} = this;
+        const places = new Set(all.filter(p => !p.window.is_on_all_workspaces()).map(p => p.window.get_workspace()));
+        for (const p of all)
+            p.showWorkspace(places.size > 1);
+    }
+
+    get _previews() {
+        return this.popup.list.get_children().filter(p => !p.leaving);
+    }
+
+    /** Marks one window's picture, for the number keys. null: none. */
+    highlight(window) {
+        this.highlighted = window;
+        for (const p of this._previews) {
+            p[p.window === window ? 'add_style_pseudo_class' : 'remove_style_pseudo_class']('chosen');
+            if (p.window === window)
+                this._reveal(p);
+        }
+    }
+
+    // A picture outside the pop-up's window comes into view.
+    _reveal(preview) {
+        const {scroll} = this.popup;
+        const vertical = isVertical(this.view.edge);
+        const a = vertical ? scroll.vadjustment : scroll.hadjustment;
+        const box = preview.get_allocation_box();
+        const [from, to] = vertical ? [box.y1, box.y2] : [box.x1, box.x2];
+        const target = from < a.value ? from : to > a.value + a.page_size ? to - a.page_size : a.value;
+        if (target !== a.value)
+            a.ease(target, {duration: 200, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
     }
 
     /** A click on a button: its pictures go away and stay away until the pointer comes back. */
@@ -306,6 +425,7 @@ export class Previews {
         list.orientation = isVertical(this.view.edge) ? Clutter.Orientation.VERTICAL : Clutter.Orientation.HORIZONTAL;
         for (const window of this.button.windows)
             list.add_child(new Preview(this.popup, window, this.button.app));
+        this.showWorkspaces();
         const o = this.options;
         const opacity = o.get('preview-use-custom-opacity') ? o.get('preview-custom-opacity') / 100 : null;
         const base = opacity === null ? null : Color.parse(o.get('trans-use-custom-bg') ? o.get('trans-bg-color') : '#18191d');
@@ -317,7 +437,7 @@ export class Previews {
         if (!this.button)
             return;
         const now = this.button.leaving ? [] : this.button.windows;
-        const shown = this.popup.list.get_children().map(p => p.window);
+        const shown = this._previews.map(p => p.window);
         if (now.length === shown.length && now.every((w, i) => shown[i] === w))
             return;
         if (!now.length) {
@@ -330,19 +450,21 @@ export class Previews {
 
     windowGone(preview) {
         this.peek.end(true);
-        const left = this.popup.list.get_children().filter(p => p !== preview);
-        preview.destroy();
-        if (left.length)
-            this.relayout();
-        else
+        if (this._previews.length < 2) {
             this.close();
+            return;
+        }
+        preview.leave(() => {
+            this.showWorkspaces();
+            this.relayout();
+        });
     }
 
     _relayout(from = null) {
         const {view, popup, button} = this;
         if (!view || !button.get_stage())
             return;
-        for (const p of popup.list.get_children())
+        for (const p of this._previews)
             p.resize();
         const s = view.scale;
         const vertical = isVertical(view.edge);
@@ -354,6 +476,8 @@ export class Previews {
         popup.scroll.set_policy(
             !vertical && over(natural.width, room.width) ? St.PolicyType.EXTERNAL : St.PolicyType.NEVER,
             vertical && over(natural.height, room.height) ? St.PolicyType.EXTERNAL : St.PolicyType.NEVER);
+        const overflows = vertical ? over(natural.height, room.height) : over(natural.width, room.width);
+        popup.scroll[overflows ? 'add_style_class_name' : 'remove_style_class_name']('overflows');
         const width = Math.min(natural.width, room.width), height = Math.min(natural.height, room.height);
         const r = button.iconRect;
         const place = placePopup(view.edge, view.rect, r, width, height, area, GAP * s);
@@ -388,6 +512,8 @@ export class Previews {
         this._leave = this.scope.cancel(this._leave);
         this._hideTooltip();
         this.peek.end(now);
+        this.highlighted = null;
+        this._windowMenu = null;
         if (!this.button)
             return;
         const {view, popup} = this;
@@ -433,10 +559,31 @@ export class Previews {
 
     // ---- the name tag -----------------------------------------------------
 
-    _showTooltip(button) {
+    /** For a button of the bar that isn't an app: its name after a moment. */
+    hoverTooltip(button, text) {
+        this._open = this.scope.cancel(this._open);
+        this.hideTooltip(button);
+        if (!button.hover || !this.options.get('show-tooltip') || Main.overview.visible)
+            return;
+        this._awaited = button;
+        this._open = this.scope.timeout(TOOLTIP_MS, () => {
+            this._open = 0;
+            if (button.hover && button.mapped)
+                this.showTooltip(button, text);
+        });
+    }
+
+    hideTooltip(button) {
+        if (this._tagged === button)
+            this._hideTooltip();
+        if (this._awaited === button)
+            this._open = this.scope.cancel(this._open);
+    }
+
+    showTooltip(button, text = oneLine(button.window?.title) || button.app.get_name()) {
         this._hideTooltip();
         const {view} = button;
-        const tag = new St.Label({style_class: 'dash-label actionbar-tooltip', text: button.window?.title ?? button.app.get_name(), opacity: 0});
+        const tag = new St.Label({style_class: 'dash-label actionbar-tooltip', text, opacity: 0});
         Main.layoutManager.addChrome(tag);
         const [, width] = tag.get_preferred_width(-1), [, height] = tag.get_preferred_height(-1);
         const at = placePopup(view.edge, view.rect, button.iconRect, width, height, view.monitor, GAP * view.scale);
