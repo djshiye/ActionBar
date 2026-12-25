@@ -42,8 +42,8 @@ function edgeIcon(edge) {
 function screenReset(ctx, row, title, whats) {
     const button = resetButton(title, () => whats.forEach(w => resetValue(ctx, w)));
     addReset(row, button);
-    return () => {
-        button.visible = whats.some(w => valueChanged(ctx, w));
+    return (isHere = true) => {
+        button.visible = isHere && whats.some(w => valueChanged(ctx, w));
     };
 }
 
@@ -112,6 +112,7 @@ function placeGroup(ctx, barPage) {
     const length = sliderRow({title: 'Length', subtitle: 'Of the screen edge', min: 20, max: 100, step: 5, unit: ' %'},
         value => writeValue(ctx, 'length', value));
     where.add(length.row);
+    const lengthReset = screenReset(ctx, length.row, 'Length', ['length']);
     let showing = false;
     fit.connect('notify::active', () => {
         if (!showing)
@@ -127,7 +128,9 @@ function placeGroup(ctx, barPage) {
         showing = true;
         fit.active = percent === -1;
         showing = false;
-        fitReset();
+        // One setting, so its reset button is on the row that changed it.
+        fitReset(percent === -1);
+        lengthReset(percent !== -1);
         length.set(percent === -1 ? 100 : percent);
         length.row.visible = percent !== -1;
         const vertical = ['LEFT', 'RIGHT'].includes(readValue(ctx, 'edge'));
