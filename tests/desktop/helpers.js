@@ -7,6 +7,7 @@
     const keyboard = seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
     const wait = ms => new Promise(r => setTimeout(r, ms));
     const now = () => GLib.get_monotonic_time();
+    const settings = {};
     globalThis.t = {
         wait,
         get bar() {
@@ -24,7 +25,7 @@
             return Main.extensionManager.lookup('actionbar@djshiye.github.io').stateObj;
         },
         /** The settings of another part: 'window-memory' or 'desktop-tweaks'. */
-        settingsOf: part => t.extension.getSettings(`org.gnome.shell.extensions.actionbar.${part}`),
+        settingsOf: part => (settings[part] ??= t.extension.getSettings(`org.gnome.shell.extensions.actionbar.${part}`)),
         /** Runs a program in the session and waits for it. */
         run: (...args) => new Promise(r => imports.gi.Gio.Subprocess.new(args, 0).wait_async(null, r)),
         async move(x, y) {

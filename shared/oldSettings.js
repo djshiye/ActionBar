@@ -3,6 +3,8 @@
 // Never writes there.
 import Gio from 'gi://Gio';
 
+import {keptSettings} from './settings.js';
+
 /** The old settings, through ActionBar's own schema for them: schemas/….old-<name>.gschema.xml. */
 export function oldSettings(name) {
     const folder = Gio.File.new_for_uri(import.meta.url).get_parent().get_parent().get_child('schemas');
@@ -10,7 +12,7 @@ export function oldSettings(name) {
     const schema = source.lookup(`org.gnome.shell.extensions.actionbar.old-${name}`, false);
     if (!schema)
         throw new Error(`the schema for the old settings of ${name} is missing`);
-    return new Gio.Settings({settings_schema: schema});
+    return keptSettings(schema.get_id(), () => new Gio.Settings({settings_schema: schema}));
 }
 
 /** A text that has to hold a JSON list or object still does. */

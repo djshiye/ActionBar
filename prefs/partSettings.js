@@ -3,6 +3,8 @@
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
 
+import {keptSettings} from '../shared/settings.js';
+
 /** The part's settings, or null when its schema isn't installed. */
 export function partSettings(ctx, part) {
     const id = `${ctx.metadata['settings-schema']}.${part}`;
@@ -12,7 +14,7 @@ export function partSettings(ctx, part) {
         if (own.get_child('gschemas.compiled').query_exists(null))
             source = Gio.SettingsSchemaSource.new_from_directory(own.get_path(), source, false);
         const schema = source.lookup(id, true);
-        return schema ? new Gio.Settings({settings_schema: schema}) : null;
+        return schema && keptSettings(id, () => new Gio.Settings({settings_schema: schema}));
     } catch (e) {
         console.warn(`ActionBar: the settings of ${part} could not be read: ${e.message}`);
         return null;

@@ -20,6 +20,7 @@ import {ExtensionState} from 'resource:///org/gnome/shell/misc/extensionUtils.js
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {conflictOf} from './shared/conflicts.js';
+import {keptSettings} from './shared/settings.js';
 
 const PARTS = [
     {id: 'bar', name: 'Bar', schema: ''},
@@ -44,7 +45,7 @@ for (const part of PARTS) {
 
 export default class ActionBar extends Extension {
     enable() {
-        this._settings = this.getSettings();
+        this._settings = this._settingsOf({schema: ''});
         this._running = new Map();
         this._host = {
             runs: id => this._running?.has(id) ?? false,
@@ -76,7 +77,8 @@ export default class ActionBar extends Extension {
     }
 
     _settingsOf(part) {
-        return part.schema ? this.getSettings(`${this.metadata['settings-schema']}${part.schema}`) : this._settings;
+        const id = `${this.metadata['settings-schema']}${part.schema}`;
+        return keptSettings(id, () => this.getSettings(id));
     }
 
     // Once per part, ever: the settings of the extension it replaces.
@@ -107,6 +109,7 @@ export default class ActionBar extends Extension {
             if (part.Class && !off.includes(part.id) && !conflict)
                 wanted.add(part.id);
         }
+        const hadBar = this._running.has('bar');
         const isChanging = id => wanted.has(id) !== this._running.has(id);
         for (const part of [...PARTS].reverse()) {
             if (!wanted.has(part.id) || (part.after && isChanging(part.after)))
@@ -114,6 +117,11 @@ export default class ActionBar extends Extension {
         }
         for (const part of PARTS.filter(p => wanted.has(p.id)))
             this._start(part);
+        // Extensions with something on the bar look for it when an extension went on or off. GNOME tells them,
+        // except when only the bar did.
+        const self = Main.extensionManager.lookup(this.uuid);
+        if (self?.state === ExtensionState.ACTIVE && hadBar !== this._running.has('bar'))
+            Main.extensionManager.emit('extension-state-changed', self);
         // The settings window says which part waits for which extension.
         if (this._settings.get_strv('parts-waiting').join() !== waiting.join())
             this._settings.set_strv('parts-waiting', waiting);

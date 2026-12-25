@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // What every page of the settings window shares: the settings, the window, the screens and
 // which screen is being set up. It lets go of its signals when the window closes.
+import {keptSettings} from '../shared/settings.js';
 
 export class Context {
     constructor(preferences, window) {
-        this.settings = preferences.getSettings();
+        this.settings = keptSettings(preferences.metadata['settings-schema'], () => preferences.getSettings());
         this.metadata = preferences.metadata;
         this.dir = preferences.dir;
         this.window = window;

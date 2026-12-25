@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Super+1...0 open the apps on the taskbar, with their numbers on the icons while you do.
 import Clutter from 'gi://Clutter';
-import Gio from 'gi://Gio';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {Scope} from '../shared/scope.js';
+import {gnomeSettings} from '../shared/settings.js';
 
 const COUNT = 10;
 const MODES = Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW;
@@ -42,7 +42,7 @@ export class Hotkeys {
         if (on === (this._gnomeKeys ?? true))
             return;
         this._gnomeKeys = on;
-        const settings = on ? new Gio.Settings({schema_id: GNOME_KEYS}) : null;
+        const settings = on ? gnomeSettings(GNOME_KEYS) : null;
         for (const [name, handler] of [['switch-to-application', '_switchToApplication'],
             ['open-new-window-application', '_openNewApplicationWindow']]) {
             for (let i = 1; i <= 9; i++) {

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The menus: right-click on an app, on the bar, and on the Show Apps button.
 import Clutter from 'gi://Clutter';
-import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -11,6 +10,7 @@ import * as Util from 'resource:///org/gnome/shell/misc/util.js';
 import {ngettext} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {parseMenuEntries} from '../shared/model.js';
+import {gnomeSettings} from '../shared/settings.js';
 import {closeWindows} from './actions.js';
 
 const SIDES = {TOP: St.Side.TOP, BOTTOM: St.Side.BOTTOM, LEFT: St.Side.LEFT, RIGHT: St.Side.RIGHT};
@@ -121,11 +121,7 @@ const TERMINALS = ['org.gnome.Ptyxis', 'org.gnome.Console', 'org.gnome.Terminal'
 
 function openTerminal(bar) {
     const app = TERMINALS.map(id => bar.apps.lookup(`${id}.desktop`)).find(Boolean);
-    let command = '';
-    try {
-        const schema = Gio.SettingsSchemaSource.get_default().lookup('org.gnome.desktop.default-applications.terminal', true);
-        command = schema ? new Gio.Settings({settings_schema: schema}).get_string('exec') : '';
-    } catch {}
+    const command = gnomeSettings('org.gnome.desktop.default-applications.terminal')?.get_string('exec');
     if (command && GLib.find_program_in_path(command.split(' ')[0]))
         run(command);
     else
