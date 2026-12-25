@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// ActionBar: the entry point GNOME Shell loads.
+//
+// ActionBar is made of parts that don't know each other. Each one is loaded, turned on and
+// turned off on its own, inside its own try/catch: a fault in one never takes another down.
+//
+//   part            folder            class           does
+//   bar             bar/              Bar             the panel, taskbar and window previews
+//   desktop-tweaks  desktop-tweaks/   DesktopTweaks   shows, hides and moves parts of GNOME
+//   window-memory   window-memory/    WindowMemory    puts windows back where they were
+//
+// The contract: index.js exports the class. `new Part(settings, extension)`, then enable() and
+// disable(), which must leave GNOME exactly as it was, and may be called again and again
+// (GNOME turns extensions off for the lock screen). importSettings.js, if there, exports
+// importSettings(settings), which brings over the settings of the extension the part replaces.
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {ExtensionState} from 'resource:///org/gnome/shell/misc/extensionUtils.js';
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+
+import {conflictOf} from './shared/conflicts.js';
+
+const PARTS = [
+    {id: 'bar', name: 'Bar', schema: ''},
+    {id: 'desktop-tweaks', name: 'DesktopTweaks', schema: '.desktop-tweaks'},
+    {id: 'window-memory', name: 'WindowMemory', schema: '.window-memory'},
+];
+
+async function load(id, file, name) {
+    try {
+        return (await import(`./${id}/${file}.js`))[name] ?? null;
+    } catch (e) {
+        console.error(`ActionBar: ${id}/${file}.js could not be loaded: ${e}\n${e?.stack ?? ''}`);
+        return null;
+    }
+}
+
+for (const part of PARTS) {
+    part.Class = await load(part.id, 'index', part.name);
+    part.importSettings = part.Class ? await load(part.id, 'importSettings', 'importSettings') : null;
+}
+
+export default class ActionBar extends Extension {
+    enable() {
+        this._settings = this.getSettings();
+        this._running = new Map();
+        for (const part of PARTS)
+            this._import(part);
+        this._sync();
+        this._settings.connectObject('changed::parts-off', () => this._sync(), this);
+        // The extensions ActionBar stands in for: never two of them at the same job.
+        global.settings.connectObject(
+            'changed::enabled-extensions', () => this._sync(),
+            'changed::disabled-extensions', () => this._sync(), this);
+        Main.extensionManager.connectObject('extension-state-changed', (_m, ext) => {
+            if (PARTS.some(p => conflictOf(p.id, [ext.uuid])))
+                this._sync();
+        }, this);
+    }
+
+    disable() {
+        Main.extensionManager.disconnectObject(this);
+        global.settings.disconnectObject(this);
+        this._settings.disconnectObject(this);
+        for (const part of [...PARTS].reverse())
+            this._stop(part);
+        this._running = null;
+        this._settings = null;
+    }
+
+    _settingsOf(part) {
+        return part.schema ? this.getSettings(`${this.metadata['settings-schema']}${part.schema}`) : this._settings;
+    }
+
+    // Once per part, ever: the settings of the extension it replaces.
+    _import(part) {
+        const done = this._settings.get_strv('imported');
+        if (!part.importSettings || done.includes(part.id))
+            return;
+        try {
+            part.importSettings(this._settingsOf(part));
+        } catch (e) {
+            console.error(`ActionBar: the old settings for ${part.id} could not be brought over: ${e}\n${e?.stack ?? ''}`);
+        }
+        this._settings.set_strv('imported', [...done, part.id]);
+    }
+
+    _sync() {
+        const off = this._settings.get_strv('parts-off');
+        const others = this._activeExtensions();
+        const waiting = [];
+        for (const part of PARTS) {
+            const conflict = conflictOf(part.id, others);
+            if (conflict)
+                waiting.push(`${part.id}=${conflict}`);
+            if (part.Class && !off.includes(part.id) && !conflict)
+                this._start(part);
+            else
+                this._stop(part);
+        }
+        // The settings window says which part waits for which extension.
+        if (this._settings.get_strv('parts-waiting').join() !== waiting.join())
+            this._settings.set_strv('parts-waiting', waiting);
+    }
+
+    // Extensions that are on, that GNOME is about to turn on, or that are not quite off yet.
+    _activeExtensions() {
+        const disabled = global.settings.get_strv('disabled-extensions');
+        const enabled = global.settings.get_boolean('disable-user-extensions')
+            ? [] : global.settings.get_strv('enabled-extensions');
+        const RUNNING = [ExtensionState.ACTIVE, ExtensionState.ACTIVATING, ExtensionState.DEACTIVATING];
+        return Main.extensionManager.getUuids().filter(uuid =>
+            RUNNING.includes(Main.extensionManager.lookup(uuid)?.state) ||
+            (enabled.includes(uuid) && !disabled.includes(uuid)));
+    }
+
+    _start(part) {
+        if (this._running.has(part.id))
+            return;
+        try {
+            const running = new part.Class(this._settingsOf(part), this);
+            this._running.set(part.id, running);
+            running.enable();
+        } catch (e) {
+            console.error(`ActionBar: ${part.id} could not start: ${e}\n${e?.stack ?? ''}`);
+            this._stop(part);
+        }
+    }
+
+    _stop(part) {
+        const running = this._running.get(part.id);
+        if (!running)
+            return;
+        this._running.delete(part.id);
+        try {
+            running.disable();
+        } catch (e) {
+            console.error(`ActionBar: ${part.id} did not stop cleanly: ${e}\n${e?.stack ?? ''}`);
+        }
+    }
+}

@@ -1,0 +1,19 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Puts the extension together, ready to copy into GNOME's extensions folder.
+#   tools/build.sh [folder]     default: dist/actionbar@djshiye.github.io
+# Needs glib-compile-schemas. Downloads nothing.
+set -eu
+cd "$(dirname "$0")/.."
+OUT=${1:-dist/actionbar@djshiye.github.io}
+rm -rf "$OUT"; mkdir -p "$OUT/schemas"
+cp metadata.json LICENSE extension.js prefs.js stylesheet.css "$OUT/"
+for part in shared bar prefs icons desktop-tweaks window-memory; do
+    [ ! -d "$part" ] || (tar -cf - --exclude=tests --exclude='*.md' --exclude='*.gschema.xml' "$part") | tar -C "$OUT" -xf -
+done
+cp schemas/*.gschema.xml "$OUT/schemas/"
+for part in desktop-tweaks window-memory; do
+    [ ! -d "$part" ] || cp "$part"/*.gschema.xml "$OUT/schemas/"
+done
+glib-compile-schemas --strict "$OUT/schemas"
+echo "$OUT"

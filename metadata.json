@@ -1,0 +1,10 @@
+{
+  "uuid": "actionbar@djshiye.github.io",
+  "name": "ActionBar",
+  "description": "One bar for your apps, windows and system menus, with window previews, desktop tweaks and windows that come back where you left them.",
+  "shell-version": ["51"],
+  "settings-schema": "org.gnome.shell.extensions.actionbar",
+  "gettext-domain": "actionbar",
+  "url": "https://github.com/djshiye/ActionBar",
+  "version-name": "0.1.0"
+}
