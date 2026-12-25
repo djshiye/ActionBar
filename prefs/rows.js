@@ -94,9 +94,9 @@ export function switchRow(ctx, key, title, subtitle = '') {
 
 /**
  * A number row without any binding: `set(value)` shows a value, `onChange(value)` hears
- * what the person picks. `themeValue` is shown as “Theme”.
+ * what the person picks. `themeValue` is shown as a word, “Theme” or `themeName`.
  */
-export function numberRow({title, subtitle = '', min, max, step = 1, digits = 0, themeValue}, onChange) {
+export function numberRow({title, subtitle = '', min, max, step = 1, digits = 0, themeValue, themeName = 'Theme'}, onChange) {
     const themed = themeValue !== undefined;
     const adjustment = new Gtk.Adjustment({lower: min, upper: max, step_increment: step, page_increment: step * 10});
     const row = new Adw.SpinRow({
@@ -107,7 +107,7 @@ export function numberRow({title, subtitle = '', min, max, step = 1, digits = 0,
         row.connect('output', () => {
             if (row.value !== themeValue)
                 return false;
-            row.text = 'Theme';
+            row.text = themeName;
             return true;
         });
     }
@@ -127,29 +127,32 @@ export function numberRow({title, subtitle = '', min, max, step = 1, digits = 0,
     return {row, set};
 }
 
-/** A number setting (integer or decimal). `factor` turns a stored 0.8 into a shown 80. */
+/**
+ * A number setting (integer or decimal). `factor` turns a stored 0.8 into a shown 80, `offset` a stored 1 into a
+ * shown 0 when it is 1.
+ */
 export function spinRow(ctx, key, title, options = {}) {
     const {settings} = ctx;
     const schemaKey = settings.settings_schema.get_key(key);
     const decimal = schemaKey.get_value_type().dup_string() === 'd';
-    const factor = options.factor ?? 1;
+    const {factor = 1, offset = 0} = options;
     let {min, max} = options;
     const [kind, bounds] = schemaKey.get_range().recursiveUnpack();
     if (kind === 'range') {
-        min ??= bounds[0] * factor;
-        max ??= bounds[1] * factor;
+        min ??= bounds[0] * factor - offset;
+        max ??= bounds[1] * factor - offset;
     }
     const read = () => {
         const stored = decimal ? settings.get_double(key) : settings.get_int(key);
-        return Math.round(stored * factor * 1000) / 1000;
+        return Math.round((stored * factor - offset) * 1000) / 1000;
     };
     const {row, set} = numberRow({...options, title, min: min ?? 0, max: max ?? 9999}, value => {
         if (Math.abs(value - read()) < 1e-6)
             return;
         if (decimal)
-            settings.set_double(key, Math.round(value / factor * 1000) / 1000);
+            settings.set_double(key, Math.round((value + offset) / factor * 1000) / 1000);
         else
-            settings.set_int(key, Math.round(value / factor));
+            settings.set_int(key, Math.round((value + offset) / factor));
     });
     // Rounding the shown value must not write it back.
     ctx.watch([key], () => set(options.digits ? read() : Math.round(read())));

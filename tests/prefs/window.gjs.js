@@ -3,7 +3,7 @@
 // everything folded out, and so GTK's warnings end up in this terminal.
 //
 //   gjs -m tests/prefs/window.gjs.js BUILT_FOLDER [--page=bar] [--expand] [--open="Row title"]
-//       [--load=settings.json] [--height=720]
+//       [--load=settings.json] [--height=720] [--scroll=PIXELS]
 //
 // BUILT_FOLDER is what tools/build.sh made. Needs a running Wayland or X session.
 import Adw from 'gi://Adw?version=1';
@@ -27,7 +27,7 @@ const metadata = JSON.parse(new TextDecoder().decode(dir.get_child('metadata.jso
 const {Context} = await load('context');
 const {readScreens} = await load('screens');
 const pages = [];
-for (const name of ['bar', 'apps', 'look', 'clicks', 'previews', 'more'])
+for (const name of ['bar', 'apps', 'look', 'clicks', 'previews', 'desktop', 'more'])
     pages.push((await load(`${name}Page`))[`${name}Page`]);
 const {confirmLoad} = await load('morePage');
 function walk(widget, visit) {
@@ -70,6 +70,15 @@ app.connect('activate', () => {
             walk(window, w => {
                 if (w instanceof Adw.ExpanderRow)
                     w.expanded = true;
+            });
+        }
+        if ('scroll' in options) {
+            GLib.timeout_add(GLib.PRIORITY_DEFAULT, 800, () => {
+                walk(window, w => {
+                    if (w instanceof Gtk.ScrolledWindow && w.get_mapped())
+                        w.vadjustment.value = Number(options.scroll);
+                });
+                return GLib.SOURCE_REMOVE;
             });
         }
         return GLib.SOURCE_REMOVE;

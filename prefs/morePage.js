@@ -8,10 +8,10 @@ import Gtk from 'gi://Gtk';
 import Pango from 'gi://Pango';
 
 import {MAX_FILE_BYTES, applyBackup, makeBackup, readBackup, resetAll} from './backup.js';
-import {partPage, partSettings} from './partPage.js';
+import {partSettings, partSwitch} from './partSettings.js';
 import {
     actionRow, addReset, colorRow, expanderRow, group, label, page, resetButton, sensitiveWhen, spinRow,
-    subpageRow, switchRow, visibleWhen,
+    switchRow, visibleWhen,
 } from './rows.js';
 import {PARTS, waitingGroup} from './waiting.js';
 
@@ -21,26 +21,8 @@ const toast = (ctx, title) => ctx.window.add_toast(new Adw.Toast({title: GLib.ma
 
 function partsGroup(ctx, result) {
     const parts = group(result, 'Parts of ActionBar', 'Each part works on its own. Switch off what you don’t need.');
-    for (const part of PARTS) {
-        const row = new Adw.SwitchRow({title: part.title, subtitle: part.subtitle});
-        ctx.watch(['parts-off'], () => {
-            row.active = !ctx.settings.get_strv('parts-off').includes(part.id);
-        });
-        row.connect('notify::active', () => {
-            const off = ctx.settings.get_strv('parts-off').filter(id => id !== part.id);
-            if (!row.active)
-                off.push(part.id);
-            if (off.sort().join() !== ctx.settings.get_strv('parts-off').sort().join())
-                ctx.settings.set_strv('parts-off', off);
-        });
-        parts.add(row);
-    }
-    for (const part of PARTS.slice(1)) {
-        const settings = partSettings(ctx, part.id);
-        if (settings) {
-            parts.add(subpageRow(ctx, `${part.title} settings`, '', () => partPage(ctx, settings, part.title)));
-        }
-    }
+    for (const part of PARTS)
+        parts.add(partSwitch(ctx, part));
 }
 
 function pictureRow(ctx) {

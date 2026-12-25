@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// No setting is forgotten: every key of the bar's schema is named in the settings window.
+// No setting is forgotten: every key of the schemas is named in the settings window.
 // Run: node --test tests/prefs/
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
@@ -8,8 +8,8 @@ import {test} from 'node:test';
 const root = new URL('../../', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
 
-const schema = read('schemas/org.gnome.shell.extensions.actionbar.gschema.xml');
-const keys = [...schema.matchAll(/<key name="([^"]+)"/g)].map(m => m[1]);
+const keys = ['', '.desktop-tweaks', '.window-memory'].flatMap(part =>
+    [...read(`schemas/org.gnome.shell.extensions.actionbar${part}.gschema.xml`).matchAll(/<key name="([^"]+)"/g)].map(m => m[1]));
 // backup.js only checks and copies keys, so a name there doesn't count as a control.
 const code = ['prefs.js', ...readdirSync(new URL('prefs/', root)).filter(f => f !== 'backup.js').map(f => `prefs/${f}`)]
     .map(read).join('\n');
@@ -43,6 +43,6 @@ test('every key can be reached in the settings window', () => {
 
 test('the code names no key that does not exist', () => {
     const used = [...code.matchAll(/(?:ctx, |get_\w+\(|set_\w+\(|reset\()'([a-z]+(?:-[a-z0-9]+)+)'/g)].map(m => m[1])
-        .filter(k => !k.endsWith('-symbolic'));
+        .filter(k => !k.endsWith('-symbolic') && !['window-memory', 'desktop-tweaks'].includes(k));
     assert.deepEqual([...new Set(used)].filter(k => !keys.includes(k)), []);
 });

@@ -6,6 +6,7 @@ import {appsPage} from './prefs/appsPage.js';
 import {barPage} from './prefs/barPage.js';
 import {clicksPage} from './prefs/clicksPage.js';
 import {Context} from './prefs/context.js';
+import {desktopPage} from './prefs/desktopPage.js';
 import {lookPage} from './prefs/lookPage.js';
 import {morePage} from './prefs/morePage.js';
 import {previewsPage} from './prefs/previewsPage.js';
@@ -16,7 +17,7 @@ export default class ActionBarPreferences extends ExtensionPreferences {
         const ctx = new Context(this, window);
         window.set_default_size(860, 720);
         window.search_enabled = true;
-        for (const makePage of [barPage, appsPage, lookPage, clicksPage, previewsPage, morePage])
+        for (const makePage of [barPage, appsPage, lookPage, clicksPage, previewsPage, desktopPage, morePage])
             window.add(makePage(ctx));
 
         readScreens().then(screens => {
