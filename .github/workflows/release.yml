@@ -170,6 +170,7 @@ jobs:
           test -s /usr/share/glib-2.0/schemas/gschemas.compiled
           gjs -c "const src = imports.gi.Gio.SettingsSchemaSource.get_default(); if (!src.lookup('org.gnome.shell.extensions.everbar', true)) imports.system.exit(1);"
           sh packaging/enable-test.sh
+          sh packaging/defaults-test.sh
           apt-get remove -y -qq everbar >/dev/null
           test ! -e "$ext" && test ! -e /usr/bin/everbar-enable
 
@@ -232,6 +233,7 @@ jobs:
           # glib2's pacman hook compiled the schemas into the system cache.
           gjs -c "const src = imports.gi.Gio.SettingsSchemaSource.get_default(); if (!src.lookup('org.gnome.shell.extensions.everbar', true)) imports.system.exit(1);"
           sh packaging/enable-test.sh
+          sh packaging/defaults-test.sh
           pacman -R --noconfirm everbar >/dev/null
           test ! -e "$ext" && test ! -e /usr/bin/everbar-enable
 

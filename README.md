@@ -61,8 +61,6 @@ people use other extensions for: snapping, keeping awake, a system monitor and d
 
 ## Install
 
-Not released yet: the commands on the install page work from the first release on.
-
 Everbar needs **GNOME Shell 51**. Pick your Linux, copy the block and paste it into a terminal. From then on,
 your normal system update brings new versions.
 

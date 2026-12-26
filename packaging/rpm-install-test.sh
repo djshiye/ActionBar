@@ -44,6 +44,7 @@ installed_ok() {
       for (const part of ['', '.desktop-tweaks', '.window-memory'])
         if (!src.lookup('org.gnome.shell.extensions.everbar' + part, true)) imports.system.exit(1);"
     sh "$here/enable-test.sh"
+    sh "$here/defaults-test.sh"
 }
 
 gone() {

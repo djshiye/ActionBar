@@ -56,7 +56,7 @@ test('element lists are cleaned', () => {
     assert.equal(clean.length, 9);
     assert.deepEqual(clean[0], {element: 'taskbar', visible: false, position: 'centered'});
     assert.deepEqual(clean[1], {element: 'dateMenu', visible: true, position: 'stackedBR'});
-    assert.deepEqual(M.cleanElements('junk'), M.defaultElements());
+    assert.deepEqual(M.cleanElements('junk'), M.DEFAULT_ELEMENTS);
 });
 
 test('moving', () => {

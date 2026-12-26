@@ -44,6 +44,7 @@ jobs:
         run: |
           command -v glib-compile-schemas >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq libglib2.0-bin; }
           tools/build.sh "$RUNNER_TEMP/everbar@djshiye.github.io"
+          sh packaging/install-tree.sh "$PWD" "$RUNNER_TEMP/tree" && sh packaging/defaults-test.sh "$RUNNER_TEMP/tree"
 
       - name: metadata.json is valid
         run: |
