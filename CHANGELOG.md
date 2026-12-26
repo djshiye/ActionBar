@@ -28,7 +28,7 @@ eight parts, and each one has its own switch.
 - Everbar takes over from Dash to Panel, Just Perfection, Deja Window and Extension List. The first time it runs, it
   brings their settings over. It only reads them, so they stay as they were.
 - `everbar-enable` turns Everbar on and those extensions off. `everbar-enable --remove` puts everything back.
-- It works together with Everglass 2.0.1 and Spawn 1.11.0, or newer.
+- It works together with Everglass 2.0.1 and Spawn 1.10.1, or newer.
 
 **Not tried yet:** a real touchscreen.
 
