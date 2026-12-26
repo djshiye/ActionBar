@@ -6,10 +6,20 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import System from 'system';
 
-import {transfer} from '../../desktop-icons/app/files.js';
+import {clearLeftovers, transfer} from '../../desktop-icons/app/files.js';
+
+if (System.programArgs.length) {
+    const [how, source, folder] = System.programArgs;
+    await transfer([Gio.File.new_for_path(source)], Gio.File.new_for_path(folder), how === 'move');
+    System.exit(0);
+}
 
 const here = GLib.dir_make_tmp('files-XXXXXX');
 const other = '/mnt/other', tiny = '/mnt/tiny';
+if ([other, tiny].some(path => !GLib.file_test(path, GLib.FileTest.IS_DIR))) {
+    printerr('The two drives are missing: see the top of this file.');
+    System.exit(2);
+}
 const at = path => Gio.File.new_for_path(path);
 const run = command => new TextDecoder().decode(GLib.spawn_command_line_sync(`sh -c ${GLib.shell_quote(command)}`)[1]).trim();
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -94,5 +104,33 @@ run(`echo a > ${here}/x; mkdir ${here}/d; echo b > ${here}/d/x`);
 const heard = [];
 await Promise.all([1, 2, 3].map(() => transfer([at(`${here}/x`)], at(`${here}/d`), false, (_f, name) => heard.push(name))));
 check('three at once: none is overwritten', [list(`${here}/d`), run(`cat ${here}/d/x`), heard.at(-1)], ['./x ./x (2) ./x (3) ./x (4)', 'b', 'x (4)']);
+empty();
+
+// ---- cut off halfway: this program once more, that copies and is killed
+folder(500);
+run(`mkdir ${here}/.everbar-mine && echo a > ${here}/.everbar-mine/a`);
+const hidden = path => run(`ls -A ${path} | grep -c '^.everbar-[0-9]' || true`);
+for (const how of ['copy', 'move']) {
+    const child = GLib.spawn_async(null, ['gjs', '-m', System.programPath ?? System.programInvocationName, how, `${here}/f`, other], null,
+        GLib.SpawnFlags.SEARCH_PATH, null)[1];
+    while (hidden(other) === '0')
+        await wait(2);
+    await clearLeftovers();
+    check(`${how}: what another one is busy with stays`, hidden(other), '1');
+    run(`kill -9 ${child}`);
+    await wait(100);
+    check('killed halfway', [hidden(other), run(`ls ${here}/f | wc -l`)], ['1', '500']);
+    await clearLeftovers();
+    check('the next one clears it away, and nothing else', [list(other), run(`ls ${here}/f | wc -l`), run(`cat ${here}/.everbar-mine/a`)], ['', '500', 'a']);
+}
+// Its drive isn't there: later.
+const notes = `${GLib.get_user_state_dir()}/everbar/copies`;
+const id = `1-1-${GLib.uuid_string_random()}`;
+run(`mkdir -p ${here}/gone && printf file://${here}/gone/drive > ${notes}/${id}`);
+await clearLeftovers();
+check('its drive isn’t there: another time', run(`ls ${notes}`), id);
+run(`mkdir -p ${here}/gone/drive/.everbar-${id}/copy`);
+await clearLeftovers();
+check('and then it is gone', [list(`${here}/gone/drive`), run(`ls ${notes}`)], ['', '']);
 run(`rm -rf ${here}`);
 System.exit(failed ? 1 : 0);

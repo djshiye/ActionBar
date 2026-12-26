@@ -1,9 +1,11 @@
 // A plain test app: `gjs -m window.js org.test.One "Title" ["Another title"…]`. One window for each title.
 // With --maximized its windows open maximised, as some apps do by themselves. With --dialog they are dialogs of the
 // window in front. With --drag something can be dragged out of them, as a file out of Files. With --late their title
-// becomes "Late" after a second. With --wide they can't be narrower than 900 pixels.
+// becomes "Late" after a second. With --wide they can't be narrower than 900 pixels. With --slow
+// they take most of a second to go back from full size.
 import Gdk from 'gi://Gdk?version=4.0';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk?version=4.0';
 import {programArgs} from 'system';
 
@@ -19,6 +21,8 @@ const open = (title, has) => {
     });
     if (parent)
         window.set({transient_for: parent, modal: true, default_width: 240, default_height: 120});
+    if (has('--slow'))
+        window.connect('notify::maximized', () => window.maximized || GLib.usleep(800000));
     window.present();
     if (has('--late'))
         setTimeout(() => window.set_title('Late'), 1000);
