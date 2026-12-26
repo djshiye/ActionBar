@@ -12,7 +12,8 @@ from PIL import Image, ImageDraw
 
 work, out = Path(sys.argv[1]), Path(sys.argv[2])
 Image.open(work / "desktop.png").convert("RGB").save(out / "desktop.webp", quality=88, method=6)
-Image.open(work / "light.png").convert("RGB").resize((1920, 1080), Image.Resampling.LANCZOS).save(out / "light.webp", quality=88, method=6)
+for name in ("light", "snap", "more"):
+    Image.open(work / f"{name}.png").convert("RGB").resize((1920, 1080), Image.Resampling.LANCZOS).save(out / f"{name}.webp", quality=88, method=6)
 
 # The settings window by itself, with its round corners.
 x, y, w, h = (n * 2 for n in json.loads(json.loads((work / "settings.json").read_text())))

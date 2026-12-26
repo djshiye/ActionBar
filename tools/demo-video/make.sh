@@ -60,12 +60,17 @@ case $what in everything|pictures)
     desktop sh "gsettings set org.gnome.desktop.interface color-scheme prefer-light"
     sleep 2
     desktop shot light >/dev/null
+    desktop sh "gsettings set org.gnome.desktop.interface color-scheme prefer-dark"
+    desktop eval 'demo.showZones()' >/dev/null
+    desktop shot snap >/dev/null
+    desktop eval 'demo.showMore()' >/dev/null
+    desktop shot more >/dev/null
     desktop stop
     python3 "$HERE/pictures.py" "$WORK" "$ROOT/docs/screenshots" ;;
 esac
 case $what in everything|record)
     start 1920x1080 1.5
-    for name in previews order extensions edges dock memory; do record "$name"; done ;;
+    for name in previews extensions snap edges dock memory switches extras; do record "$name"; done ;;
 esac
 case $what in everything|cut)
     mkdir -p "$ROOT/pages/media" "$ROOT/docs/media"

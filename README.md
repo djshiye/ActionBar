@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <a href="pages/media/demo.mp4"><img src="docs/media/demo.webp" alt="Everbar in use: live window previews, moving an app along the bar, turning an extension on and off, the bar on all four edges and as a floating bar, and a window coming back where it was" width="100%"></a>
+  <a href="pages/media/demo.mp4"><img src="docs/media/demo.webp" alt="Everbar in use: live window previews, turning an extension on, dropping windows into zones, the bar on all four edges and as a floating bar, a window coming back where it was, then keep awake, the system monitor and desktop icons, which are off until they are switched on in the settings" width="100%"></a>
 </p>
 
 Everbar takes over from four extensions: Dash to Panel, Just Perfection, Deja Window and Extension List. The
@@ -48,6 +48,14 @@ first time it runs, it brings their settings over by itself. It only reads them,
 <p align="center">
   <img src="docs/screenshots/desktop.webp" alt="A dark GNOME desktop with Everbar along the bottom, showing live previews of two Files windows" width="49%">
   <img src="docs/screenshots/light.webp" alt="The same desktop in the light style: the bar and the previews are light too" width="49%">
+</p>
+<p align="center">
+  <img src="docs/screenshots/snap.webp" alt="Two Files windows, one of them being dragged: the screen shows three zones, and the one it will drop into is lit" width="49%">
+  <img src="docs/screenshots/more.webp" alt="Files and folders on the desktop, and the system monitor's menu above the bar with graphs of the processor and memory" width="49%">
+</p>
+<p align="center">
+  Second row: window snapping, then the system monitor, desktop icons and keep awake (the cup next to the power
+  button).<br>Those last three are off until you turn them on.
 </p>
 
 ## Install

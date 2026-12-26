@@ -45,7 +45,7 @@ def started(_bus, _sender, _path, _interface, _signal, args):
     global pipeline
     pipeline = Gst.parse_launch(
         f"pipewiresrc path={args.unpack()[0]} do-timestamp=true ! queue max-size-buffers=8 ! videoconvert n-threads=2 ! "
-        "video/x-raw,format=Y444 ! jpegenc quality=96 ! appsink name=sink emit-signals=true sync=false")
+        "video/x-raw,format=Y444,colorimetry=1:4:0:0 ! jpegenc quality=96 ! appsink name=sink emit-signals=true sync=false")
     pipeline.use_clock(Gst.SystemClock.obtain())    # the same clock as GNOME Shell's, so the two can be compared
     pipeline.get_by_name("sink").connect("new-sample", frame)
     pipeline.set_state(Gst.State.PLAYING)
