@@ -33,8 +33,17 @@ t.checks(async check => {
     for (const key of s.settings_schema.list_keys())
         s.reset(key);
 
-    // ---- a finger
+    // ---- what a copy that was cut off has left behind, at a program that is gone
+    const id = `1-1-${GLib.uuid_string_random()}`, notes = `${GLib.get_user_state_dir()}/everbar/copies`;
+    const elsewhere = GLib.dir_make_tmp('left-XXXXXX');
+    run(`mkdir -p ${notes} ${elsewhere}/.everbar-${id}/copy/sub`);
+    GLib.file_set_contents(`${notes}/${id}`, `file://${elsewhere}`);
     await fill([a, b]);
+    check('half copies of an earlier run are cleared away', [`${elsewhere}/.everbar-${id}`, `${notes}/${id}`, elsewhere]
+        .map(path => GLib.file_test(path, GLib.FileTest.EXISTS)), [false, false, true]);
+    run(`rmdir ${elsewhere}`);
+
+    // ---- a finger
     await t.touch([1500, 500], [], 900);
     check('a finger held on the desktop opens its menu', await t.until(isMenuOpen, 2000));
     await t.keys('Escape');
@@ -92,6 +101,25 @@ t.checks(async check => {
     await t.keys('Return');
     await t.until(() => has('z'), 4000);
     check('and back', [has('z'), has(inTopRow[0])], [true, false]);
+
+    // In a language that is written from right to left it starts at the first icons too.
+    const locale = GLib.getenv('LC_ALL');
+    GLib.setenv('LC_ALL', 'ar_EG.utf8', true);
+    try {
+        const more = names.map(name => `r${name}`);
+        await fill(more);
+        await t.move(...point(0, 0));
+        await t.press();
+        await t.wait(300);
+        await t.keys('Delete');
+        await t.until(() => !has(more[0]), 4000);
+        check('right to left: it starts at the first icon', more.filter(name => !has(name)), [more[0]]);
+    } finally {
+        if (locale)
+            GLib.setenv('LC_ALL', locale, true);
+        else
+            GLib.unsetenv('LC_ALL');
+    }
 
     parts(false);
     run(`rm -rf ${desktop}`);

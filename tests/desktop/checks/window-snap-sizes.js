@@ -43,6 +43,12 @@ t.checks(async check => {
     check('from a half into a corner, and out', await pull('w'), [520, 360]);
 
     await start('w');
+    await t.keys('Super_L', 'Left');
+    await corner();
+    check('straight after GNOME’s half', t.rect('w').slice(2), [area.width / 2, area.height / 2]);
+    check('and out', await pull('w'), [520, 360]);
+
+    await start('w');
     await corner();
     w.maximize();
     await t.wait(500);
@@ -59,6 +65,17 @@ t.checks(async check => {
     await t.wait(800);
     check('two steps in a row', t.rect('w')[0], area.x + area.width / 3);
     check('and out', await pull('w'), [520, 360]);
+    await t.closeAll();
+
+    // One that is slow to answer.
+    await t.open('One', '--slow', 'y');
+    w = await start('y');
+    w.maximize();
+    await t.wait(500);
+    await t.keys('Super_L', 'Control_L', 'k');
+    await t.wait(2500);
+    check('a slow window gets into the corner', t.rect('y').slice(2), [area.width / 2, area.height / 2]);
+    check('and out: its old size', await pull('y'), [520, 360]);
     await t.closeAll();
 
     // One that can't be as narrow as a third.
