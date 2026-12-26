@@ -17,13 +17,16 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 work, repo = Path(sys.argv[1]), Path(sys.argv[2])
 W, H, FPS, SCALE = 1920, 1080, 60, 1.5
 FADE = 0.4          # seconds from one scene into the next
+HIGH, LOW = 56, 892  # where a caption is: above the windows, or over the bar when they reach the top
 SCENES = [
-    ("previews", "See every window before you pick one"),
-    ("order", "Put your apps in your own order"),
-    ("extensions", "Turn extensions on and off from the bar"),
-    ("edges", "Any edge of the screen"),
-    ("dock", "A full bar, or a floating one"),
-    ("memory", "Windows come back where you left them"),
+    ("previews", "See every window before you pick one", HIGH),
+    ("extensions", "Turn extensions on and off from the bar", HIGH),
+    ("snap", "Hold Ctrl while you drag, and drop into a zone", LOW),
+    ("edges", "Any edge of the screen", HIGH),
+    ("dock", "A full bar, or a floating one", HIGH),
+    ("memory", "Windows come back where you left them", HIGH),
+    ("switches", "Three parts are off until you switch them on", HIGH),
+    ("extras", "System monitor, desktop icons, keep awake (off at first)", HIGH),
 ]
 CARD = 3.2          # seconds
 
@@ -42,7 +45,7 @@ def ease(t):
 class Scene:
     """One recording: the picture that was on the screen at any moment."""
 
-    def __init__(self, name, caption):
+    def __init__(self, name, caption, high):
         said = json.loads(json.loads((work / f"{name}.json").read_text()))
         self.slow = said["slow"] * 1e6
         self.start, self.length = said["start"], (said["end"] - said["start"]) / self.slow
@@ -55,7 +58,7 @@ class Scene:
             self.where.append((place, size))
             place += size
         self.last = (None, None)
-        self.caption = caption_picture(caption)
+        self.caption, self.high = caption_picture(caption), high
 
     def at(self, t):
         i = max(0, int(np.searchsorted(self.when, t, side="right")) - 1)
@@ -67,7 +70,7 @@ class Scene:
             ring(picture, x, y, (t - at) / 0.45)
         shown = min(ease((t - 0.25) / 0.3), ease((self.length - 0.15 - t) / 0.3))
         if shown > 0:
-            put(picture, self.caption, ((W - self.caption.width) // 2, 56), shown)
+            put(picture, self.caption, ((W - self.caption.width) // 2, self.high), shown)
         return picture
 
 
@@ -122,8 +125,8 @@ def card_picture():
 def timeline():
     """When each scene begins: they lie over each other by FADE. The card is the last one."""
     begins, at = [], 0.0
-    for name, caption in SCENES:
-        length = Scene(name, caption).length
+    for scene in SCENES:
+        length = Scene(*scene).length
         begins.append((at, length))
         at += length - FADE
     return begins, at, at + CARD
@@ -182,10 +185,15 @@ def main():
     (work / "parts.txt").write_text("".join(f"file '{p}'\n" for p in parts))
     joined = ["-f", "concat", "-safe", "0", "-i", work / "parts.txt"]
     clean = ["-map_metadata", "-1", "-fflags", "+bitexact", "-flags:v", "+bitexact"]
-    ffmpeg(*joined, "-c:v", "libx264", "-preset", "slow", "-crf", "21", "-profile:v", "high", "-pix_fmt", "yuv420p",
+    # Players take a video of this size for BT.709 colours; the parts are BT.601, ffmpeg's own choice. Without the
+    # flags it rounds down, and the greys turn a little green.
+    ffmpeg(*joined, "-vf", "scale=in_color_matrix=bt601:out_color_matrix=bt709:flags=accurate_rnd+full_chroma_int",
+           "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+           "-c:v", "libx264", "-preset", "slow", "-crf", "21", "-profile:v", "high", "-pix_fmt", "yuv420p",
            "-movflags", "+faststart", *clean, repo / "pages/media/demo.mp4")
     # Shown before the video starts: the previews, with their caption.
-    ffmpeg("-ss", "3", "-i", repo / "pages/media/demo.mp4", "-frames:v", "1", "-q:v", "4", *clean, repo / "pages/media/demo-poster.jpg")
+    ffmpeg("-ss", "3", "-i", repo / "pages/media/demo.mp4", "-vf", "scale=out_color_matrix=bt601:out_range=pc",
+           "-frames:v", "1", "-q:v", "4", *clean, repo / "pages/media/demo-poster.jpg")
     # The README can't play a video by itself, but it does play an animated picture.
     small = work / "small"
     small.mkdir(exist_ok=True)

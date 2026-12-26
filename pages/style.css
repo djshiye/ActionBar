@@ -100,9 +100,11 @@ h1 { font-size: clamp(1.9rem, 7.6vw, 4rem); line-height: 1.08; margin: 22px 0 14
 .meta { color: var(--muted); font-size: 14px; margin-top: 18px; }
 
 /* screenshots */
-.shots { display: grid; gap: 20px; grid-template-columns: 1fr; padding-bottom: 24px; }
+.shots, .pair { display: grid; gap: 20px; grid-template-columns: 1fr; }
+.shots { padding-bottom: 24px; }
 @media (min-width: 800px) {
   .shots { grid-template-columns: 1.36fr 1fr; align-items: start; }
+  .pair { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; }
   .frame.wide { grid-column: 1 / -1; }
 }
 .frame { margin: 0; border-radius: 22px; padding: 10px; }
@@ -131,7 +133,7 @@ h2 { font-size: clamp(1.7rem, 4vw, 2.4rem); line-height: 1.15; margin: 0 0 10px;
 
 /* install */
 .install { display: grid; gap: 18px; }
-.install > *, .shots > * { min-width: 0; }
+.install > *, .shots > *, .pair > * { min-width: 0; }
 .os { border-radius: 22px; padding: 22px 22px 18px; }
 .os h3 { margin: 0 0 4px; font-size: 1.2rem; }
 .os p { margin: 0 0 12px; color: var(--muted); font-size: 15px; }

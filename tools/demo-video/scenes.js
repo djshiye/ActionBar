@@ -5,7 +5,7 @@
 // Everything runs SLOW times slower than in the video, because GNOME has to paint each picture without a graphics
 // card. Times below are the video's.
 {
-    const {Clutter, GLib, Meta, St} = imports.gi;
+    const {Clutter, Gio, GLib, Meta, St} = imports.gi;
     const SLOW = 6;
     const pointer = global.stage.get_context().get_backend().get_default_seat()
         .create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
@@ -40,6 +40,8 @@
     };
     const SETTINGS = 'Everbar';
     const [TOP, BOTTOM, LEFT, RIGHT] = [484, 539, 594, 642];     // its buttons for the bar's edge
+    const SWITCHES = [196, 306, 361];       // keep awake, system monitor, desktop icons
+    const PLACES = 'places-menu@gnome-shell-extensions.gcampax.github.com';
     /** Where in the settings window something is, from its left upper corner. */
     const inSettings = (x, y) => {
         const r = t.window(SETTINGS).get_frame_rect();
@@ -61,9 +63,18 @@
             show('Pictures', 'Home');
             pointer.notify_absolute_motion(now(), 900, 560);
         },
-        order() {},
         extensions() {
             pointer.notify_absolute_motion(now(), 900, 660);
+        },
+        snap() {
+            Main.panel.statusArea['everbar-extensions'].menu.close();
+            Main.extensionManager.disableExtension(PLACES);
+            t.settingsOf('window-snap').set_string('layout', 'main-and-two');
+            t.settingsOf('window-snap').set_int('gap', 10);
+            place(t.window('Home'), 130, 90, 560, 400);
+            place(t.window('Pictures'), 480, 190, 640, 420);
+            show('Home', 'Pictures');
+            pointer.notify_absolute_motion(now(), 1000, 620);
         },
         async edges() {
             t.extension.openPreferences();
@@ -82,7 +93,34 @@
             show('Pictures', 'Terminal');
             pointer.notify_absolute_motion(now(), 640, 590);
         },
+        async switches() {
+            t.extension.openPreferences();
+            await t.until(() => t.window(SETTINGS));
+            await t.wait(1500);
+            place(t.window(SETTINGS), 240, 110, 800, 548);
+            show(SETTINGS);
+            await t.wait(500);
+            await t.move(...inSettings(708, 520));      // More
+            await t.press(1);
+            await t.wait(800);
+            await t.move(...inSettings(400, 300));
+            for (let i = 0; i < 3; i++)
+                await t.scroll(1);
+            await t.wait(800);
+            pointer.notify_absolute_motion(now(), 1130, 560);
+        },
+        async extras() {
+            t.window(SETTINGS)?.delete(global.get_current_time());
+            await t.until(() => !t.window(SETTINGS));
+            place(t.window('Pictures'), 250, 110, 640, 420);
+            show('Pictures');
+            pointer.notify_absolute_motion(now(), 700, 600);
+            // The graphs have a minute behind them.
+            await t.wait(60000);
+        },
     };
+
+    const awake = () => Main.panel.statusArea.quickSettings.menu._grid.get_children().find(c => c.title === 'Keep Awake');
 
     const scenes = {
         async previews() {
@@ -97,20 +135,6 @@
             await press();
             await wait(0.9);
         },
-        async order() {
-            await wait(0.3);
-            const from = app(TERMINAL), to = app('org.gnome.SystemMonitor');
-            const [x, y] = t.center(to);
-            await over(from, 0.6);
-            await wait(0.15);
-            button(true);
-            const [fromX, fromY] = global.get_pointer();
-            await move(fromX + 14, fromY, 0.06);         // or holding the button opens the menu
-            await move(x + 14, y, 1.1);
-            await wait(0.3);
-            button(false);
-            await wait(0.9);
-        },
         async extensions() {
             const button = Main.panel.statusArea['everbar-extensions'];
             await wait(0.3);
@@ -120,13 +144,25 @@
             await wait(0.8);
             const places = button._list.get_children().find(row => row.label.text.startsWith('Places'));
             await over(places._switch, 0.6);
-            for (let i = 0; i < 2; i++) {       // on: it comes to the bar's left side, and off
-                await press();
-                await wait(1.2);
+            await press();                      // it comes to the bar's left side
+            await wait(1.6);
+        },
+        async snap() {
+            await wait(0.3);
+            for (const [title, x, y] of [['Home', 1060, 170], ['Pictures', 420, 330]]) {
+                const r = t.window(title).get_frame_rect();
+                await move(r.x + r.width / 2, r.y + 4, 0.5);
+                button(true);
+                await move(r.x + r.width / 2 + 30, r.y + 24, 0.15);     // an app doesn't let go with Ctrl down already
+                await t.hold(['Control_L'], async () => {
+                    await move(x, y, 0.9);
+                    await wait(0.4);
+                    button(false);
+                    await wait(0.1);
+                });
+                await wait(0.5);
             }
-            await over(button, 0.5);
-            await press();
-            await wait(0.5);
+            await wait(0.4);
         },
         async edges() {
             await wait(0.4);
@@ -157,6 +193,31 @@
             await t.until(() => windowsOf(TERMINAL).length, 20000);
             await wait(1.8);
         },
+        async switches() {
+            await wait(0.6);
+            for (const y of SWITCHES) {
+                await move(...inSettings(647, y), 0.5);
+                await press();
+                await wait(0.7);
+            }
+            await wait(0.5);
+        },
+        async extras() {
+            const {quickSettings, 'everbar-system-monitor': monitor} = Main.panel.statusArea;
+            await wait(0.4);
+            await over(monitor, 0.6);
+            await press();
+            await wait(1.6);
+            await press();
+            await over(quickSettings, 0.5);
+            await press();
+            await wait(0.6);
+            const [x, y] = t.center(awake());
+            await move(x + 180, y - 20, 0.3);       // straight there leads over the clock, which would open
+            await move(x - 20, y, 0.4);
+            await press();
+            await wait(1.2);
+        },
     };
 
     globalThis.demo = {
@@ -179,6 +240,39 @@
             await t.wait(800);
             await t.over(app(FILES));
             await t.until(() => t.bar.previews.popup.visible);
+            await t.wait(1200);
+        },
+        /** For the pictures: a window on its way into a zone. It is held until `drop()`. */
+        async showZones() {
+            before.snap();
+            place(t.window('Pictures'), 700, 290, 520, 320);
+            await t.wait(1500);
+            const r = t.window('Pictures').get_frame_rect(), x = r.x + r.width / 2;
+            await t.move(x, r.y + 4);
+            button(true);
+            await move(x + 30, r.y + 24, 0.05);
+            demo.dropped = t.hold(['Control_L'], async () => {
+                await move(1000, 70, 0.1);
+                await new Promise(resolve => (demo.drop = resolve));
+                button(false);
+                await t.wait(100);
+            });
+            await t.wait(1500);
+        },
+        /** For the pictures: the files on the desktop, and the system monitor with a minute of the computer at work. */
+        async showMore() {
+            demo.drop();
+            await demo.dropped;
+            t.extension.getSettings().set_strv('parts-off', []);
+            place(t.window('Pictures'), 250, 90, 640, 420);
+            show('Pictures');
+            for (const seconds of [2, 5, 1, 3, 6, 2]) {
+                Gio.Subprocess.new(['timeout', `${seconds}`, 'sha256sum', '/dev/zero'], Gio.SubprocessFlags.STDOUT_SILENCE);
+                await t.wait(9000);
+            }
+            awake().emit('clicked', 1);
+            await t.move(700, 600);
+            await t.click(Main.panel.statusArea['everbar-system-monitor']);
             await t.wait(1200);
         },
         async ready(name) {
@@ -207,6 +301,16 @@
                 mark.container.opacity = mark.container.width = 0;
             // GNOME's own extensions are left out of the list at first. They are all there is here.
             t.settingsOf('extension-menu').set_strv('ignore-list', []);
+            // There is no sensor here to show a temperature of.
+            t.settingsOf('system-monitor').set_boolean('show-temperature', false);
+            t.settingsOf('system-monitor').set_int('interval', 1);
+            // Nor a session to keep awake: this takes the question and does nothing.
+            const {interfaces: [asked]} = Gio.DBusNodeInfo.new_for_xml(`<node><interface name="org.gnome.SessionManager">
+                <method name="Inhibit"><arg type="s" direction="in"/><arg type="u" direction="in"/><arg type="s" direction="in"/><arg type="u" direction="in"/><arg type="u" direction="out"/></method>
+                <method name="Uninhibit"><arg type="u" direction="in"/></method></interface></node>`);
+            Gio.DBus.session.register_object('/org/gnome/SessionManager', asked, (_c, _s, _p, _i, method, _a, call) =>
+                call.return_value(method === 'Inhibit' ? new GLib.Variant('(u)', [1]) : null), null, null);
+            Gio.bus_own_name_on_connection(Gio.DBus.session, 'org.gnome.SessionManager', 0, null, null);
             // How long the bar waits is in real time.
             t.set('leave-timeout', 100 * SLOW);
             t.set('enter-peek-mode-timeout', 500 * SLOW);

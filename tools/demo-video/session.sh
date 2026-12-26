@@ -8,8 +8,10 @@ dconf write "${E}picture-options" "'zoom'"
 gsettings set org.gnome.shell favorite-apps "['org.gnome.Nautilus.desktop','org.gnome.Ptyxis.desktop','org.gnome.Settings.desktop','org.gnome.Software.desktop','org.gnome.SystemMonitor.desktop']"
 umask 022
 cd ~
-rmdir Desktop Templates Public 2>/dev/null
-mkdir -p Projects Pictures/{Family,Holiday,Screenshots,Work}
+rmdir Templates Public 2>/dev/null
+mkdir -p Desktop/{Invoices,Trip} Projects Pictures/{Family,Holiday,Screenshots,Work}
+echo 'Milk, bread, coffee' > Desktop/Notes.txt
+echo 'Rent,900' > Desktop/Budget.csv
 cat > .bashrc <<'BASH'
 PS1='\[\e[1;34m\]~ \[\e[1;35m\]❯\[\e[0m\] '
 printf '\e[1;34m~ \e[1;35m❯\e[0m ls\n'
