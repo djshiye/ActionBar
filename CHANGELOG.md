@@ -5,6 +5,8 @@ newest first.
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-26
+
 - Everbar does less work: when you switch windows, point at apps, open and close windows, and while a window keeps
   changing its title, as terminals and music players do.
 - It starts in smaller steps, so nothing else has to wait as long, and leaves out the parts you have switched off.
@@ -45,5 +47,6 @@ eight parts, and each one has its own switch.
 
 **Not tried yet:** a real touchscreen.
 
+[1.0.2]: https://github.com/djshiye/Everbar/releases/tag/v1.0.2
 [1.0.1]: https://github.com/djshiye/Everbar/releases/tag/v1.0.1
 [1.0.0]: https://github.com/djshiye/Everbar/releases/tag/v1.0.0
