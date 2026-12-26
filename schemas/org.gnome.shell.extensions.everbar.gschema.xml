@@ -77,8 +77,8 @@
 
     <!-- Everbar itself -->
     <key name="parts-off" type="as">
-      <default>['system-monitor', 'desktop-icons']</default>
-      <summary>Parts that are switched off. The ones that change how the desktop looks start off</summary>
+      <default>['keep-awake', 'system-monitor', 'desktop-icons']</default>
+      <summary>Parts that are switched off. The ones that add something to the bar, Quick Settings or the desktop start off</summary>
     </key>
     <key name="parts-waiting" type="as">
       <default>[]</default>

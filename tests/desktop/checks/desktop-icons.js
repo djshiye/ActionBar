@@ -10,7 +10,7 @@ t.checks(async check => {
     const surfaces = () => global.get_window_actors().map(a => a.meta_window).filter(w => w.title?.startsWith('Desktop Icons'));
     const windows = () => global.get_window_actors().map(a => a.meta_window.title);
     const main = t.extension.getSettings();
-    const parts = on => main.set_strv('parts-off', on ? ['system-monitor'] : ['system-monitor', 'desktop-icons']);
+    const parts = on => main.set_strv('parts-off', on ? ['keep-awake', 'system-monitor'] : ['keep-awake', 'system-monitor', 'desktop-icons']);
     const up = () => t.until(() => surfaces()[0]?.window_type === 1, 8000);
     const place = name => Gio.File.new_for_path(`${desktop}/${name}`)
         .query_info('metadata::*', Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null)

@@ -23,7 +23,7 @@ is() { # KEY VALUE
 }
 gsettings set org.gnome.shell enabled-extensions "['dash-to-panel@jderose9.github.com', 'other@example.org', 'deja-window@mcast.gnomext.com']"
 gsettings set org.gnome.shell disabled-extensions "['everbar@djshiye.github.io', 'off@example.org']"
-gsettings set org.gnome.shell.extensions.everbar parts-off "['system-monitor', 'desktop-icons', 'window-memory']"
+gsettings set org.gnome.shell.extensions.everbar parts-off "['keep-awake', 'system-monitor', 'desktop-icons', 'window-memory']"
 
 everbar-enable
 everbar-enable >/dev/null     # a second time changes nothing

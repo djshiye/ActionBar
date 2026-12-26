@@ -4,7 +4,7 @@ t.checks(async check => {
     const main = t.extension.getSettings();
     s.settings_schema.list_keys().forEach(k => s.reset(k));
     check('off at first', Main.panel.statusArea['everbar-system-monitor'] === undefined);
-    main.set_strv('parts-off', ['desktop-icons']);
+    main.set_strv('parts-off', ['keep-awake', 'desktop-icons']);
     s.set_int('interval', 1);
     await t.wait(2600);
     const button = () => Main.panel.statusArea['everbar-system-monitor'];

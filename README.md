@@ -37,7 +37,7 @@ first time it runs, it brings their settings over by itself. It only reads them,
   <tr><td><strong>Window memory</strong></td><td>Windows open at the size and place you left them, with places of their own for each set of screens. Make rules by app or window title, lock a layout, and put all windows back with one shortcut.</td></tr>
   <tr><td><strong>Extension menu</strong></td><td>Turn your GNOME extensions on and off from the main bar, open their settings, or remove one. Type to find it.</td></tr>
   <tr><td><strong>Window snapping</strong></td><td>Drag a window into a corner for a quarter of the screen. Hold Ctrl while you drag to drop it into a zone, from six layouts. There are keys for all of it. GNOME's own halves and full size stay as they are.</td></tr>
-  <tr><td><strong>Keep awake</strong></td><td>A switch in Quick Settings that keeps the screen on, for half an hour, for some hours or until you turn it off. It can also do so by itself while an app fills the screen.</td></tr>
+  <tr><td><strong>Keep awake</strong></td><td>A switch in Quick Settings that keeps the screen on, for half an hour, for some hours or until you turn it off. It can also do so by itself while an app fills the screen. Off until you turn it on.</td></tr>
   <tr><td><strong>System monitor</strong></td><td>Processor, memory, temperature and network on the bar, with graphs when you click. Off until you turn it on.</td></tr>
   <tr><td><strong>Desktop icons</strong></td><td>The files in your Desktop folder, on the desktop: drag, rename, copy and paste, sort. Deleting moves a file to the trash. Off until you turn it on.</td></tr>
   <tr><td><strong>Eight parts, eight switches</strong></td><td>Each part turns on and off by itself, on the Desktop and More pages of the settings. A fault in one doesn't take the others down. While another extension that does the same job is on, that part waits, and Settings offers to turn the other one off.</td></tr>
@@ -97,7 +97,7 @@ everbar-enable
 ```
 
 It also turns off Dash to Panel, App Icons Taskbar, Dash to Dock, Ubuntu Dock, Just Perfection, Deja Window,
-Extension List, Caffeine and window tilers (Tiling Assistant, Tiling Shell, gTile) if they are on, because Everbar does their jobs, and it remembers which. More on updating, removing and installing by hand is in
+Extension List and window tilers (Tiling Assistant, Tiling Shell, gTile) if they are on, because Everbar does their jobs, and it remembers which. More on updating, removing and installing by hand is in
 [docs/INSTALL.md](docs/INSTALL.md).
 
 To remove it, run `everbar-enable --remove` (it turns those extensions back on), then remove the `everbar`

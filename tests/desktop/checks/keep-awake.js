@@ -19,7 +19,14 @@ t.checks(async check => {
         }
     }, null, null);
     const name = Gio.bus_own_name_on_connection(Gio.DBus.session, 'org.gnome.SessionManager', 0, null, null);
+    const main = t.extension.getSettings();
+    main.reset('parts-off');
     await t.wait(300);
+    const inQuickSettings = () => Main.panel.statusArea.quickSettings.menu._grid.get_children().some(c => c.title === 'Keep Awake');
+    check('not in Quick Settings until it is wanted', inQuickSettings(), false);
+    main.set_strv('parts-off', ['system-monitor', 'desktop-icons']);
+    await t.wait(300);
+    check('switched on in the settings: there', inQuickSettings());
     const part = () => t.extension._running?.get('keep-awake');
     const flags = () => [...held.values()];
     try {
@@ -66,14 +73,14 @@ t.checks(async check => {
 
         part().keep(Infinity);
         await t.wait(200);
-        const main = t.extension.getSettings();
-        main.set_strv('parts-off', ['keep-awake', 'system-monitor', 'desktop-icons']);
-        await t.wait(300);
-        check('switched off: let go, and no switch left', [flags(), part() === undefined], [[], true]);
         main.reset('parts-off');
+        await t.wait(300);
+        check('switched off: let go, and no switch left', [flags(), part() === undefined, inQuickSettings()], [[], true, false]);
+        main.set_strv('parts-off', ['system-monitor', 'desktop-icons']);
         await t.wait(300);
         check('switched on again: it is off', [part()._toggle.checked, flags()], [false, []]);
     } finally {
+        main.reset('parts-off');
         s.settings_schema.list_keys().forEach(k => s.reset(k));
         Gio.bus_unown_name(name);
         Gio.DBus.session.unregister_object(object);
