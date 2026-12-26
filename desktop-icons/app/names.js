@@ -3,6 +3,10 @@
 
 export const isShownName = name => !name.startsWith('.') && !name.endsWith('~');
 
+// Linux counts the bytes of a name, not its letters.
+const LONGEST = 255;
+const lengthOf = name => new TextEncoder().encode(name).length;
+
 /** The length of the name without its ending: what renaming selects. Folders have no ending. */
 export function stemLength(name, isFolder = false) {
     if (isFolder)
@@ -17,7 +21,10 @@ export function numbered(name, n, isFolder = false) {
         return name;
     const chars = [...name];
     const at = stemLength(name, isFolder);
-    return `${chars.slice(0, at).join('')} (${n})${chars.slice(at).join('')}`;
+    const stem = chars.slice(0, at), ending = ` (${n})${chars.slice(at).join('')}`;
+    while (stem.length > 1 && lengthOf(stem.join('') + ending) > LONGEST)
+        stem.pop();
+    return stem.join('') + ending;
 }
 
 /** Why `name` can't be a file's name, in plain words, or '' if it can. `exists(name)` asks the folder. */
@@ -28,7 +35,7 @@ export function nameProblem(name, exists = () => false) {
         return 'A name can’t contain “/”.';
     if (name === '.' || name === '..')
         return 'That name can’t be used.';
-    if (new TextEncoder().encode(name).length > 255)
+    if (lengthOf(name) > LONGEST)
         return 'That name is too long.';
     if (exists(name))
         return 'There is already something with that name.';

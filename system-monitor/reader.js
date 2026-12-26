@@ -66,14 +66,14 @@ export class Reader {
         const sensor = await this._sensor;
         const [stat, meminfo, net, heat] = await Promise.all(
             ['/proc/stat', '/proc/meminfo', '/proc/net/dev', sensor].map(path => path ? read(path, this._cancellable) : null));
-        const {ticks, sums, time} = this._before;
-        this._before = {ticks: stat && processorTicks(stat), sums: net && traffic(net), time: now};
+        const {ticks, counted, time} = this._before;
+        this._before = {ticks: stat && processorTicks(stat), counted: net && traffic(net), time: now};
         const celsius = heat ? Number(heat) / 1000 : NaN;
         return {
             processor: busyShare(ticks, this._before.ticks),
             memory: meminfo && memory(meminfo),
             temperature: Number.isFinite(celsius) ? celsius : null,
-            network: this._before.sums && speed(sums, this._before.sums, now - time),
+            network: this._before.counted && speed(counted, this._before.counted, now - time),
         };
     }
 }

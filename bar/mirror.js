@@ -50,6 +50,8 @@ function copyOf(part, orientation) {
 export const MirrorButton = GObject.registerClass(class EverbarMirror extends PanelMenu.Button {
     _init(view, source, element) {
         super._init(0.5, source.accessible_name ?? '', true);
+        // GNOME's clock has no name of its own: its text says it.
+        this.label_actor = source.label_actor;
         this.view = view;
         this.source = source;
         this.add_style_class_name('everbar-mirror');

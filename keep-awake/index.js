@@ -14,7 +14,8 @@ import {Scope} from '../shared/scope.js';
 import {Inhibitor} from './inhibitor.js';
 import {CHOICES, FOREVER, OFF, endOf, flagsFor, isOn, nextLook} from './times.js';
 
-let beforeLock = OFF;
+const NOTHING = {end: OFF, minutes: null};
+let beforeLock = NOTHING;
 
 const Indicator = GObject.registerClass(class EverbarAwakeIndicator extends SystemIndicator {
     _init() {
@@ -33,8 +34,9 @@ export class KeepAwake {
         this._scope = new Scope();
         this._inhibitor = new Inhibitor('Everbar', 'Keep Awake is on');
         this._timer = 0;
-        this._end = beforeLock;
-        beforeLock = OFF;
+        this._end = beforeLock.end;
+        this._minutes = beforeLock.minutes;
+        beforeLock = NOTHING;
 
         this._build();
         this._scope.settings(this._settings, ['keep-screen-on', 'when-fullscreen', 'show-indicator'], () => this._update());
@@ -46,7 +48,7 @@ export class KeepAwake {
     }
 
     disable() {
-        beforeLock = Main.sessionMode.isLocked ? this._end : OFF;
+        beforeLock = Main.sessionMode.isLocked ? {end: this._end, minutes: this._minutes} : NOTHING;
         this._scope.dispose();
         this._inhibitor.set(0);
         this._indicator.quickSettingsItems.forEach(item => item.destroy());
@@ -60,7 +62,6 @@ export class KeepAwake {
         this._indicator.icon.gicon = gicon;
         this._toggle = new QuickMenuToggle({title: 'Keep Awake', gicon, menuButtonAccessibleName: 'How long to keep awake'});
         this._toggle.connect('clicked', () => this.keep(this._isOn ? null : FOREVER));
-        this._toggle.menu.setHeader(gicon, 'Keep Awake', 'Screen stays on, no sleep');
         this._items = CHOICES.map(([minutes, title]) => {
             const item = new PopupMenu.PopupMenuItem(title);
             item.connect('activate', () => this.keep(minutes));
@@ -103,15 +104,18 @@ export class KeepAwake {
         const byFullscreen = this._settings.get_boolean('when-fullscreen') &&
             Main.layoutManager.monitors.some(monitor => monitor.inFullscreen);
         const isWanted = byHand || byFullscreen;
+        const keepsScreen = this._settings.get_boolean('keep-screen-on');
 
         this._toggle.checked = byHand;
         this._toggle.subtitle = byHand
             ? this._end === FOREVER ? 'On' : `Until ${formatTime(new Date(this._end), {timeOnly: true})}`
             : byFullscreen ? 'For the full-screen app' : null;
+        this._toggle.menu.setHeader(this._toggle.gicon, 'Keep Awake',
+            keepsScreen ? 'Screen stays on, no sleep' : 'No sleep, but the screen may go dark');
         for (const [minutes, item] of this._items)
             item.setOrnament(byHand && minutes === this._minutes ? PopupMenu.Ornament.CHECK : PopupMenu.Ornament.NONE);
         this._indicator.icon.visible = isWanted && this._settings.get_boolean('show-indicator');
-        this._inhibitor.set(flagsFor({isWanted, keepsScreen: this._settings.get_boolean('keep-screen-on')})).then(isDone => {
+        this._inhibitor.set(flagsFor({isWanted, keepsScreen})).then(isDone => {
             if (!isDone && this._toggle && this._isOn) {
                 this.keep(null);
                 Main.notify('Keep Awake couldn’t be turned on', 'GNOME didn’t answer. Try again after you log in again.');

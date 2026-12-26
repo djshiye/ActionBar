@@ -12,6 +12,8 @@ Description: One bar for your apps, windows and system menus on GNOME
  screen, with window previews, badges and number keys. Also shows, hides and
  moves parts of GNOME, opens windows where you left them, snaps them into
  place, turns extensions on and off, and can keep the screen awake, show how
- busy the computer is and the files on your desktop. Does the jobs of Dash to Panel, Just Perfection, Deja Window and
- Extension List, and brings their settings over. Turn it on with the
- everbar-enable command, then log out and back in.
+ busy the computer is and the files on your desktop. Takes the place of Dash
+ to Panel, Just Perfection, Deja Window and Extension List, bringing their
+ settings over, and of extensions for snapping, keeping awake, system
+ monitoring and desktop icons. Turn it on with the everbar-enable command,
+ then log out and back in.

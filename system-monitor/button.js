@@ -173,7 +173,8 @@ export const MonitorButton = GObject.registerClass(class EverbarMonitorButton ex
             if (text.text !== now)
                 text.text = now;
             chip[part.isHigh?.(numbers) ? 'add_style_pseudo_class' : 'remove_style_pseudo_class']('high');
-            spoken.push(`${part.title} ${now}`);
+            if (chip.visible)
+                spoken.push(`${part.title} ${now}`);
             if (!this.menu.isOpen)
                 continue;
             more.text = part.more(numbers, isFahrenheit);

@@ -64,6 +64,14 @@ export function nextZone(rects, now, step) {
     return (at + step + rects.length) % rects.length;
 }
 
+/** Where a window has to be so that all of it, or else its start, is on the screen. */
+export function keptIn({x, y, width, height}, area) {
+    return {
+        x: Math.max(area.x, Math.min(x, area.x + area.width - width)),
+        y: Math.max(area.y, Math.min(y, area.y + area.height - height)),
+    };
+}
+
 /** Where a window of its old size goes when it is pulled out of a zone at `px, py`: under the pointer, as before. */
 export function pulledOut(now, old, px, py, area) {
     const share = now.width ? (px - now.x) / now.width : 0.5;

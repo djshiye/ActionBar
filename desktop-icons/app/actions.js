@@ -153,6 +153,7 @@ export class Actions {
             this.fail('Home and Trash can’t be renamed.');
             return;
         }
+        this.canvas.reveal(item.id);
         const old = item.file.get_basename();
         const entry = new Gtk.Entry({text: old, width_chars: 24});
         const problem = new Gtk.Label({css_classes: ['error'], wrap: true, max_width_chars: 30, visible: false, xalign: 0});

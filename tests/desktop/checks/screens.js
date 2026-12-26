@@ -32,6 +32,9 @@ t.checks(async check => {
     t.set('panel-element-positions', JSON.stringify({[second.screen.id]: [{element: 'activitiesButton', visible: true, position: 'stackedTL'}]}));
     await t.wait(300);
     const {activities, ...menus} = second.panel.statusArea;
+    const nameOf = button => button.label_actor?.text ?? button.accessible_name;
+    check('all of them have a name for a screen reader', [nameOf(activities), ...Object.values(menus).map(nameOf)].every(Boolean));
+    check('the clock’s is what it says', nameOf(menus.dateMenu), Main.panel.statusArea.dateMenu._clockDisplay.text);
     await t.click(activities);
     check('Activities opens the overview from the second screen', await t.until(() => Main.overview.visible, 1500));
     Main.overview.hide();

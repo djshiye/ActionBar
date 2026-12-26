@@ -21,9 +21,19 @@ test('the memory', () => {
 
 test('the network, without what is counted twice', () => {
     const text = 'Inter-|   Receive\n face |bytes\n    lo: 5 0 0 0 0 0 0 0 5 0\n  eth0: 100 0 0 0 0 0 0 0 40 0\ndocker0: 9 0 0 0 0 0 0 0 9 0\n';
-    assert.deepEqual(traffic(text), {down: 100, up: 40});
-    assert.deepEqual(speed({down: 0, up: 0}, {down: 100, up: 40}, 2), {down: 50, up: 20});
-    assert.equal(speed(undefined, {down: 1, up: 1}, 2), null);
+    const now = traffic(text);
+    assert.deepEqual([...now], [['eth0', {down: 100, up: 40}]]);
+    assert.deepEqual(speed(new Map([['eth0', {down: 0, up: 0}]]), now, 2), {down: 50, up: 20});
+    assert.equal(speed(undefined, now, 2), null);
+});
+
+test('a network that comes, goes or starts again is no sudden traffic', () => {
+    const wifi = {down: 5e8, up: 1e8}, cable = {down: 2e8, up: 5e7};
+    const none = {down: 0, up: 0};
+    assert.deepEqual(speed(new Map([['wlan0', wifi]]), new Map(), 2), none);
+    assert.deepEqual(speed(new Map(), new Map([['eth0', cable]]), 2), none);
+    assert.deepEqual(speed(new Map([['wlan0', wifi]]), new Map([['wlan0', {down: 5e8 + 200, up: 1e8}], ['eth0', cable]]), 2), {down: 100, up: 0});
+    assert.deepEqual(speed(new Map([['eth0', cable]]), new Map([['eth0', {down: 10, up: 10}]]), 2), none);
 });
 
 test('the sensor of the processor', () => {

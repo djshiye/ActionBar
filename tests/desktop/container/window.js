@@ -1,7 +1,7 @@
 // A plain test app: `gjs -m window.js org.test.One "Title" ["Another title"…]`. One window for each title.
 // With --maximized its windows open maximised, as some apps do by themselves. With --dialog they are dialogs of the
 // window in front. With --drag something can be dragged out of them, as a file out of Files. With --late their title
-// becomes "Late" after a second.
+// becomes "Late" after a second. With --wide they can't be narrower than 900 pixels.
 import Gdk from 'gi://Gdk?version=4.0';
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk?version=4.0';
@@ -10,7 +10,7 @@ import {programArgs} from 'system';
 const [id, ...titles] = programArgs;
 const app = new Gtk.Application({application_id: id, flags: Gio.ApplicationFlags.HANDLES_COMMAND_LINE});
 const open = (title, has) => {
-    const child = new Gtk.Label({label: title});
+    const child = new Gtk.Label({label: title, width_request: has('--wide') ? 900 : -1});
     if (has('--drag'))
         child.add_controller(new Gtk.DragSource({content: Gdk.ContentProvider.new_for_value('dragged')}));
     const parent = has('--dialog') ? app.active_window : null;

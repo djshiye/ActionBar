@@ -22,6 +22,9 @@ test('a clash gets a number before the ending', () => {
     assert.equal(numbered('name.txt', 2), 'name (2).txt');
     assert.equal(numbered('a.tar.gz', 3), 'a (3).tar.gz');
     assert.equal(numbered('v1.0', 2, true), 'v1.0 (2)');
+    assert.equal(numbered(`${'a'.repeat(251)}.txt`, 2), `${'a'.repeat(247)} (2).txt`);
+    const long = numbered(`${'😀'.repeat(62)}.txt`, 12);
+    assert.equal(long, `${'😀'.repeat(61)} (12).txt`);
 });
 
 test('names that can’t be used are explained', () => {

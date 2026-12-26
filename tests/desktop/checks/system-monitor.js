@@ -17,6 +17,10 @@ t.checks(async check => {
     // This computer may have no sensor.
     t.extension._running.get('system-monitor')._button.show_({processor: 1, memory: {used: 95e9, total: 100e9, share: 0.95}, temperature: 95, network: {down: 1e6, up: 2e3}});
     check('warm and full stand out', ['show-processor', 'show-memory', 'show-temperature'].map(k => part(k).chip.has_style_pseudo_class('high')), [false, true, true]);
+    check('all of it has a name', button().accessible_name, 'System monitor: Processor 100%, Memory 95%, Temperature 95°, Network 1.0 MB/s');
+    t.extension._running.get('system-monitor')._button.show_({processor: 1, memory: null, temperature: null, network: null});
+    check('but not what isn’t shown', button().accessible_name, 'System monitor: Processor 100%, Memory –, Network –');
+    t.extension._running.get('system-monitor')._button.show_({processor: 1, memory: {used: 95e9, total: 100e9, share: 0.95}, temperature: 95, network: {down: 1e6, up: 2e3}});
     check('degrees', part('show-temperature').text.text, '95°');
     s.set_boolean('fahrenheit', true);
     check('Fahrenheit', part('show-temperature').text.text, '203°');

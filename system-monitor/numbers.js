@@ -28,22 +28,32 @@ export function memory(text) {
 // Not real ones: what goes through them is counted at the real one as well.
 const VIRTUAL = /^(lo|veth|docker|br-|virbr|tun|tap|wg|vnet|tailscale|podman)/;
 
-/** /proc/net/dev: bytes received and sent since the start. */
+/** /proc/net/dev: bytes received and sent since the start, for each connection. */
 export function traffic(text) {
-    const sum = {down: 0, up: 0};
+    const found = new Map();
     for (const [, name, numbers] of text.matchAll(/^ *([^:\s]+): *(.*)$/gm)) {
         if (VIRTUAL.test(name))
             continue;
         const all = numbers.trim().split(/ +/).map(Number);
-        sum.down += all[0] || 0;
-        sum.up += all[8] || 0;
+        found.set(name, {down: all[0] || 0, up: all[8] || 0});
+    }
+    return found;
+}
+
+/** Bytes per second between two readings `seconds` apart. A connection that is new counts from the next one on. */
+export function speed(before, now, seconds) {
+    if (!before || !(seconds > 0))
+        return null;
+    const sum = {down: 0, up: 0};
+    for (const [name, {down, up}] of now) {
+        const last = before.get(name);
+        if (last) {
+            sum.down += Math.max(0, down - last.down) / seconds;
+            sum.up += Math.max(0, up - last.up) / seconds;
+        }
     }
     return sum;
 }
-
-/** Bytes per second between two readings `seconds` apart. */
-export const speed = (before, now, seconds) => before && seconds > 0
-    ? {down: Math.max(0, now.down - before.down) / seconds, up: Math.max(0, now.up - before.up) / seconds} : null;
 
 const SENSORS = ['k10temp', 'zenpower', 'coretemp', 'cpu_thermal', 'cpu-thermal', 'x86_pkg_temp', 'acpitz'];
 const LABELS = [/^Tdie$/, /^Package/, /^Tctl$/];
