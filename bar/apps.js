@@ -40,6 +40,7 @@ export class Apps {
                 changed();
             this._focusChanged();
         });
+        this._owners = new Map();       // window -> its app, as the taskbars know it
         for (const actor of global.get_window_actors())
             this._follow(actor.meta_window);
         this._ownersChanged();
@@ -53,21 +54,32 @@ export class Apps {
     }
 
     /**
-     * Whether a window came, went or belongs to another app since the last time. GNOME also says so each time a
-     * window's title changes, which a terminal or a music player does all the time.
+     * Whether a window came or belongs to another app since the last time. GNOME also says so each time a window's
+     * title changes, which a terminal or a music player does all the time.
      */
     _ownersChanged() {
-        const before = this._owners;
-        this._owners = new Map(global.get_window_actors().map(({meta_window: w}) => [w, this.appOf(w)]));
-        return this._owners.size !== before?.size || [...this._owners].some(([w, app]) => before.get(w) !== app);
+        let changed = false;
+        for (const [window, before] of this._owners) {
+            const app = this._tracker.get_window_app(window);
+            if (app !== before) {
+                this._owners.set(window, app);
+                changed = true;
+            }
+        }
+        return changed;
     }
 
     _follow(window) {
+        this._owners.set(window, null);
         this.scope.connect(window,
             'notify::skip-taskbar', this.changed,
             'workspace-changed', () => this.options.get('isolate-workspaces') && this.changed(),
             'notify::demands-attention', this.changed, 'notify::urgent', this.changed,
-            'unmanaged', () => this.scope.release(window));
+            'unmanaged', () => {
+                this.scope.release(window);
+                this._owners?.delete(window);
+                this.changed();
+            });
     }
 
     onChanged(scope, fn) {

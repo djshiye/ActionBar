@@ -5,7 +5,11 @@ newest first.
 
 ## [Unreleased]
 
-- Less work while a window keeps changing its title, as terminals and music players do.
+- Everbar does less work: when you switch windows, point at apps, open and close windows, and while a window keeps
+  changing its title, as terminals and music players do.
+- It starts in smaller steps, so nothing else has to wait as long, and leaves out the parts you have switched off.
+- For themes: `focused`, `urgent`, `running` and `pinned` are now style classes of `.everbar-tile`, not of
+  `.everbar-task`.
 
 ## [1.0.1] - 2026-12-26
 
