@@ -3,7 +3,7 @@
 What changed in each version of Everbar, in words for the people who use it. Versions are `MAJOR.MINOR.PATCH`,
 newest first.
 
-## [Unreleased]
+## [1.0.1] - 2026-12-26
 
 - Coming from Dash to Panel, see-through window previews stay see-through. The amount came over, but the switch that
   turns it on did not. With Everglass they were right already.
@@ -37,4 +37,5 @@ eight parts, and each one has its own switch.
 
 **Not tried yet:** a real touchscreen.
 
+[1.0.1]: https://github.com/djshiye/Everbar/releases/tag/v1.0.1
 [1.0.0]: https://github.com/djshiye/Everbar/releases/tag/v1.0.0
