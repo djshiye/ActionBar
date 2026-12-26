@@ -390,7 +390,7 @@ export const MenuButton = GObject.registerClass(class EverbarExtensionsButton ex
             row.grab_key_focus();
         else
             // There is nothing further on, and GNOME would open the menu next to this one.
-            return focus === row.button && [forth, back].includes(key);
+            return [forth, back].includes(key);
         return true;
     }
 

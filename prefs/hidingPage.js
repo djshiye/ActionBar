@@ -3,7 +3,7 @@
 import Adw from 'gi://Adw';
 
 import {shortcutRow} from './shortcutRow.js';
-import {comboRow, group, page, sensitiveWhen, spinRow, subpage, switchRow} from './rows.js';
+import {addReset, comboRow, group, page, resetButton, sensitiveWhen, spinRow, subpage, switchRow} from './rows.js';
 
 export const PROXIMITY = [
     ['FOCUSED_WINDOWS', 'The window in use'],
@@ -49,8 +49,11 @@ export function hidingPage(ctx) {
     const remember = new Adw.SwitchRow({
         title: 'Remember it after a restart', subtitle: 'If you kept the bar with the shortcut, it stays kept',
     });
+    const reset = resetButton(remember.title, () => ctx.settings.reset('intellihide-persisted-state'));
+    addReset(remember, reset);
     ctx.watch(['intellihide-persisted-state'], () => {
         remember.active = ctx.settings.get_int('intellihide-persisted-state') > -1;
+        reset.visible = remember.active;
     });
     remember.connect('notify::active', () => {
         if (remember.active !== ctx.settings.get_int('intellihide-persisted-state') > -1)

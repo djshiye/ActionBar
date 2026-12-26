@@ -153,6 +153,10 @@ t.checks(async check => {
     check('Tab goes there too', row('Test Apple').button.has_key_focus());
     await t.keys('Down');
     check('Down goes on to the next row', rows()[rows().indexOf(row('Test Apple')) + 1].contains(focus()));
+    row('Test Berry').grab_key_focus();
+    await t.keys('Right');
+    await settle();
+    check('Right on a row without a button stays there', [row('Test Berry').has_key_focus(), menu().isOpen], [true, true]);
     button()._entry.grab_key_focus();
     await t.keys('b');
     await t.keys('e');
