@@ -24,8 +24,9 @@
   <a href="pages/media/demo.mp4"><img src="docs/media/demo.webp" alt="Everbar in use: live window previews, turning an extension on, dropping windows into zones, the bar on all four edges and as a floating bar, a window coming back where it was, then keep awake, the system monitor and desktop icons, which are off until they are switched on in the settings" width="100%"></a>
 </p>
 
-Everbar takes over from four extensions: Dash to Panel, Just Perfection, Deja Window and Extension List. The
-first time it runs, it brings their settings over by itself. It only reads them, so they stay as they were.
+Everbar takes over from Dash to Panel, Just Perfection, Deja Window and Extension List. The first time it runs, it
+brings their settings over by itself. It only reads them, so they stay as they were. Its newer parts also do what
+people use other extensions for: snapping, keeping awake, a system monitor and desktop icons.
 
 ## Why Everbar
 

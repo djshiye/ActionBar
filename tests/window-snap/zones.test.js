@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {LAYOUTS, cornerAt, nextZone, pulledOut, rectOf, zoneAt, zonesOf} from '../../window-snap/zones.js';
+import {LAYOUTS, cornerAt, keptIn, nextZone, pulledOut, rectOf, zoneAt, zonesOf} from '../../window-snap/zones.js';
 
 const area = {x: 100, y: 0, width: 1921, height: 1033};
 
@@ -53,6 +53,13 @@ test('from zone to zone', () => {
     assert.equal(nextZone(rects, rects[0], -1), 2);
     assert.equal(nextZone(rects, {x: 5, y: 5, width: 5, height: 5}, 1), 0);
     assert.equal(nextZone(rects, {x: 5, y: 5, width: 5, height: 5}, -1), 2);
+});
+
+test('a window wider than its zone stays on the screen', () => {
+    const {x, y, width, height} = area, size = {width: 900, height: 500};
+    assert.deepEqual(keptIn({x: x + width - 640, y: 300, ...size}, area), {x: x + width - 900, y: 300});
+    assert.deepEqual(keptIn({x: x + 10, y: y + height - 10, ...size}, area), {x: x + 10, y: y + height - 500});
+    assert.deepEqual(keptIn({x: x + 10, y: y + 10, width: width + 100, height: 5}, area), {x, y: y + 10});
 });
 
 test('pulled out, a window stays under the pointer', () => {

@@ -9,11 +9,12 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {Scope} from '../shared/scope.js';
-import {CORNERS, cornerAt, isSame, nextZone, pulledOut, rectOf, zoneAt, zonesOf} from './zones.js';
+import {CORNERS, cornerAt, isSame, keptIn, nextZone, pulledOut, rectOf, zoneAt, zonesOf} from './zones.js';
 
 const LOOK = 40;                // while a window is dragged, in milliseconds
 const REST = 120;               // in a corner before it counts, so passing through one does nothing
 const FADE = 120;
+const SETTLE = 300;             // for a window to take on the size it was given
 const ZONE_KEYS = [Clutter.ModifierType.CONTROL_MASK, Clutter.ModifierType.SHIFT_MASK, 0];
 
 const frameOf = window => {
@@ -56,8 +57,10 @@ export class WindowSnap {
 
     enable() {
         this._scope = new Scope();
-        // What a window was like before it was snapped: {rect, size}.
+        // {rect, frame, size} of each window that was snapped: where it was sent, where it ended up (a window may not
+        // want to be that small; null until it is known), and how large it was before.
         this._snapped = new WeakMap();
+        this._waiting = new Map();      // window → what ends its wait for its own size
         this._drag = null;
         this._scope.connect(global.display,
             'grab-op-begin', (_d, window, op) => this._began(window, op),
@@ -75,6 +78,7 @@ export class WindowSnap {
         bind('snap-next', window => this._step(window, 1));
         bind('snap-previous', window => this._step(window, -1));
         this._scope.add(() => this._endDrag());
+        this._scope.add(() => this._waiting.forEach(stop => stop()));
     }
 
     disable() {
@@ -104,11 +108,13 @@ export class WindowSnap {
         if (!window || ![MOVING, MOVING_UNCONSTRAINED].includes(op) || !this._canSnap(window))
             return;
         this._endDrag();
-        const known = this._snapped.get(window);
+        const known = this._whereSnapped(window);
+        if (known)
+            known.frame = frameOf(window);
         this._drag = {
             window, target: null, corner: '', since: 0, zones: null,
             // Pulled out of a zone, it gets its old size back.
-            wasSnapped: known && isSame(known.rect, frameOf(window), 2) ? known : null,
+            wasSnapped: known,
         };
         this._drag.timer = this._scope.timeout(LOOK, () => {
             this._look();
@@ -184,7 +190,7 @@ export class WindowSnap {
                 return;
             if (target)
                 this._snap(window, target, wasSnapped?.size);
-            else if (wasSnapped && window.get_maximize_flags() === 0 && !isSame(wasSnapped.rect, frameOf(window), 2))
+            else if (wasSnapped && window.get_maximize_flags() === 0 && !isSame(wasSnapped.frame, frameOf(window), 2))
                 this._pullOut(window, wasSnapped, x, y);
         });
     }
@@ -202,14 +208,63 @@ export class WindowSnap {
 
     // ---- moving ------------------------------------------------------------
 
-    _snap(window, rect, size = null) {
+    /** What is known of a window that is still where it was snapped to, or null. */
+    _whereSnapped(window) {
         const known = this._snapped.get(window);
+        if (!known || window.get_maximize_flags())
+            return null;
         const now = frameOf(window);
-        if (window.get_maximize_flags())
-            window.unmaximize();
-        const before = size ?? (known && isSame(known.rect, now, 2) ? known.size : frameOf(window));
-        this._snapped.set(window, {rect, size: {width: before.width, height: before.height}});
+        return !known.frame || [known.frame, known.rect].some(rect => isSame(rect, now, 2)) ? known : null;
+    }
+
+    _snap(window, rect, size = null) {
+        this._waiting.get(window)?.();
+        if (!window.get_maximize_flags()) {
+            this._send(window, rect, size);
+            return;
+        }
+        // Its own size is only known once the window has gone back to it.
+        const ids = [];
+        const stop = () => {
+            this._waiting.delete(window);
+            ids.forEach(id => window.disconnect(id));
+            this._scope.cancel(timer);
+        };
+        const go = () => {
+            stop();
+            this._send(window, rect, size);
+        };
+        const timer = this._scope.timeout(SETTLE, go);
+        ids.push(window.connect('size-changed', () => {
+            if (!window.get_maximize_flags())
+                go();
+        }), window.connect('unmanaging', stop));
+        this._waiting.set(window, stop);
+        window.unmaximize();
+    }
+
+    _send(window, rect, size) {
+        const last = this._whereSnapped(window);
+        const {width, height} = size ?? last?.size ?? frameOf(window);
+        const known = {rect, frame: null, size: {width, height}};
+        this._snapped.set(window, known);
+        const area = this._areaOf(global.display.get_monitor_index_for_rect(new Mtk.Rectangle(rect)));
+        const place = () => {
+            const now = frameOf(window);
+            const {x, y} = keptIn({...now, x: rect.x, y: rect.y}, area);
+            if (x !== now.x || y !== now.y)
+                window.move_frame(true, x, y);
+            return {...now, x, y};
+        };
+        // GNOME leaves a window where it is when that can't be made as small as it is asked to be.
+        if (last?.frame && !isSame(last.frame, last.rect, 2))
+            place();
         window.move_resize_frame(true, rect.x, rect.y, rect.width, rect.height);
+        this._scope.timeout(SETTLE, () => {
+            if (this._snapped.get(window) !== known || known.frame || !window.get_compositor_private() || window.get_maximize_flags())
+                return;
+            known.frame = place();
+        });
     }
 
     _pullOut(window, known, x, y) {
@@ -221,6 +276,6 @@ export class WindowSnap {
     _step(window, step) {
         const area = this._areaOf(window.get_monitor());
         const rects = zonesOf(this._settings.get_string('layout'), area).map(zone => rectOf(zone, area, this._gap));
-        this._snap(window, rects[nextZone(rects, frameOf(window), step)]);
+        this._snap(window, rects[nextZone(rects, this._whereSnapped(window)?.rect ?? frameOf(window), step)]);
     }
 }

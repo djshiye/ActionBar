@@ -20,22 +20,26 @@ export function connectInput(canvas, actions, settings, model, window) {
 
 function connectPointer(canvas, actions, settings) {
     const {widget} = canvas;
-    let openOnRelease = null, narrowOnRelease = null;
+    let openOnRelease = null, narrowOnRelease = null, menuOnRelease = null;
+
+    const menuAt = (id, x, y) => {
+        if (!id)
+            canvas.select([]);
+        else if (!canvas.selection.has(id))
+            canvas.select([id]);
+        canvas.cursor = canvas.anchor = id;
+        actions.menu(id, x, y);
+    };
 
     const click = new Gtk.GestureClick({button: 0});
     click.connect('pressed', (_g, presses, x, y) => {
         widget.grab_focus();
-        openOnRelease = narrowOnRelease = null;
+        openOnRelease = narrowOnRelease = menuOnRelease = null;
         const button = click.get_current_button();
         const state = click.get_current_event_state();
         const id = canvas.idAt(x, y);
         if (button === Gdk.BUTTON_SECONDARY) {
-            if (!id)
-                canvas.select([]);
-            else if (!canvas.selection.has(id))
-                canvas.select([id]);
-            canvas.cursor = canvas.anchor = id;
-            actions.menu(id, x, y);
+            menuAt(id, x, y);
             return;
         }
         if (button !== Gdk.BUTTON_PRIMARY)
@@ -68,13 +72,28 @@ function connectPointer(canvas, actions, settings) {
         }
     });
     click.connect('released', (_g, _n, x, y) => {
-        if (narrowOnRelease)
+        if (menuOnRelease)
+            menuAt(menuOnRelease, x, y);
+        else if (narrowOnRelease)
             canvas.select([narrowOnRelease]);
         if (openOnRelease && canvas.idAt(x, y) === openOnRelease)
             actions.open([openOnRelease]);
-        openOnRelease = narrowOnRelease = null;
+        openOnRelease = narrowOnRelease = menuOnRelease = null;
     });
     widget.add_controller(click);
+
+    // A finger held down opens the menu. On an icon that waits until it is lifted, as it may go on to drag the icon.
+    const press = new Gtk.GestureLongPress({touch_only: true});
+    press.connect('pressed', (_g, x, y) => {
+        const id = canvas.idAt(x, y);
+        openOnRelease = narrowOnRelease = null;
+        menuOnRelease = id;
+        if (!id) {
+            press.set_state(Gtk.EventSequenceState.CLAIMED);
+            menuAt(null, x, y);
+        }
+    });
+    widget.add_controller(press);
 
     // The rubber band, from a press on empty space.
     const rubber = new Gtk.GestureDrag();
@@ -232,6 +251,7 @@ function connectKeys(canvas, actions, window) {
                 if (!shift)
                     canvas.anchor = to;
                 canvas.select(shift ? range(canvas.cells, canvas.anchor, to) : [to]);
+                canvas.reveal(to);
             }
         } else if (ctrl && shift && letter === 'n') {
             actions.newFolder();
@@ -253,7 +273,8 @@ function connectKeys(canvas, actions, window) {
             canvas.select([]);
         } else if (key === Gdk.KEY_Menu || (shift && key === Gdk.KEY_F10)) {
             const id = canvas.selection.has(canvas.cursor) ? canvas.cursor : [...canvas.selection][0] ?? null;
-            const rect = id ? canvas.rectOf(id) : {x: 40, y: 40, width: 0, height: 0};
+            canvas.reveal(id);
+            const rect = id ? canvas.rectOf(id) : {x: canvas.scroller.hadjustment.value + 40, y: 40, width: 0, height: 0};
             actions.menu(id, rect.x + rect.width / 2, rect.y + rect.height / 2);
         } else {
             return false;

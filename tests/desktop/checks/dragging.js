@@ -16,6 +16,13 @@ t.checks(async check => {
     await t.drag(t.button(0), [x2 + 14, y]);
     check('and right, to the end', favorites(), ['Ptyxis', 'Two', 'One', 'Nautilus']);
 
+    // The same with a finger that rests a moment first, as in GNOME's own dock.
+    const [x4] = t.center(t.button(3));
+    await t.touch(t.center(t.button(0)), [[x4 - 60, y], [x4 + 14, y]], 300);
+    check('and with a finger', favorites(), ['Two', 'One', 'Nautilus', 'Ptyxis']);
+    global.settings.set_strv('favorite-apps', ['org.gnome.Ptyxis.desktop', 'org.test.Two.desktop', 'org.test.One.desktop', 'org.gnome.Nautilus.desktop']);
+    await t.wait(400);
+
     await t.open('Three', 'z');
     check('a running app comes last', t.bar.views[0].taskbar.buttons.at(-1).app.get_name(), 'Three');
     const [x3] = t.center(t.button(0));

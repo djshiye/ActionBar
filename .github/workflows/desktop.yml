@@ -40,11 +40,14 @@ jobs:
         run: docker build -q -t everbar-fedora -f tests/desktop/Dockerfile.fedora tests/desktop
 
       - name: One screen
+        env:
+          AB_RUN_ARGS: --tmpfs /mnt/other:mode=1777 --tmpfs /mnt/tiny:mode=1777,size=64k
         run: |
           tests/desktop/desktop.sh start
           tests/desktop/desktop.sh check clicks keys numbers dragging pinning titles previews previews-more hiding hiding-more edges looks guests neighbours reported \
               memory memory-states memory-rules extension-menu tweaks-behaviour tweaks-menus tweaks-overview tweaks-topbar \
-              window-snap keep-awake system-monitor desktop-icons restore-deep zz-cleanup
+              window-snap window-snap-sizes keep-awake system-monitor desktop-icons desktop-icons-more restore-deep zz-cleanup
+          tests/desktop/desktop.sh sh "gjs -m /src/tests/desktop-icons/files.gjs.js"
           tests/desktop/desktop.sh import
           tests/desktop/desktop.sh stop
 

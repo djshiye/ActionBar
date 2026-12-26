@@ -5,6 +5,7 @@
     const {Clutter, GLib} = {Clutter: imports.gi.Clutter, GLib: imports.gi.GLib};
     const pointer = seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
     const keyboard = seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+    const screen = seat.create_virtual_device(Clutter.InputDeviceType.TOUCHSCREEN_DEVICE);
     const wait = ms => new Promise(r => setTimeout(r, ms));
     const now = () => GLib.get_monotonic_time();
     const settings = {};
@@ -82,6 +83,22 @@
             }
             await there?.();
             pointer.notify_button(now(), 1, Clutter.ButtonState.RELEASED);
+            await wait(400);
+        },
+        /** Puts a finger down on `from` for `hold` milliseconds, slides it to each of `stops`, and lifts it. */
+        async touch(from, stops = [], hold = 60) {
+            let [x, y] = from;
+            screen.notify_touch_down(now(), 0, x, y);
+            await wait(hold);
+            for (const [toX, toY] of stops) {
+                for (let i = 1; i <= 10; i++) {
+                    screen.notify_touch_motion(now(), 0, x + (toX - x) * i / 10, y + (toY - y) * i / 10);
+                    await wait(20);
+                }
+                [x, y] = [toX, toY];
+                await wait(150);
+            }
+            screen.notify_touch_up(now(), 0);
             await wait(400);
         },
         /** Holds keys down while `body` runs. */

@@ -34,6 +34,8 @@ tests/desktop/desktop.sh check                      # everything in tests/deskto
 tests/desktop/desktop.sh check restore-deep         # one of those in tests/bar/checks
 tests/desktop/desktop.sh import                     # taking over Dash to Panel's settings
 tests/desktop/desktop.sh sh "gjs -m /src/tests/prefs/slider.gjs.js"   # a slider in Settings shows what is saved
+AB_RUN_ARGS="--tmpfs /mnt/other:mode=1777 --tmpfs /mnt/tiny:mode=1777,size=64k" tests/desktop/desktop.sh start
+tests/desktop/desktop.sh sh "gjs -m /src/tests/desktop-icons/files.gjs.js"   # no file gets lost, between drives and when one is full
 tests/desktop/desktop.sh stop
 ```
 
@@ -54,7 +56,7 @@ its own tests, has extra settings and functions; code that relies on one of them
 | `scale-125` | two, `AB_SCALE=1.25` | every edge, menus, previews, hiding and switching off at 125 % |
 | `neighbours` | any | settings that stay for the session, and word to other extensions when the bar comes or goes |
 | `memory`, `memory-states`, `memory-rules`, `extension-menu`, `tweaks-*` | any | the first parts beside the bar |
-| `window-snap`, `keep-awake`, `system-monitor`, `desktop-icons` | any | the four newer parts, each with real drags, keys and clicks |
+| `window-snap`, `window-snap-sizes`, `keep-awake`, `system-monitor`, `desktop-icons`, `desktop-icons-more` | any | the four newer parts, each with real drags, keys, clicks and a finger |
 | `features` | two for all of it | Elite's Dash to Panel settings taken over and looked at on the screen, then ungrouped windows, the last button, badges, opacity, Super+Alt |
 | `restore-deep`, `zz-cleanup` | any | ten times on and off, locking, switching off in the middle of things: GNOME is as before, and no timer, handler or window is left changed |
 

@@ -37,8 +37,10 @@ t.checks(async check => {
             [true, 'On', true, [12]]);
         s.set_boolean('keep-screen-on', false);
         await t.wait(200);
-        check('the screen may go dark', flags(), [4]);
+        const header = () => part()._toggle.menu._headerSubtitle.text;
+        check('the screen may go dark, and it says so', [flags(), header()], [[4], 'No sleep, but the screen may go dark']);
         s.reset('keep-screen-on');
+        check('and no longer', header(), 'Screen stays on, no sleep');
         part().keep(30);
         await t.wait(200);
         check('for half an hour', [/^Until /.test(part()._toggle.subtitle), flags()], [true, [12]]);
@@ -60,6 +62,15 @@ t.checks(async check => {
         await t.until(() => part());
         await t.wait(600);
         check('unlocked: on again', [part()._toggle.checked, flags()], [true, [12]]);
+        const chosen = () => part()._items.filter(([, item]) => item._ornament === 2).map(([minutes]) => minutes);
+        part().keep(30);
+        check('what was chosen has a mark', chosen(), [30]);
+        Main.screenShield.lock(false);
+        await t.wait(1200);
+        Main.screenShield.deactivate(false);
+        await t.until(() => part());
+        await t.wait(300);
+        check('after unlocking too', chosen(), [30]);
         part().keep(null);
 
         s.set_boolean('when-fullscreen', true);

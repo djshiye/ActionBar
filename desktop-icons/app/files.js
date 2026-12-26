@@ -20,6 +20,8 @@ const PRIORITY = GLib.PRIORITY_DEFAULT;
 const NOFOLLOW = Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS;
 const KEEP = Gio.FileCopyFlags.NOFOLLOW_SYMLINKS;
 
+const INSIDE = 'A folder can’t be put inside itself.';
+
 const isError = (e, code) => e instanceof GLib.Error && e.matches(Gio.IOErrorEnum, code);
 
 /** The reason of an error, without the paths GLib puts in front. */
@@ -68,42 +70,162 @@ async function freshName(folder, name, isFolder, attempt, onName) {
     }
 }
 
-async function copyTree(source, target) {
-    const info = await infoOf(source, 'standard::type');
-    if (info.get_file_type() !== Gio.FileType.DIRECTORY) {
+// What tells whether a file was changed: its kind, its size, when it was written and touched, and which one it is.
+const MARKS = ['standard::type', 'standard::size', 'time::modified', 'time::modified-usec', 'time::changed',
+    'time::changed-usec', 'unix::inode'];
+const marksOf = info => MARKS.map(key => info.get_attribute_as_string(key)).join();
+const isFolderInfo = info => info.get_file_type() === Gio.FileType.DIRECTORY;
+
+const idOf = async file => (await infoOf(file, 'id::file')).get_attribute_string('id::file');
+
+/** Copies `source` to `target`, which isn't there yet. Returns what was copied, for removeMoved(). */
+async function copyTree(source, target, ownId) {
+    const info = await infoOf(source, [...MARKS, 'unix::mode', 'id::file'].join());
+    const copied = {file: source, marks: marksOf(info), children: null};
+    if (!isFolderInfo(info)) {
         await source.copy_async(target, KEEP, PRIORITY, null, null);
-        return;
+        return copied;
     }
+    // Links and mounts can lead back into where the copy is being made.
+    if (info.get_attribute_string('id::file') === ownId)
+        throw new Error(INSIDE);
     await target.make_directory_async(PRIORITY, null);
+    copied.children = [];
     const list = await source.enumerate_children_async('standard::name', NOFOLLOW, PRIORITY, null);
     for (;;) {
         const some = await list.next_files_async(64, PRIORITY, null);
         if (!some.length)
-            return;
+            break;
         for (const child of some)
-            await copyTree(source.get_child(child.get_name()), target.get_child(child.get_name()));
+            copied.children.push(await copyTree(source.get_child(child.get_name()), target.get_child(child.get_name()), ownId));
     }
+    // A private folder stays private. Some drives don't know modes.
+    await setMode(target, info.get_attribute_uint32('unix::mode') & 0o7777 | 0o700).catch(() => {});
+    return copied;
 }
 
-// Only for the original of a move between drives, once all of it has arrived.
-async function removeMoved(file) {
-    const info = await infoOf(file, 'standard::type');
-    if (info.get_file_type() === Gio.FileType.DIRECTORY) {
-        for (const child of await children(file, 'standard::name'))
-            await removeMoved(file.get_child(child.get_name()));
+async function isUnchanged({file, marks, children: inside}) {
+    if (marksOf(await infoOf(file, MARKS.join())) !== marks)
+        return false;
+    for (const child of inside ?? []) {
+        if (!await isUnchanged(child))
+            return false;
     }
+    return true;
+}
+
+// Only for the original of a move between drives, once all of it has arrived, and only what was copied: a file that
+// came or changed in the meantime stays, and so do the folders it is in, as only empty ones can be deleted.
+async function removeMoved({file, marks, children: inside}) {
+    for (const child of inside ?? [])
+        await removeMoved(child);
+    if (!inside && marksOf(await infoOf(file, MARKS.join())) !== marks)
+        throw new Error('It was changed.');
     await file.delete_async(PRIORITY, null);
 }
 
-async function move(source, target) {
+/** Deletes a folder that this program has made for itself, with what it put there. */
+async function clear(folder) {
+    const list = await folder.enumerate_children_async('standard::name,standard::type', NOFOLLOW, PRIORITY, null);
+    for (;;) {
+        const some = await list.next_files_async(64, PRIORITY, null);
+        if (!some.length)
+            break;
+        for (const info of some) {
+            const child = folder.get_child(info.get_name());
+            await (isFolderInfo(info) ? clear(child) : child.delete_async(PRIORITY, null));
+        }
+    }
+    await folder.delete_async(PRIORITY, null);
+}
+
+/**
+ * Gives `source` the name `target` on the same drive, and never overwrites. GIO looks whether the name is free and
+ * renames after that, so something that comes in between would be lost. Here the name is taken first, by something empty.
+ */
+async function giveName(source, target, isFolder) {
+    const from = source.get_path(), to = target.get_path();
+    if (from && to) {
+        if (isFolder)
+            target.make_directory(null);
+        else
+            target.create(Gio.FileCreateFlags.NONE, null).close(null);
+        if (GLib.rename(from, to) === 0)
+            return;
+        target.delete(null);
+    }
+    // Another drive, or not allowed: this says which.
+    await source.move_async(target, KEEP | Gio.FileCopyFlags.NO_FALLBACK_FOR_MOVE, PRIORITY, null, null);
+}
+
+/**
+ * Copies `source` into `folder` under a name that is free. It is put together out of sight and gets its name once it
+ * is complete, so when it fails nothing is left of it. Returns what was copied.
+ */
+async function copyInto(source, folder, name, isFolder, onName) {
+    const workshop = folder.get_child(`.everbar-${GLib.uuid_string_random()}`);
+    await workshop.make_directory_async(PRIORITY, null);
     try {
-        await source.move_async(target, KEEP | Gio.FileCopyFlags.NO_FALLBACK_FOR_MOVE, PRIORITY, null, null);
+        await setMode(workshop, 0o700).catch(() => {});
+        const made = workshop.get_child('copy');
+        const copied = await copyTree(source, made, await idOf(workshop));
+        await freshName(folder, name, isFolder, target => giveName(made, target, isFolder), onName);
+        return copied;
+    } finally {
+        await clear(workshop).catch(e => console.warn(`Desktop icons: a half copy could not be cleared away: ${e.code}`));
+    }
+}
+
+/** Returns a sentence if the original is still there, or ''. */
+async function moveInto(source, folder, name, isFolder, onName) {
+    try {
+        await freshName(folder, name, isFolder, target => giveName(source, target, isFolder), onName);
+        return '';
     } catch (e) {
         if (!isError(e, Gio.IOErrorEnum.NOT_SUPPORTED) && !isError(e, Gio.IOErrorEnum.WOULD_RECURSE))
             throw e;
-        await copyTree(source, target);
-        await removeMoved(source);
     }
+    const copied = await copyInto(source, folder, name, isFolder, onName);
+    try {
+        if (!await isUnchanged(copied))
+            return `“${name}” was changed while it was copied, so the original was kept too.`;
+        await removeMoved(copied);
+        return '';
+    } catch (e) {
+        return `“${name}” was copied, but not all of the original could be removed: ${reason(e)}`;
+    }
+}
+
+/** Where a file really is, with every link on the way followed. */
+async function realPlace(file) {
+    const path = file.get_path();
+    if (!path)
+        return file;        // not on this computer
+    const root = Gio.File.new_for_path('/');
+    const rest = path.split('/');
+    let place = root;
+    // As many links as Linux itself follows.
+    for (let links = 0; rest.length && links <= 40;) {
+        const name = rest.shift();
+        if (name === '..')
+            place = place.get_parent() ?? root;
+        if (['', '.', '..'].includes(name))
+            continue;
+        const next = place.get_child(name);
+        const info = await infoOf(next, 'standard::is-symlink,standard::symlink-target');
+        if (!info.get_is_symlink()) {
+            place = next;
+            continue;
+        }
+        const to = info.get_attribute_byte_string('standard::symlink-target');
+        if (to.startsWith('/'))
+            place = root;
+        rest.unshift(...to.split('/'));
+        links++;
+    }
+    if (rest.length)
+        throw new Error('There are too many links in the way.');
+    return place;
 }
 
 async function driveOf(file) {
@@ -128,14 +250,23 @@ export async function transfer(files, folder, isMove, onName) {
     for (const source of files) {
         const name = source.get_basename();
         try {
-            if (folder.equal(source) || folder.has_prefix(source))
-                throw new Error('A folder can’t be put inside itself.');
-            if (isMove && source.get_parent()?.equal(folder))
+            const place = await realPlace(folder);
+            const parent = source.get_parent();
+            // Not where a link leads to: the link itself is what is copied or moved.
+            const from = parent ? (await realPlace(parent)).get_child(name) : source;
+            if (place.equal(from) || place.has_prefix(from))
+                throw new Error(INSIDE);
+            if (isMove && place.equal(from.get_parent()))
                 continue;
-            const info = await infoOf(source, 'standard::type');
-            const isFolder = info.get_file_type() === Gio.FileType.DIRECTORY;
-            await freshName(folder, name, isFolder,
-                target => (isMove ? move : copyTree)(source, target), next => onName?.(source, next));
+            const isFolder = isFolderInfo(await infoOf(source, 'standard::type'));
+            const heard = next => onName?.(source, next);
+            if (isMove) {
+                const problem = await moveInto(source, folder, name, isFolder, heard);
+                if (problem)
+                    problems.push(problem);
+            } else {
+                await copyInto(source, folder, name, isFolder, heard);
+            }
         } catch (e) {
             problems.push(`Couldn’t ${isMove ? 'move' : 'copy'} “${name}”: ${reason(e)}`);
         }

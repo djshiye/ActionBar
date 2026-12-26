@@ -175,6 +175,15 @@ export class Canvas {
         return null;
     }
 
+    /** Scrolls until an icon is wholly in view, when there are more columns than fit. */
+    reveal(id) {
+        const cell = this.cells.get(id);
+        if (!cell)
+            return;
+        const {x} = origin(cell, this.cell);
+        this.scroller.hadjustment.clamp_page(x - origin({col: 0, row: 0}, this.cell).x, x + this.cell.width);
+    }
+
     iconOf(id) {
         return this._icons.get(id) ?? null;
     }
