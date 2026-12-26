@@ -3,6 +3,10 @@
 What changed in each version of Everbar, in words for the people who use it. Versions are `MAJOR.MINOR.PATCH`,
 newest first.
 
+## [Unreleased]
+
+- Less work while a window keeps changing its title, as terminals and music players do.
+
 ## [1.0.0] - 2026-12-26
 
 The first release: one bar for your apps, windows and system menus on GNOME 51, written from scratch. It comes in

@@ -28,7 +28,7 @@ export class Apps {
         const {scope} = this;
         scope.connect(this._system, 'installed-changed', changed, 'app-state-changed', changed);
         scope.connect(this._favorites, 'changed', changed);
-        scope.connect(this._tracker, 'tracked-windows-changed', changed);
+        scope.connect(this._tracker, 'tracked-windows-changed', () => this._ownersChanged() && changed());
         scope.connect(global.display,
             'window-created', (_d, window) => this._follow(window),
             'window-entered-monitor', () => this._screensMatter() && changed(),
@@ -42,6 +42,7 @@ export class Apps {
         });
         for (const actor of global.get_window_actors())
             this._follow(actor.meta_window);
+        this._ownersChanged();
         options.watch(scope, ['show-favorites', 'show-favorites-all-monitors', 'show-running-apps', 'group-apps', 'show-window-titles',
             'group-apps-use-launchers', 'isolate-workspaces', 'isolate-monitors',
             'isolate-monitors-with-single-panel', 'multi-monitors'], changed);
@@ -49,6 +50,16 @@ export class Apps {
 
     _screensMatter() {
         return this.options.get('isolate-monitors');
+    }
+
+    /**
+     * Whether a window came, went or belongs to another app since the last time. GNOME also says so each time a
+     * window's title changes, which a terminal or a music player does all the time.
+     */
+    _ownersChanged() {
+        const before = this._owners;
+        this._owners = new Map(global.get_window_actors().map(({meta_window: w}) => [w, this.appOf(w)]));
+        return this._owners.size !== before?.size || [...this._owners].some(([w, app]) => before.get(w) !== app);
     }
 
     _follow(window) {
@@ -146,5 +157,6 @@ export class Apps {
         this.scope.dispose();
         this._listeners.clear();
         this._focusListeners.clear();
+        this._owners = null;
     }
 }

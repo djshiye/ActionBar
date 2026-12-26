@@ -9,6 +9,19 @@ t.checks(async check => {
     check('also with an icon for each window', t.view().taskbar.buttons.filter(b => b.window).map(b => b._title ?? null), [null, null]);
     t.reset('group-apps');
     await t.closeAll();
+
+    let reads = 0;
+    const count = () => reads++;
+    t.bar.apps._listeners.add(count);
+    await t.open('One', 'Early', '--late');
+    await t.wait(300);
+    check('a new window: the bar looks at its apps again', reads > 0);
+    reads = 0;
+    await t.until(() => t.window('Late'));
+    await t.wait(300);
+    check('another title is no reason to', [t.window('Late')?.title, reads], ['Late', 0]);
+    t.bar.apps._listeners.delete(count);
+    await t.closeAll();
     t.set('show-window-titles', true);
     await t.open('One', 'Short', 'A title that is far too long to fit on any button of the bar');
     await t.wait(300);
