@@ -20,6 +20,9 @@ t.checks(async check => {
     await t.until(() => t.window('Late'));
     await t.wait(300);
     check('another title is no reason to', [t.window('Late')?.title, reads], ['Late', 0]);
+    t.window('Late').notify('wm-class');
+    await t.wait(200);
+    check('a window that now says it is of another app is', reads > 0);
     t.bar.apps._listeners.delete(count);
     await t.closeAll();
     t.set('show-window-titles', true);

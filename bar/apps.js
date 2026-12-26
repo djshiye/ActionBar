@@ -28,9 +28,11 @@ export class Apps {
         const {scope} = this;
         scope.connect(this._system, 'installed-changed', changed, 'app-state-changed', changed);
         scope.connect(this._favorites, 'changed', changed);
-        scope.connect(this._tracker, 'tracked-windows-changed', () => this._ownersChanged() && changed());
         scope.connect(global.display,
-            'window-created', (_d, window) => this._follow(window),
+            'window-created', (_d, window) => {
+                this._follow(window);
+                changed();
+            },
             'window-entered-monitor', () => this._screensMatter() && changed(),
             'window-left-monitor', () => this._screensMatter() && changed(),
             'notify::focus-window', () => this._focusChanged(),
@@ -40,10 +42,8 @@ export class Apps {
                 changed();
             this._focusChanged();
         });
-        this._owners = new Map();       // window -> its app, as the taskbars know it
         for (const actor of global.get_window_actors())
             this._follow(actor.meta_window);
-        this._ownersChanged();
         options.watch(scope, ['show-favorites', 'show-favorites-all-monitors', 'show-running-apps', 'group-apps', 'show-window-titles',
             'group-apps-use-launchers', 'isolate-workspaces', 'isolate-monitors',
             'isolate-monitors-with-single-panel', 'multi-monitors'], changed);
@@ -53,31 +53,16 @@ export class Apps {
         return this.options.get('isolate-monitors');
     }
 
-    /**
-     * Whether a window came or belongs to another app since the last time. GNOME also says so each time a window's
-     * title changes, which a terminal or a music player does all the time.
-     */
-    _ownersChanged() {
-        let changed = false;
-        for (const [window, before] of this._owners) {
-            const app = this._tracker.get_window_app(window);
-            if (app !== before) {
-                this._owners.set(window, app);
-                changed = true;
-            }
-        }
-        return changed;
-    }
-
     _follow(window) {
-        this._owners.set(window, null);
+        // What makes GNOME look again which app a window belongs to. Its own signal for that comes for each new title
+        // too, which a terminal or a music player has all the time.
         this.scope.connect(window,
+            'notify::wm-class', this.changed, 'notify::gtk-application-id', this.changed,
             'notify::skip-taskbar', this.changed,
             'workspace-changed', () => this.options.get('isolate-workspaces') && this.changed(),
             'notify::demands-attention', this.changed, 'notify::urgent', this.changed,
             'unmanaged', () => {
                 this.scope.release(window);
-                this._owners?.delete(window);
                 this.changed();
             });
     }
@@ -169,6 +154,5 @@ export class Apps {
         this.scope.dispose();
         this._listeners.clear();
         this._focusListeners.clear();
-        this._owners = null;
     }
 }
