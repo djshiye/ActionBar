@@ -221,3 +221,33 @@
 .modal-dialog .everbar-remove { background-color: #c0392b; color: #ffffff; }
 .modal-dialog .everbar-remove:hover, .modal-dialog .everbar-remove:focus { background-color: #d44637; color: #ffffff; }
 .everbar-extensions-tools { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(128, 128, 128, 0.25); }
+
+/* Window snapping ------------------------------------------------------ */
+
+.everbar-zone {
+    background-color: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 14px;
+    transition-duration: 100ms;
+}
+.everbar-zone:chosen {
+    background-color: st-transparentize(-st-accent-color, 0.55);
+    border-color: -st-accent-color;
+}
+
+/* System monitor ------------------------------------------------------- */
+
+.everbar-monitor { spacing: 10px; }
+.everbar-monitor.upright { spacing: 8px; }
+.everbar-monitor-part { spacing: 4px; }
+.everbar-monitor .system-status-icon { padding: 0; margin: 0; }
+/* As wide as "100%", so nothing beside it moves. */
+.everbar-monitor-part StLabel { font-feature-settings: "tnum"; min-width: 2.6em; font-weight: normal; }
+.everbar-monitor-part.wide StLabel { min-width: 4.8em; }
+.everbar-monitor.upright .everbar-monitor-part StLabel { font-size: 0.8em; text-align: center; min-width: 0; }
+.everbar-monitor-part:high { color: #ff938c; }
+.on-light .everbar-monitor-part:high { color: #c01c28; }
+.everbar-monitor-menu { min-width: 280px; }
+.everbar-monitor-column { spacing: 6px; }
+.everbar-monitor-value { font-feature-settings: "tnum"; font-weight: normal; }
+.everbar-graph { height: 32px; color: -st-accent-color; }

@@ -44,9 +44,12 @@ sudo pacman -Syu everbar
 3. Open the settings with `gnome-extensions prefs everbar@djshiye.github.io`, from the **Extensions** app, or
    by right-clicking an empty part of the bar and choosing **Everbar Settings**.
 
-`everbar-enable` also turns off Dash to Panel, App Icons Taskbar, Just Perfection, Deja Window and Extension List
-if they are on, because Everbar does their jobs, and it remembers which. The first time Everbar runs, it brings over the
-settings of Dash to Panel, Just Perfection, Deja Window and Extension List. It only reads them, so they stay as they were.
+`everbar-enable` also turns off Dash to Panel, App Icons Taskbar, Dash to Dock, Ubuntu Dock, Just Perfection,
+Deja Window, Extension List and window tilers (Tiling Assistant, Tiling Shell, gTile) if they are on,
+because Everbar does their jobs, and it remembers which. Caffeine, Vitals and Desktop Icons NG stay on, because
+Everbar's own keep awake, system monitor and desktop icons are off until you turn them on; Settings then offers to switch the other one off. The first
+time Everbar runs, it brings over the settings of Dash to Panel, Just Perfection, Deja Window and Extension List. It
+only reads them, so they stay as they were.
 
 ## Update
 

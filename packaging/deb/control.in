@@ -10,7 +10,8 @@ Homepage: https://github.com/djshiye/Everbar
 Description: One bar for your apps, windows and system menus on GNOME
  Your apps, windows, clock and system menus on one bar, on any edge of every
  screen, with window previews, badges and number keys. Also shows, hides and
- moves parts of GNOME, opens windows where you left them, and turns extensions
- on and off. Does the jobs of Dash to Panel, Just Perfection, Deja Window and
+ moves parts of GNOME, opens windows where you left them, snaps them into
+ place, turns extensions on and off, and can keep the screen awake, show how
+ busy the computer is and the files on your desktop. Does the jobs of Dash to Panel, Just Perfection, Deja Window and
  Extension List, and brings their settings over. Turn it on with the
  everbar-enable command, then log out and back in.

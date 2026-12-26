@@ -14,6 +14,10 @@ export const PARTS = [
     {id: 'desktop-tweaks', title: 'Desktop tweaks', subtitle: 'Show, hide and move parts of GNOME', it: 'Everbar’s desktop tweaks'},
     {id: 'window-memory', title: 'Window memory', subtitle: 'Windows open where you left them', it: 'Everbar’s window memory'},
     {id: 'extension-menu', title: 'Extension menu', subtitle: 'Turn extensions on and off from the bar', it: 'Everbar’s extension menu'},
+    {id: 'keep-awake', title: 'Keep awake', subtitle: 'A switch in Quick Settings that keeps the screen on', it: '“Keep awake”'},
+    {id: 'window-snap', title: 'Window snapping', subtitle: 'Drag a window to a corner, or into a zone', it: '“Window snapping”'},
+    {id: 'system-monitor', title: 'System monitor', subtitle: 'How busy and how warm your computer is, on the bar', it: '“System monitor”'},
+    {id: 'desktop-icons', title: 'Desktop icons', subtitle: 'The files in your Desktop folder', it: '“Desktop icons”'},
 ];
 
 function turnOff(ctx, uuid, name, button) {

@@ -6,6 +6,8 @@ export const CONFLICTS = {
     'bar': {
         'dash-to-panel@jderose9.github.com': 'Dash to Panel',
         'aztaskbar@aztaskbar.gitlab.com': 'App Icons Taskbar',
+        'dash-to-dock@micxgx.gmail.com': 'Dash to Dock',
+        'ubuntu-dock@ubuntu.com': 'Ubuntu Dock',
     },
     'desktop-tweaks': {
         'just-perfection-desktop@just-perfection': 'Just Perfection',
@@ -15,6 +17,22 @@ export const CONFLICTS = {
     },
     'extension-menu': {
         'extension-list@tu.berry': 'Extension List',
+    },
+    'keep-awake': {
+        'caffeine@patapon.info': 'Caffeine',
+    },
+    'window-snap': {
+        'tiling-assistant@ubuntu.com': 'Ubuntu Tiling Assistant',
+        'tiling-assistant@leleat-on-github': 'Tiling Assistant',
+        'tilingshell@ferrarodomenico.com': 'Tiling Shell',
+        'gTile@vibou': 'gTile',
+    },
+    'system-monitor': {
+        'Vitals@CoreCoding.com': 'Vitals',
+    },
+    'desktop-icons': {
+        'ding@rastersoft.com': 'Desktop Icons NG',
+        'gtk4-ding@smedius.gitlab.com': 'Gtk4 Desktop Icons NG',
     },
 };
 

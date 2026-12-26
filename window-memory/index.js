@@ -202,6 +202,13 @@ export class WindowMemory {
 
     _opened(window) {
         const known = this._track(window);
+        // A window made into the desktop after it was created (desktop icons) has no place to remember.
+        if (known && window.get_window_type() === Meta.WindowType.DESKTOP) {
+            this._forgetTimers(known);
+            this._windows.delete(window);
+            this._scope.release(window);
+            return;
+        }
         // 'map' comes again when a window returns from being minimised.
         if (!known || known.isMapped || known.isOpen)
             return;

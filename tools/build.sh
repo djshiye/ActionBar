@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 OUT=${1:-dist/everbar@djshiye.github.io}
 rm -rf "$OUT"; mkdir -p "$OUT/schemas"
 cp metadata.json LICENSE extension.js prefs.js stylesheet.css "$OUT/"
-for part in shared bar prefs icons desktop-tweaks window-memory extension-menu; do
+for part in shared bar prefs icons desktop-tweaks window-memory extension-menu keep-awake window-snap system-monitor desktop-icons; do
     [ ! -d "$part" ] || (tar -cf - --exclude=tests --exclude='*.md' --exclude='*.gschema.xml' "$part") | tar -C "$OUT" -xf -
 done
 cp schemas/*.gschema.xml "$OUT/schemas/"

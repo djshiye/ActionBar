@@ -5,7 +5,7 @@
 // `gnome-extensions enable` asks the RUNNING shell, which only learns about a system-wide extension when it starts, so
 // right after `dnf install` it answers "does not exist". This puts Everbar on GNOME's list of extensions to start.
 //
-// A part of Everbar waits while an extension that does its job is on (Dash to Panel, Just Perfection, ...), so those
+// A part of Everbar waits while an extension that does its job is on (Dash to Panel, Ubuntu Dock, Just Perfection, ...), so those
 // are turned off, unless you switched that part of Everbar off. `replaced-extensions` remembers which.
 //
 //   everbar-enable             turn it on
@@ -35,9 +35,33 @@ const names = Object.assign({}, ...Object.values(CONFLICTS));
 const list = key => shell.get_strv(key);
 const without = (all, gone) => all.filter(uuid => !gone.includes(uuid));
 
+// Extensions the system turns on by itself, such as Ubuntu's dock. They aren't on the person's list of extensions
+// that are on, so only the list of those that are off keeps them off.
+function systemExtensions() {
+    const found = new Set();
+    for (const dir of GLib.get_system_data_dirs().map(d => Gio.File.new_for_path(`${d}/gnome-shell/modes`))) {
+        let files;
+        try {
+            files = [...dir.enumerate_children('standard::name', Gio.FileQueryInfoFlags.NONE, null)];
+        } catch {
+            continue;   // most systems don't have all of these folders
+        }
+        for (const file of files.filter(info => info.get_name().endsWith('.json'))) {
+            try {
+                const [, bytes] = dir.get_child(file.get_name()).load_contents(null);
+                JSON.parse(new TextDecoder().decode(bytes)).enabledExtensions?.forEach(uuid => found.add(uuid));
+            } catch (e) {
+                printerr(`${file.get_name()} could not be read: ${e.message}`);
+            }
+        }
+    }
+    return [...found];
+}
+const system = systemExtensions();
+
 if (remove) {
     const back = own.get_strv('replaced-extensions').filter(uuid => uuid in names);
-    shell.set_strv('enabled-extensions', [...new Set([...without(list('enabled-extensions'), [UUID]), ...back])]);
+    shell.set_strv('enabled-extensions', [...new Set([...without(list('enabled-extensions'), [UUID]), ...without(back, system)])]);
     shell.set_strv('disabled-extensions', without(list('disabled-extensions'), back));
     own.reset('replaced-extensions');
     print('Everbar is off from the next login on.');
@@ -46,9 +70,11 @@ if (remove) {
 } else {
     const partsOff = own.get_strv('parts-off');
     const doneByUs = Object.keys(CONFLICTS).filter(part => !partsOff.includes(part)).flatMap(part => Object.keys(CONFLICTS[part]));
-    const replaced = doneByUs.filter(uuid => list('enabled-extensions').includes(uuid) && !list('disabled-extensions').includes(uuid));
-    shell.set_strv('enabled-extensions', [...new Set([...without(list('enabled-extensions'), replaced), UUID])]);
-    shell.set_strv('disabled-extensions', without(list('disabled-extensions'), [UUID]));
+    const isOn = uuid => [...list('enabled-extensions'), ...system].includes(uuid) && !list('disabled-extensions').includes(uuid);
+    const replaced = doneByUs.filter(isOn);
+    const systemReplaced = replaced.filter(uuid => system.includes(uuid));
+    shell.set_strv('enabled-extensions', [...new Set([...without(list('enabled-extensions'), without(replaced, system)), UUID])]);
+    shell.set_strv('disabled-extensions', [...without(list('disabled-extensions'), [UUID]), ...systemReplaced]);
     own.set_strv('replaced-extensions', [...new Set([...own.get_strv('replaced-extensions'), ...replaced])]);
     if (replaced.length)
         print(`Turned off, because Everbar does the same: ${replaced.map(uuid => names[uuid]).join(', ')}.`);
