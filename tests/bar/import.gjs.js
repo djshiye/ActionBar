@@ -194,6 +194,16 @@ for (const [had, want] of [['group-apps=false', true], ['group-apps=true', false
     Gio.Settings.sync();
     assertCheck(`window names after ${had.replace('\n', ', ')}: ${want}`, settings.get_boolean('show-window-titles') === want);
 }
+
+// ---- 3c. The previews' own background opacity: on only for someone who chose one, unless they had switched it off ----
+for (const [had, want] of [['preview-custom-opacity=11', true], ['panel-size=44', false],
+    ['preview-custom-opacity=11\npreview-use-custom-opacity=false', false]]) {
+    resetDconf('/org/gnome/shell/extensions/everbar/');
+    loadDconf('/org/gnome/shell/extensions/dash-to-panel/', `[/]\n${had}\n`);
+    importSettings(settings);
+    Gio.Settings.sync();
+    assertCheck(`own preview opacity after ${had.replace('\n', ', ')}: ${want}`, settings.get_boolean('preview-use-custom-opacity') === want);
+}
 resetDconf('/org/gnome/shell/extensions/dash-to-panel/');
 
 // ---- 4. Out-of-range numbers, invalid enums, wrong GVariant types, mismatched legacy menu arrays ----
