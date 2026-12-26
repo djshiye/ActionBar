@@ -2,7 +2,7 @@
 
 Everbar is one GNOME Shell extension (`everbar@djshiye.github.io`, GNOME 51) made of eight parts that don't
 know each other's insides. `extension.js` loads each part, turns it on and off, and catches its errors, so a fault in one
-part never takes another one down.
+part never takes another one down. A part that is switched off isn't loaded until somebody switches it on.
 
 | Part | Folder | Class | Settings schema | Stands in for |
 |---|---|---|---|---|

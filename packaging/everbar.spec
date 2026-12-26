@@ -90,6 +90,9 @@ test -x %{buildroot}%{_bindir}/everbar-enable
 %{_licensedir}/%{name}
 
 %changelog
+* Sat Dec 26 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.0.2-1
+- Less work for everything on the bar, and a faster start
+
 * Sat Dec 26 2026 Dino Klisura <115914552+djshiye@users.noreply.github.com> - 1.0.1-1
 - Dash to Panel's see-through window previews are brought over with their switch.
 

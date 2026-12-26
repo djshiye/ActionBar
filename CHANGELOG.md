@@ -3,6 +3,14 @@
 What changed in each version of Everbar, in words for the people who use it. Versions are `MAJOR.MINOR.PATCH`,
 newest first.
 
+## [1.0.2] - 2026-12-26
+
+- Everbar does less work: when you switch windows, point at apps, open and close windows, and while a window keeps
+  changing its title, as terminals and music players do.
+- It starts in smaller steps, so nothing else has to wait as long, and leaves out the parts you have switched off.
+- For themes: `focused`, `urgent`, `running` and `pinned` are now style classes of `.everbar-tile`, not of
+  `.everbar-task`.
+
 ## [1.0.1] - 2026-12-26
 
 - Coming from Dash to Panel, see-through window previews stay see-through. The amount came over, but the switch that
@@ -37,5 +45,6 @@ eight parts, and each one has its own switch.
 
 **Not tried yet:** a real touchscreen.
 
+[1.0.2]: https://github.com/djshiye/Everbar/releases/tag/v1.0.2
 [1.0.1]: https://github.com/djshiye/Everbar/releases/tag/v1.0.1
 [1.0.0]: https://github.com/djshiye/Everbar/releases/tag/v1.0.0
