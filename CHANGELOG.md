@@ -3,8 +3,6 @@
 What changed in each version of Everbar, in words for the people who use it. Versions are `MAJOR.MINOR.PATCH`,
 newest first.
 
-## [Unreleased]
-
 ## [1.0.2] - 2026-12-26
 
 - Everbar does less work: when you switch windows, point at apps, open and close windows, and while a window keeps
