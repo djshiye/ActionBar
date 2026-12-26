@@ -57,6 +57,29 @@ t.checks(async check => {
     await t.wait(1000);
     check('opened again: its place with these screens', t.rect('b'), home);
 
+    // GNOME shows windows on the second screen on every workspace. That is not the window's own doing.
+    s.set_boolean('restore-sticky', true);
+    t.window('b').move_resize_frame(true, x + 120, 120, 600, 380);
+    await t.wait(800);
+    check('on the second screen: not noted as on every workspace', [t.window('b').is_on_all_workspaces(), saved().st ?? 0], [true, 0]);
+    await t.closeAll();
+    await screens(1);
+    await t.open('One', 'b');
+    await t.wait(1000);
+    check('opened on the first: on one workspace', t.window('b').is_on_all_workspaces(), false);
+    await screens(2);
+    t.window('b').move_resize_frame(true, 100, 120, 600, 380);
+    await t.wait(800);
+    t.window('b').stick();
+    await t.wait(800);
+    t.window('b').move_resize_frame(true, x + 120, 120, 600, 380);
+    await t.wait(800);
+    check('a person’s own choice is kept there', saved().st, 1);
+    t.window('b').move_resize_frame(true, 100, 120, 600, 380);
+    await t.wait(800);
+    t.window('b').unstick();
+    s.reset('restore-sticky');
+
     // Unplugged behind the lock screen, when Everbar is off.
     t.window('b').move_resize_frame(true, ...home);
     await t.wait(800);

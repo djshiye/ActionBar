@@ -140,16 +140,20 @@ export default class Everbar extends Extension {
     }
 
     // Extensions that are on, that GNOME is about to turn on, or that are not quite off yet. The system can have
-    // some of its own that are on without being on the person's list (Ubuntu has its dock there).
+    // some of its own that are on without being on the person's list (Ubuntu has its dock there). One that should be
+    // on but failed, is for another GNOME or was just removed does nobody's job.
     _activeExtensions() {
         const disabled = global.settings.get_strv('disabled-extensions');
         const enabled = global.settings.get_boolean('disable-user-extensions')
             ? [] : global.settings.get_strv('enabled-extensions');
         enabled.push(...Main.sessionMode.enabledExtensions);
+        const {OUT_OF_DATE, ERROR, UNINSTALLED} = ExtensionState;
         const RUNNING = [ExtensionState.ACTIVE, ExtensionState.ACTIVATING, ExtensionState.DEACTIVATING];
-        return Main.extensionManager.getUuids().filter(uuid =>
-            RUNNING.includes(Main.extensionManager.lookup(uuid)?.state) ||
-            (enabled.includes(uuid) && !disabled.includes(uuid)));
+        return Main.extensionManager.getUuids().filter(uuid => {
+            const state = Main.extensionManager.lookup(uuid)?.state;
+            return RUNNING.includes(state) ||
+                (enabled.includes(uuid) && !disabled.includes(uuid) && ![OUT_OF_DATE, ERROR, UNINSTALLED].includes(state));
+        });
     }
 
     _start(part) {

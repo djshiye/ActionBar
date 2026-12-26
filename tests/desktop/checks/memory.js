@@ -94,5 +94,21 @@ t.checks(async check => {
     t.window('big').unmaximize();
     await settle();
     await t.closeAll();
+
+    // More windows than there are places for: the one too many leaves the others' alone.
+    s.set_string('saved-states', '{}');
+    for (const [i, title] of ['1', '2', '3', '4'].entries()) {
+        await t.open('One', title);
+        await settle();
+        place(title, 100 + 460 * (i % 2), 100 + 320 * (i >> 1), 420, 260);
+    }
+    await settle();
+    const four = saved('One');
+    await t.open('One', '5');
+    await settle();
+    place('5', 1100, 300, 500, 300);
+    await settle();
+    check('a fifth window doesn’t take the place of the fourth', [saved('One'), four.length], [four, 4]);
+    await t.closeAll();
     s.reset('saved-states');
 });
